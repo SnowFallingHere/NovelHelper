@@ -114,7 +114,7 @@ class WritingAssistant(QWidget):
         self._goal_spin.setRange(100, 50000)
         self._goal_spin.setSingleStep(100)
         self._goal_spin.setValue(self._daily_goal)
-        self._goal_spin.setSuffix(" 字")
+        self._goal_spin.setSuffix(language_manager.tr("word_unit"))
 
         self._today_label = QLabel(f"{self._today_word_count:,} / {self._daily_goal:,}")
 
@@ -131,9 +131,9 @@ class WritingAssistant(QWidget):
         stat_group = QGroupBox(language_manager.tr("writing_stats"))
         stat_layout = QFormLayout()
 
-        self._stat_days_label = QLabel("0 天")
-        self._stat_total_label = QLabel("0 字")
-        self._stat_avg_label = QLabel("0 字/天")
+        self._stat_days_label = QLabel(language_manager.tr("assist_zero_days"))
+        self._stat_total_label = QLabel(language_manager.tr("assist_zero_words"))
+        self._stat_avg_label = QLabel(language_manager.tr("assist_zero_per_day"))
 
         stat_layout.addRow(language_manager.tr("writing_days"), self._stat_days_label)
         stat_layout.addRow(language_manager.tr("total_words"), self._stat_total_label)
@@ -332,6 +332,6 @@ class WritingAssistant(QWidget):
         days = len(self._history)
         total = sum(self._history.values())
         avg = round(total / max(days, 1))
-        self._stat_days_label.setText(f"{days} 天")
-        self._stat_total_label.setText(f"{total:,} 字")
-        self._stat_avg_label.setText(f"{avg:,} 字/天")
+        self._stat_days_label.setText(language_manager.tr("assist_days").format(days=days))
+        self._stat_total_label.setText(language_manager.tr("assist_words").format(words=f"{total:,}"))
+        self._stat_avg_label.setText(language_manager.tr("assist_words_per_day").format(words=f"{avg:,}"))

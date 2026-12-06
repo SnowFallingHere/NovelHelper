@@ -812,10 +812,11 @@ class FactionCanvas(QGraphicsView):
 
     def _finish_link(self, source_node, target_node):
         """完成连线：首端=父，末端=子。输入标注可为空（空=从属实线）"""
+        source_name = self._node_data.get(source_node.node_id, {}).get("name", "")
+        target_name = self._node_data.get(target_node.node_id, {}).get("name", "")
         label, ok = QInputDialog.getText(
-            self, '连线标注',
-            f'关系标注（{self._node_data.get(source_node.node_id, {}).get("name", "")} → '
-            f'{self._node_data.get(target_node.node_id, {}).get("name", "")}），留空为从属关系:')
+            self, _tr('connection_label'),
+            _tr('canvas_link_label_prompt').format(source=source_name, target=target_name))
         if not ok:
             self._cancel_link()
             return
@@ -884,11 +885,13 @@ class FactionCanvas(QGraphicsView):
 
     def create_node_via_dialog(self):
         """新建文本节点（人物+职位）：对话框输入职位与人物名"""
-        title, ok = QInputDialog.getText(self, '新建职位节点', '职位名称:')
+        title, ok = QInputDialog.getText(
+            self, _tr('canvas_new_position_node'), _tr('canvas_position_name_prompt'))
         if not ok or not title.strip():
             return
-        member, ok = QInputDialog.getText(self, '新建职位节点',
-                                          f'人物姓名（{title.strip()}，留空为空缺）:')
+        member, ok = QInputDialog.getText(
+            self, _tr('canvas_new_position_node'),
+            _tr('canvas_member_name_prompt').format(title=title.strip()))
         if not ok:
             return
         level = max(self._level_config.get('_available', [1.0])) if self._level_config else 1.0

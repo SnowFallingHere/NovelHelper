@@ -9,9 +9,11 @@ import logging
 from PyQt5.QtGui import QColor
 from typing import Dict, Any, Optional
 
+from .file_manager import get_resource_dir
+
 logger = logging.getLogger(__name__)
 
-_THEMES_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'themes')
+_THEMES_DIR = os.path.join(get_resource_dir(), 'themes')
 
 
 def _load_theme_from_json(path: str) -> Optional[dict]:

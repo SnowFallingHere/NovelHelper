@@ -34,6 +34,8 @@ from PyQt5.QtCore import Qt, QRectF, QPointF, pyqtSignal, QTimer
 from PyQt5.QtGui import (QColor, QFont, QPen, QBrush, QPainter,
                           QPainterPath, QLinearGradient, QRadialGradient)
 
+from ..core.language_manager import language_manager
+
 logger = logging.getLogger(__name__)
 
 
@@ -50,8 +52,8 @@ def _format_volume_name(vol_name: str) -> str:
         vol_num = match.group(1)
         name = match.group(2).strip()
         if name:
-            return f"第{vol_num}卷 {name}"
-        return f"第{vol_num}卷"
+            return language_manager.tr("timeline_volume_name").format(num=vol_num, name=name)
+        return language_manager.tr("timeline_volume_only").format(num=vol_num)
     return cleaned
 
 
@@ -203,7 +205,9 @@ class TimelineNode(QGraphicsItem):
     
     def hoverEnterEvent(self, event):
         """鼠标悬停显示提示"""
-        tooltip_text = f"【{self.title}】\n{self.subtitle}\n\n类型: {self.node_data.get('type', '未知')}"
+        tooltip_text = language_manager.tr("timeline_tooltip").format(
+            title=self.title, subtitle=self.subtitle,
+            type=self.node_data.get('type', language_manager.tr("timeline_unknown_type")))
         QToolTip.showText(event.screenPos(), tooltip_text)
         self.update()
     
@@ -271,14 +275,14 @@ class TimelineView(QWidget):
         """
 
         # 方向切换
-        self.orientation_btn = QPushButton("切换方向")
+        self.orientation_btn = QPushButton(language_manager.tr("timeline_toggle_orientation"))
         self.orientation_btn.setStyleSheet(btn_compact_style)
         self.orientation_btn.setFixedHeight(26)
         self.orientation_btn.clicked.connect(self._toggle_orientation)
         toolbar.addWidget(self.orientation_btn)
 
         # 缩放控制
-        zoom_label = QLabel("缩放:")
+        zoom_label = QLabel(language_manager.tr("timeline_zoom"))
         zoom_label.setStyleSheet(f"color: {t.get('fg_color', '#212529')}; font-size: 11px; margin-left: 4px;")
         toolbar.addWidget(zoom_label)
 
@@ -311,7 +315,7 @@ class TimelineView(QWidget):
         self.zoom_out_btn.clicked.connect(lambda: self._set_zoom(self._zoom_factor / 1.2))
         toolbar.addWidget(self.zoom_out_btn)
 
-        self.zoom_reset_btn = QPushButton("重置")
+        self.zoom_reset_btn = QPushButton(language_manager.tr("reset"))
         self.zoom_reset_btn.setStyleSheet(btn_compact_style)
         self.zoom_reset_btn.setFixedHeight(26)
         self.zoom_reset_btn.clicked.connect(lambda: self._set_zoom(1.0))
@@ -362,7 +366,7 @@ class TimelineView(QWidget):
         self._chapter_items.clear()
 
         if not self._data:
-            empty_text = QGraphicsTextItem("暂无数据，请先加载小说目录")
+            empty_text = QGraphicsTextItem(language_manager.tr("timeline_no_data"))
             empty_text.setDefaultTextColor(QColor('#556655'))
             empty_text.setFont(QFont('Microsoft YaHei', 14))
             self.scene.addItem(empty_text)
@@ -532,7 +536,8 @@ class TimelineView(QWidget):
                         'chapter': ch['name'],
                         'type': 'chapter',
                         'title': ch['name'],
-                        'subtitle': f"{ch['word_count']}字",
+                        'subtitle': language_manager.tr("timeline_word_count").format(
+                            count=ch['word_count']),
                         'order': order,
                         'path': ch['path']
                     })

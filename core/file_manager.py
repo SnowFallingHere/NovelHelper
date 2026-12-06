@@ -177,6 +177,17 @@ def get_base_dir():
     else:
         return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
+
+def get_resource_dir():
+    """只读资源目录（themes/translations/res/data 等随包分发的内容）。
+
+    打包运行时资源位于 PyInstaller 解压目录 _MEIPASS；
+    源码运行时即项目根目录。
+    """
+    if getattr(sys, 'frozen', False):
+        return getattr(sys, '_MEIPASS', os.path.dirname(sys.executable))
+    return os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
 SCRIPT_DIR = get_base_dir()
 
 

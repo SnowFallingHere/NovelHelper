@@ -79,12 +79,12 @@ class CreateTab(BaseTab):
 
         novel_name = ConfigManager.get('Novel', 'title', fallback='')
         self.novel_title_label = create_label(
-            novel_name if novel_name else "未命名小说",
+            novel_name if novel_name else language_manager.tr("create_untitled_novel"),
             bold=True, font_size=16
         )
         info_vbox.addWidget(self.novel_title_label)
 
-        self._tag_label = create_label("自定义标签：", bold=True)
+        self._tag_label = create_label(language_manager.tr("create_custom_tags_label"), bold=True)
         info_vbox.addWidget(self._tag_label)
 
         self.tag_container = QWidget()
@@ -95,15 +95,15 @@ class CreateTab(BaseTab):
 
         self.tag_input = QLineEdit()
         self.tag_input.setMinimumHeight(36)
-        self.tag_input.setPlaceholderText("输入标签后按回车添加...")
+        self.tag_input.setPlaceholderText(language_manager.tr("create_tag_placeholder"))
         self.tag_input.returnPressed.connect(self._add_tag)
         info_vbox.addWidget(self.tag_input)
 
-        self._desc_label = create_label("简介：", bold=True)
+        self._desc_label = create_label(language_manager.tr("create_description_label"), bold=True)
         info_vbox.addWidget(self._desc_label)
 
         self.description_edit = QTextEdit()
-        self.description_edit.setPlaceholderText("输入小说简介、背景设定等信息...")
+        self.description_edit.setPlaceholderText(language_manager.tr("create_description_placeholder"))
         self.description_edit.setMinimumHeight(120)
         self.description_edit.textChanged.connect(self._save_novel_info)
         info_vbox.addWidget(self.description_edit)
@@ -115,20 +115,23 @@ class CreateTab(BaseTab):
         chapter_vbox = QVBoxLayout(self.chapter_group)
         chapter_vbox.setSpacing(10)
 
-        self.volume_name_edit = create_input("如：第一卷", min_height=44)
-        _add_row(chapter_vbox, "卷名：", self.volume_name_edit)
+        self.volume_name_edit = create_input(language_manager.tr("create_volume_placeholder"), min_height=44)
+        _add_row(chapter_vbox, language_manager.tr("create_volume_name_label"), self.volume_name_edit)
+        self._volume_name_label = self._row_labels[-1]
 
-        self.chapter_name_edit = create_input("如：第一章 陨落的天才", min_height=44)
-        _add_row(chapter_vbox, "章节：", self.chapter_name_edit)
+        self.chapter_name_edit = create_input(language_manager.tr("create_chapter_placeholder"), min_height=44)
+        _add_row(chapter_vbox, language_manager.tr("create_chapter_name_label"), self.chapter_name_edit)
+        self._chapter_name_label = self._row_labels[-1]
 
         self.chapter_content_edit = QTextEdit()
         self.chapter_content_edit.setMinimumHeight(120)
         self.chapter_content_edit.setMaximumHeight(200)
         self.chapter_content_edit.setPlaceholderText(
-            "在此输入章节开头内容（可选，用于预览）..."
+            language_manager.tr("create_content_placeholder")
         )
-        _add_row(chapter_vbox, "内容预览：", self.chapter_content_edit,
+        _add_row(chapter_vbox, language_manager.tr("create_content_preview_label"), self.chapter_content_edit,
                  label_align=Qt.AlignRight | Qt.AlignTop)
+        self._content_preview_label = self._row_labels[-1]
 
         btn_wrapper = QWidget()
         btn_wrapper.setMinimumHeight(56)
@@ -170,7 +173,7 @@ class CreateTab(BaseTab):
         quick_btn_row.addWidget(self.init_novel_btn)
 
         self.scan_chapters_btn = create_button(
-            "扫描章节",
+            language_manager.tr("create_scan_chapters_btn"),
             kind='secondary', min_height=42, min_width=150,
             on_click=self._on_scan_chapters
         )
@@ -183,7 +186,7 @@ class CreateTab(BaseTab):
         self.progress_bar.setVisible(False)
         quick_vbox.addWidget(self.progress_bar)
 
-        self._op_log_label = create_label("操作日志:", bold=True)
+        self._op_log_label = create_label(language_manager.tr("create_op_log_label"), bold=True)
         quick_vbox.addWidget(self._op_log_label)
         self.log_output = QTextEdit()
         self.log_output.setMinimumHeight(120)
@@ -217,7 +220,31 @@ class CreateTab(BaseTab):
         if hasattr(self, 'init_novel_btn'):
             self.init_novel_btn.setText(lm("init_novel_btn"))
         if hasattr(self, 'scan_chapters_btn'):
-            self.scan_chapters_btn.setText("扫描章节")
+            self.scan_chapters_btn.setText(lm("create_scan_chapters_btn"))
+        if hasattr(self, '_tag_label'):
+            self._tag_label.setText(lm("create_custom_tags_label"))
+        if hasattr(self, 'tag_input'):
+            self.tag_input.setPlaceholderText(lm("create_tag_placeholder"))
+        if hasattr(self, '_desc_label'):
+            self._desc_label.setText(lm("create_description_label"))
+        if hasattr(self, 'description_edit'):
+            self.description_edit.setPlaceholderText(lm("create_description_placeholder"))
+        if hasattr(self, 'volume_name_edit'):
+            self.volume_name_edit.setPlaceholderText(lm("create_volume_placeholder"))
+        if hasattr(self, '_volume_name_label'):
+            self._volume_name_label.setText(lm("create_volume_name_label"))
+        if hasattr(self, 'chapter_name_edit'):
+            self.chapter_name_edit.setPlaceholderText(lm("create_chapter_placeholder"))
+        if hasattr(self, '_chapter_name_label'):
+            self._chapter_name_label.setText(lm("create_chapter_name_label"))
+        if hasattr(self, 'chapter_content_edit'):
+            self.chapter_content_edit.setPlaceholderText(lm("create_content_placeholder"))
+        if hasattr(self, '_content_preview_label'):
+            self._content_preview_label.setText(lm("create_content_preview_label"))
+        if hasattr(self, '_op_log_label'):
+            self._op_log_label.setText(lm("create_op_log_label"))
+        if hasattr(self, 'tags'):
+            self._refresh_tag_ui()
     
     def _load_data(self):
         """加载已有数据"""
@@ -230,7 +257,7 @@ class CreateTab(BaseTab):
                 ConfigManager.set('Novel', 'title', dir_name)
                 novel_name = dir_name
             else:
-                novel_name = stored_title if stored_title else "未命名小说"
+                novel_name = stored_title if stored_title else language_manager.tr("create_untitled_novel")
 
             self.novel_title_label.setText(novel_name)
 
@@ -245,12 +272,12 @@ class CreateTab(BaseTab):
                     len([f for f in files if f.endswith('.txt')])
                     for _, _, files in os.walk(novel_dir)
                 )
-                self._log(f"当前目录: {novel_dir}")
-                self._log(f"已发现 {chapter_count} 个章节文件")
+                self._log(language_manager.tr("create_log_current_dir").format(path=novel_dir))
+                self._log(language_manager.tr("create_log_chapters_found").format(count=chapter_count))
 
         except Exception as e:
             logger.error(f"加载数据失败: {str(e)}", exc_info=True)
-            self._log(f"加载数据出错: {str(e)}")
+            self._log(language_manager.tr("create_log_load_failed").format(error=str(e)))
 
         self._apply_startup_visibility()
     
@@ -292,8 +319,8 @@ class CreateTab(BaseTab):
 
         if not raw_volume or not chapter_name:
             QMessageBox.warning(
-                self, "提示",
-                "请填写卷名和章节名！"
+                self, language_manager.tr("prompt"),
+                language_manager.tr("create_fill_volume_chapter")
             )
             return
 
@@ -301,8 +328,8 @@ class CreateTab(BaseTab):
             novel_dir = get_novel_dir()
             if not novel_dir:
                 QMessageBox.critical(
-                    self, "错误",
-                    "未设置小说目录！请先初始化小说。"
+                    self, language_manager.tr("error"),
+                    language_manager.tr("create_no_novel_dir")
                 )
                 return
 
@@ -323,7 +350,7 @@ class CreateTab(BaseTab):
             is_new_volume = not os.path.exists(volume_dir)
             if is_new_volume:
                 os.makedirs(volume_dir)
-                self._log(f"创建卷目录: {formatted_name}")
+                self._log(language_manager.tr("create_log_create_volume_dir").format(name=formatted_name))
 
             # 创建章节文件
             safe_name = self._sanitize_filename(chapter_name)
@@ -333,7 +360,7 @@ class CreateTab(BaseTab):
                 if content:
                     f.write(content)
 
-            self._log(f"创建章节: {formatted_name} / {chapter_name}")
+            self._log(language_manager.tr("create_log_create_chapter").format(name=f"{formatted_name} / {chapter_name}"))
             self.chapter_created.emit(chapter_path)
 
             # 更新 get_Volume_update.json
@@ -344,16 +371,16 @@ class CreateTab(BaseTab):
             self.chapter_content_edit.clear()
 
             QMessageBox.information(
-                self, "成功",
-                f"章节已创建:\n{chapter_path}"
+                self, language_manager.tr("success"),
+                language_manager.tr("create_chapter_created_msg").format(path=chapter_path)
             )
 
         except Exception as e:
             logger.error(f"创建章节失败: {str(e)}", exc_info=True)
-            self._log(f"创建章节失败: {str(e)}")
+            self._log(f"{language_manager.tr('create_chapter_failed')}: {str(e)}")
             QMessageBox.critical(
-                self, "错误",
-                f"创建章节失败: {str(e)}"
+                self, language_manager.tr("error"),
+                f"{language_manager.tr('create_chapter_failed')}: {str(e)}"
             )
     
     def _on_merge_volumes(self):
@@ -362,18 +389,18 @@ class CreateTab(BaseTab):
         
         # 自定义对话框：文件名输入 + 卷分割勾选
         dlg = QDialog(self)
-        dlg.setWindowTitle("合并导出")
+        dlg.setWindowTitle(language_manager.tr("create_merge_export_title"))
         dlg.resize(400, 140)
         layout = QVBoxLayout(dlg)
         
         name_layout = QHBoxLayout()
-        name_label = QLabel("导出文件名:")
-        name_edit = QLineEdit("合并后的卷")
+        name_label = QLabel(language_manager.tr("create_export_filename_label"))
+        name_edit = QLineEdit(language_manager.tr("create_merged_volume_default"))
         name_layout.addWidget(name_label)
         name_layout.addWidget(name_edit)
         layout.addLayout(name_layout)
         
-        split_cb = QCheckBox("采用卷分割提取")
+        split_cb = QCheckBox(language_manager.tr("create_split_by_volume"))
         split_cb.setChecked(False)
         layout.addWidget(split_cb)
         
@@ -409,9 +436,8 @@ class CreateTab(BaseTab):
         target_path = os.path.join(all_volume_dir, target_filename)
         
         reply = QMessageBox.question(
-            self, "确认导出",
-            f"确定要将所有章节合并导出到\n{target_path}\n\n"
-            "原始章节文件将保持不变。",
+            self, language_manager.tr("create_confirm_export_title"),
+            language_manager.tr("create_confirm_export_msg").format(path=target_path),
             QMessageBox.Yes | QMessageBox.No,
             QMessageBox.No
         )
@@ -459,28 +485,35 @@ class CreateTab(BaseTab):
                 if split_enabled and vol_source_paths:
                     vol_out_path = os.path.join(volume_divide_dir, f"{vol_name}.txt")
                     service.merge_chapters(vol_source_paths, vol_out_path)
-                    self._log(f"  卷分割: {vol_name} -> output/volume_divide/")
+                    self._log(language_manager.tr("create_log_volume_split").format(volume=vol_name))
             
             # 全量合并导出到 all_volume/
             success = service.merge_chapters(all_source_paths, target_path)
             
             if success:
-                msg = f"成功合并 {total_chapters} 个章节\n"
-                msg += f"全部合并 → output/all_volume/{target_filename}"
+                msg = language_manager.tr("create_merge_result_main").format(
+                    count=total_chapters, filename=target_filename
+                )
                 if split_enabled:
-                    msg += "\n逐卷分割 → output/volume_divide/"
-                msg += "\n\n原始章节文件已保留。"
+                    msg += language_manager.tr("create_merge_result_split")
+                msg += language_manager.tr("create_merge_result_footer")
                 
-                self._log(f"合并导出完成: {total_chapters} 个章节 -> {target_path}")
-                QMessageBox.information(self, "完成", msg)
+                self._log(language_manager.tr("create_log_merge_done").format(
+                    count=total_chapters, path=target_path
+                ))
+                QMessageBox.information(self, language_manager.tr("completed"), msg)
             else:
-                self._log("合并导出失败：没有找到可合并的章节")
-                QMessageBox.warning(self, "提示", "没有找到可合并的章节内容")
+                self._log(language_manager.tr("create_log_merge_no_chapters"))
+                QMessageBox.warning(self, language_manager.tr("prompt"),
+                                    language_manager.tr("create_no_merge_content"))
                 
         except Exception as e:
             logger.error(f"合并导出失败: {str(e)}", exc_info=True)
-            self._log(f"合并导出失败: {str(e)}")
-            QMessageBox.critical(self, "错误", f"合并导出失败: {str(e)}")
+            self._log(language_manager.tr("create_merge_export_failed").format(error=str(e)))
+            QMessageBox.critical(
+                self, language_manager.tr("error"),
+                language_manager.tr("create_merge_export_failed").format(error=str(e))
+            )
     
     def _on_init_novel(self):
         """初始化小说项目"""
@@ -488,7 +521,7 @@ class CreateTab(BaseTab):
         
         dir_path = QFileDialog.getExistingDirectory(
             self, 
-            "选择小说根目录",
+            language_manager.tr("create_select_novel_root_dir"),
             get_base_dir()
         )
         
@@ -496,9 +529,8 @@ class CreateTab(BaseTab):
             return
         
         reply = QMessageBox.question(
-            self, "确认初始化",
-            f"将在以下目录初始化小说项目:\n{dir_path}\n\n"
-            "是否继续？",
+            self, language_manager.tr("create_confirm_init_title"),
+            language_manager.tr("create_confirm_init_msg").format(path=dir_path),
             QMessageBox.Yes | QMessageBox.No,
             QMessageBox.Yes
         )
@@ -513,25 +545,25 @@ class CreateTab(BaseTab):
             QApplication.processEvents()
             
             # 步骤1: 创建配置目录
-            self._log("创建配置目录...")
+            self._log(language_manager.tr("create_log_creating_config_dir"))
             self._create_project_structure(dir_path)
             self.progress_bar.setValue(1)
             QApplication.processEvents()
             
             # 步骤2: 创建8个JSON模板文件
-            self._log("创建JSON模板文件...")
+            self._log(language_manager.tr("create_log_creating_templates"))
             self._create_json_templates(dir_path)
             self.progress_bar.setValue(2)
             QApplication.processEvents()
             
             # 步骤3: 创建首卷及10个章节
-            self._log("创建首卷章节...")
+            self._log(language_manager.tr("create_log_creating_first_volume"))
             self._create_initial_volume(dir_path)
             self.progress_bar.setValue(3)
             QApplication.processEvents()
             
             # 步骤4: 扫描现有章节
-            self._log("扫描现有章节...")
+            self._log(language_manager.tr("create_log_scanning_existing"))
             self._scan_existing_chapters(dir_path)
             self.progress_bar.setValue(4)
             QApplication.processEvents()
@@ -547,19 +579,22 @@ class CreateTab(BaseTab):
             ConfigManager.set('Novel', 'title', novel_name)
             self.novel_title_label.setText(novel_name)
             
-            self._log("小说项目初始化完成！")
+            self._log(language_manager.tr("create_log_init_complete"))
             self.novel_initialized.emit()
             
             QMessageBox.information(
-                self, "成功",
-                f"小说项目已初始化:\n{dir_path}"
+                self, language_manager.tr("success"),
+                language_manager.tr("create_init_success_msg").format(path=dir_path)
             )
             
         except Exception as e:
             logger.error(f"初始化失败: {str(e)}", exc_info=True)
-            self._log(f"初始化失败: {str(e)}")
+            self._log(language_manager.tr("create_init_failed").format(error=str(e)))
             self.progress_bar.setVisible(False)
-            QMessageBox.critical(self, "错误", f"初始化失败: {str(e)}")
+            QMessageBox.critical(
+                self, language_manager.tr("error"),
+                language_manager.tr("create_init_failed").format(error=str(e))
+            )
     
     def _on_scan_chapters(self):
         """扫描章节"""
@@ -568,7 +603,7 @@ class CreateTab(BaseTab):
             QMessageBox.warning(self, language_manager.tr("prompt"), language_manager.tr("please_init_or_select_novel_dir"))
             return
         
-        self._log(f"开始扫描: {novel_dir}")
+        self._log(language_manager.tr("create_log_scan_start").format(path=novel_dir))
         
         total_files = 0
         total_chars = 0
@@ -592,20 +627,25 @@ class CreateTab(BaseTab):
                             total_chars += chars
                             
                     except Exception as e:
-                        self._log(f"  读取失败: {txt_file} - {e}")
+                        self._log(language_manager.tr("create_log_read_failed").format(
+                            file=txt_file, error=e
+                        ))
         
-        self._log(f"扫描结果:")
-        self._log(f"  总计: {total_files} 个章节, {total_chars:,} 字")
+        self._log(language_manager.tr("create_log_scan_result"))
+        self._log(language_manager.tr("create_log_scan_total").format(
+            count=total_files, chars=f"{total_chars:,}"
+        ))
         
         for vol_name, count in sorted(volumes.items()):
-            self._log(f"  {vol_name}: {count} 章")
+            self._log(language_manager.tr("create_log_scan_volume").format(
+                volume=vol_name, count=count
+            ))
         
         QMessageBox.information(
-            self, "扫描完成",
-            f"扫描完成:\n\n"
-            f"总章节数: {total_files}\n"
-            f"总字数: {total_chars:,}\n"
-            f"卷数: {len(volumes)}"
+            self, language_manager.tr("create_scan_complete_title"),
+            language_manager.tr("create_scan_complete_msg").format(
+                chapters=total_files, chars=f"{total_chars:,}", volumes=len(volumes)
+            )
         )
     
     # ====== 辅助方法 ======
@@ -837,13 +877,13 @@ class CreateTab(BaseTab):
         """创建项目目录结构"""
         config_dir = os.path.join(base_dir, '.novel_structure')
         os.makedirs(config_dir, exist_ok=True)
-        self._log(f"  创建配置目录: .novel_structure/")
+        self._log(language_manager.tr("create_log_create_config_dir").format(path=".novel_structure/"))
         
         output_dir = os.path.join(base_dir, 'output')
         os.makedirs(os.path.join(output_dir, 'volume_divide'), exist_ok=True)
         os.makedirs(os.path.join(output_dir, 'all_volume'), exist_ok=True)
-        self._log(f"  创建输出目录: output/volume_divide/")
-        self._log(f"  创建输出目录: output/all_volume/")
+        self._log(language_manager.tr("create_log_create_output_dir").format(path="output/volume_divide/"))
+        self._log(language_manager.tr("create_log_create_output_dir").format(path="output/all_volume/"))
     
     def _create_json_templates(self, base_dir: str):
         """在 .novel_structure/ 下创建8个JSON模板文件"""
@@ -905,9 +945,11 @@ class CreateTab(BaseTab):
             try:
                 with open(filepath, 'w', encoding='utf-8') as f:
                     json.dump(content, f, ensure_ascii=False, indent=2)
-                self._log(f"  创建: {filename}")
+                self._log(language_manager.tr("create_log_created_file").format(filename=filename))
             except Exception as e:
-                self._log(f"  创建 {filename} 失败: {e}")
+                self._log(language_manager.tr("create_log_create_file_failed").format(
+                    filename=filename, error=e
+                ))
     
     def _create_initial_volume(self, base_dir: str):
         """创建首卷及10个空白章节"""
@@ -917,7 +959,7 @@ class CreateTab(BaseTab):
         formatted_name = self._format_volume_name('', volume_number, format_config)
         volume_dir = os.path.join(base_dir, formatted_name)
         os.makedirs(volume_dir, exist_ok=True)
-        self._log(f"  创建首卷: {formatted_name}")
+        self._log(language_manager.tr("create_log_create_first_volume").format(name=formatted_name))
         
         # 创建10个章节（1第一章 ~ 10第十章）
         chapter_names = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十']
@@ -926,7 +968,7 @@ class CreateTab(BaseTab):
             chapter_path = os.path.join(volume_dir, chapter_file)
             with open(chapter_path, 'w', encoding='utf-8') as f:
                 f.write("")
-            self._log(f"  创建章节: {chapter_file}")
+            self._log(language_manager.tr("create_log_create_chapter").format(name=chapter_file))
         
         # 创建 get_Volume_update.json
         self._update_volume_json(base_dir, formatted_name, volume_dir, True)
@@ -940,7 +982,7 @@ class CreateTab(BaseTab):
                     count += 1
         
         if count > 0:
-            self._log(f"  发现 {count} 个现有章节")
+            self._log(language_manager.tr("create_log_existing_found").format(count=count))
 
     def _get_cache_tags_path(self, novel_dir: str = None) -> str:
         """获取 .chapter_index_cache.json 中 novel_tags 的完整路径"""
@@ -978,7 +1020,7 @@ class CreateTab(BaseTab):
             with open(cache_path, 'w', encoding='utf-8') as f:
                 json.dump(data, f, ensure_ascii=False, indent=2)
         except Exception as e:
-            self._log(f"  保存标签失败: {e}")
+            self._log(language_manager.tr("create_log_save_tags_failed").format(error=e))
 
     def _refresh_tag_ui(self):
         """刷新标签UI显示"""
@@ -988,7 +1030,7 @@ class CreateTab(BaseTab):
                 item.widget().deleteLater()
 
         if not self.tags:
-            self.tag_layout.addWidget(QLabel("  (暂无标签)"))
+            self.tag_layout.addWidget(QLabel(language_manager.tr("create_no_tags")))
             return
 
         row_widget = QWidget()
@@ -1026,7 +1068,7 @@ class CreateTab(BaseTab):
             self.tags.append(tag_text)
             self._save_tags_to_cache(self.tags)
             self._refresh_tag_ui()
-            self._log(f"添加标签: {tag_text}")
+            self._log(language_manager.tr("create_log_add_tag").format(tag=tag_text))
 
         self.tag_input.clear()
 
@@ -1036,7 +1078,7 @@ class CreateTab(BaseTab):
             self.tags.remove(tag)
             self._save_tags_to_cache(self.tags)
             self._refresh_tag_ui()
-            self._log(f"移除标签: {tag}")
+            self._log(language_manager.tr("create_log_remove_tag").format(tag=tag))
 
     def _save_novel_info(self):
         """自动保存简介信息"""

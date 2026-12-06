@@ -161,10 +161,10 @@ class WritingDashboard(QWidget):
         stats_grid.setSpacing(15)
         
         # 创建统计卡片
-        self.total_words_card = StatCard("总字数", "0", "累计写作量", t.get('accent_color', '#0078D4'))
-        self.total_chapters_card = StatCard("总章节数", "0", "已创建章节", t.get('accent_color', '#0078D4'))
-        self.total_volumes_card = StatCard("总卷数", "0", "已完成卷", t.get('accent_color', '#0078D4'))
-        self.daily_avg_card = StatCard("日均字数", "0", "近7天平均", t.get('accent_color', '#0078D4'))
+        self.total_words_card = StatCard(language_manager.tr("total_words"), "0", language_manager.tr("dash_cumulative_writing"), t.get('accent_color', '#0078D4'))
+        self.total_chapters_card = StatCard(language_manager.tr("dash_total_chapters"), "0", language_manager.tr("dash_created_chapters"), t.get('accent_color', '#0078D4'))
+        self.total_volumes_card = StatCard(language_manager.tr("dash_total_volumes"), "0", language_manager.tr("dash_completed_volumes"), t.get('accent_color', '#0078D4'))
+        self.daily_avg_card = StatCard(language_manager.tr("dash_daily_avg_words"), "0", language_manager.tr("dash_last_7_days_avg"), t.get('accent_color', '#0078D4'))
         
         stats_grid.addWidget(self.total_words_card, 0, 0)
         stats_grid.addWidget(self.total_chapters_card, 0, 1)
@@ -189,7 +189,7 @@ class WritingDashboard(QWidget):
         checkin_inner.setContentsMargins(16, 10, 16, 10)
         checkin_inner.setSpacing(12)
 
-        checkin_label = QLabel("今日打卡")
+        checkin_label = QLabel(language_manager.tr("dash_today_checkin"))
         checkin_label.setStyleSheet(
             f"color: {t.get('fg_color', '#212529')}; font-size: 14px; font-weight: bold; border: none;"
         )
@@ -214,7 +214,9 @@ class WritingDashboard(QWidget):
         """)
         checkin_inner.addWidget(self._today_progress)
 
-        self._today_label = QLabel("0 / 2000 字")
+        self._today_label = QLabel(
+            language_manager.tr("dash_word_progress").format(current="0", target="2,000")
+        )
         self._today_label.setStyleSheet(
             f"color: {t.get('fg_color', '#212529')}; font-size: 13px; border: none;"
         )
@@ -222,7 +224,7 @@ class WritingDashboard(QWidget):
 
         checkin_inner.addStretch()
 
-        self._daily_target_btn = QPushButton("修改目标")
+        self._daily_target_btn = QPushButton(language_manager.tr("dash_change_target"))
         self._daily_target_btn.setFixedHeight(28)
         self._daily_target_btn.setStyleSheet(f"""
             QPushButton {{
@@ -291,7 +293,7 @@ class WritingDashboard(QWidget):
         detail_layout.addWidget(volumes_group, 1)
         
         # 右侧：关键词覆盖
-        keywords_group = QGroupBox("关键词覆盖")
+        keywords_group = QGroupBox(language_manager.tr("keyword_coverage"))
         keywords_group.setStyleSheet(f"""
             QGroupBox {{
                 background-color: {bg};
@@ -333,7 +335,7 @@ class WritingDashboard(QWidget):
         main_layout.addLayout(detail_layout)
         
         # ====== 趋势区域 ======
-        self._trend_group = QGroupBox("写作趋势")
+        self._trend_group = QGroupBox(language_manager.tr("writing_trend"))
         self._trend_group.setStyleSheet(f"""
             QGroupBox {{
                 background-color: {bg};
@@ -360,14 +362,18 @@ class WritingDashboard(QWidget):
         trend_toolbar.setContentsMargins(0, 0, 0, 4)
         trend_toolbar.setSpacing(4)
 
-        interval_label = QLabel("统计间隔:")
+        interval_label = QLabel(language_manager.tr("dash_interval"))
         interval_label.setStyleSheet(
             f"color: {t.get('text_secondary', '#6C757D')}; font-size: 11px; border: none;"
         )
         trend_toolbar.addWidget(interval_label)
 
         self._trend_interval = QComboBox()
-        self._trend_interval.addItems(["今日逐时", "近7天", "近30天", "近90天", "全部"])
+        self._trend_interval.addItem(language_manager.tr("dash_today_hourly"), 'hourly')
+        self._trend_interval.addItem(language_manager.tr("dash_last_7_days"), '7d')
+        self._trend_interval.addItem(language_manager.tr("dash_last_30_days"), '30d')
+        self._trend_interval.addItem(language_manager.tr("dash_last_90_days"), '90d')
+        self._trend_interval.addItem(language_manager.tr("filter_all"), 'all')
         self._trend_interval.setCurrentIndex(0)
         self._trend_interval.setFixedHeight(24)
         self._trend_interval.setStyleSheet(f"""
@@ -396,14 +402,16 @@ class WritingDashboard(QWidget):
         self._trend_interval.currentIndexChanged.connect(self._on_trend_config_changed)
         trend_toolbar.addWidget(self._trend_interval)
 
-        unit_label = QLabel("纵轴单位:")
+        unit_label = QLabel(language_manager.tr("dash_axis_unit"))
         unit_label.setStyleSheet(
             f"color: {t.get('text_secondary', '#6C757D')}; font-size: 11px; border: none;"
         )
         trend_toolbar.addWidget(unit_label)
 
         self._trend_unit = QComboBox()
-        self._trend_unit.addItems(["字", "千字", "万字"])
+        self._trend_unit.addItem(language_manager.tr("dash_unit_char"), 'char')
+        self._trend_unit.addItem(language_manager.tr("dash_unit_kilo_char"), 'kchar')
+        self._trend_unit.addItem(language_manager.tr("dash_unit_ten_kilo_char"), 'wchar')
         self._trend_unit.setCurrentIndex(0)
         self._trend_unit.setFixedHeight(24)
         self._trend_unit.setStyleSheet(self._trend_interval.styleSheet())
@@ -451,14 +459,14 @@ class WritingDashboard(QWidget):
 
     def _get_trend_data_by_interval(self) -> List[Tuple[str, int]]:
         """根据选中的统计间隔获取趋势数据"""
-        interval_text = self._trend_interval.currentText()
+        interval = self._trend_interval.currentData()
         if not self._chapter_cache:
             return []
 
         now = datetime.now()
         data_points = []
 
-        if interval_text == "今日逐时":
+        if interval == 'hourly':
             today_str = now.strftime("%Y-%m-%d")
             data = self._chapter_cache.get_recently_modified(hours=24)
             for h in range(24):
@@ -469,7 +477,7 @@ class WritingDashboard(QWidget):
                     and ch.get('modified_at', '')[11:13] == f"{h:02d}"
                 )
                 data_points.append((key, count))
-        elif interval_text == "近7天":
+        elif interval == '7d':
             hours = 24 * 7
             data = self._chapter_cache.get_recently_modified(hours=hours)
             for i in range(6, -1, -1):
@@ -480,7 +488,7 @@ class WritingDashboard(QWidget):
                     if ch.get('modified_at', '').startswith(day.strftime("%Y-%m-%d"))
                 )
                 data_points.append((key, count))
-        elif interval_text == "近30天":
+        elif interval == '30d':
             hours = 24 * 30
             data = self._chapter_cache.get_recently_modified(hours=hours)
             for i in range(29, -1, -1):
@@ -491,7 +499,7 @@ class WritingDashboard(QWidget):
                     if ch.get('modified_at', '').startswith(day.strftime("%Y-%m-%d"))
                 )
                 data_points.append((key, count))
-        elif interval_text == "近90天":
+        elif interval == '90d':
             hours = 24 * 90
             data = self._chapter_cache.get_recently_modified(hours=hours)
             for i in range(89, -1, -1):
@@ -502,7 +510,7 @@ class WritingDashboard(QWidget):
                     if ch.get('modified_at', '').startswith(day.strftime("%Y-%m-%d"))
                 )
                 data_points.append((key, count))
-        else:  # 全部
+        else:  # all
             all_chapters = []
             for vol in self._chapter_cache.get_volumes():
                 vol_name = vol['name']
@@ -625,7 +633,7 @@ class WritingDashboard(QWidget):
         self._today_progress.setValue(progress)
 
         if not has_new:
-            self._today_label.setText("今日未检测到写作活动")
+            self._today_label.setText(language_manager.tr("dash_no_writing_today"))
             self._today_progress.setStyleSheet(f"""
                 QProgressBar {{
                     background-color: {border};
@@ -660,7 +668,11 @@ class WritingDashboard(QWidget):
                 }}
             """)
             self._today_label.setText(
-                f"{today_words:,} / {daily_target:,} 字（超预期 +{excess:,}）"
+                language_manager.tr("dash_word_progress_over").format(
+                    current=f"{today_words:,}",
+                    target=f"{daily_target:,}",
+                    excess=f"{excess:,}",
+                )
             )
         else:
             self._today_progress.setStyleSheet(f"""
@@ -674,14 +686,19 @@ class WritingDashboard(QWidget):
                     border-radius: 9px;
                 }}
             """)
-            self._today_label.setText(f"{today_words:,} / {daily_target:,} 字")
+            self._today_label.setText(
+                language_manager.tr("dash_word_progress").format(
+                    current=f"{today_words:,}", target=f"{daily_target:,}"
+                )
+            )
 
     def _on_change_daily_target(self):
         """弹出对话框修改每日目标字数"""
         from PyQt5.QtWidgets import QInputDialog
         current = ConfigManager.get_int('Stats', 'daily_target_words', fallback=2000)
         val, ok = QInputDialog.getInt(
-            self, "修改每日目标", "每日目标字数:",
+            self, language_manager.tr("dash_change_daily_goal_title"),
+            language_manager.tr("dash_daily_goal_words_prompt"),
             value=current, min=100, max=100000, step=500
         )
         if ok and val > 0:
@@ -692,7 +709,7 @@ class WritingDashboard(QWidget):
         """更新统计卡片"""
         self.total_words_card.update_value(
             f"{words:,}",
-            f"约 {words // 10000} 万字" if words >= 10000 else ""
+            language_manager.tr("dash_approx_ten_kilo_words").format(value=words // 10000) if words >= 10000 else ""
         )
         self.total_chapters_card.update_value(str(chapters))
         self.total_volumes_card.update_value(str(volumes))
@@ -738,10 +755,10 @@ class WritingDashboard(QWidget):
         html += f"<col style='width:24%;'>"
         html += f"</colgroup>"
         html += f"<tr style='font-weight:bold;color:{fg};'>"
-        html += "<th style='padding:6px 8px;text-align:left;'>卷名</th>"
-        html += "<th style='padding:6px 8px;text-align:center;'>章节数</th>"
-        html += "<th style='padding:6px 8px;text-align:right;'>总字数</th>"
-        html += "<th style='padding:6px 8px;text-align:center;'>进度</th></tr>"
+        html += f"<th style='padding:6px 8px;text-align:left;'>{language_manager.tr('dash_col_volume_name')}</th>"
+        html += f"<th style='padding:6px 8px;text-align:center;'>{language_manager.tr('dash_col_chapter_count')}</th>"
+        html += f"<th style='padding:6px 8px;text-align:right;'>{language_manager.tr('total_words')}</th>"
+        html += f"<th style='padding:6px 8px;text-align:center;'>{language_manager.tr('progress')}</th></tr>"
         
         for vol in volumes:
             raw_name = vol['name']
@@ -786,10 +803,10 @@ class WritingDashboard(QWidget):
         coverage = (matched / unique_words * 100) if unique_words > 0 else 0
         
         html = f"<p style='margin:5px 0;color:{fg};'>"
-        html += f"总词条: <b style='color:{fg};'>{unique_words}</b><br>"
-        html += f"已匹配: <b style='color:{success};'>{matched}</b> "
+        html += f"{language_manager.tr('dash_keyword_total')}: <b style='color:{fg};'>{unique_words}</b><br>"
+        html += f"{language_manager.tr('dash_keyword_matched')}: <b style='color:{success};'>{matched}</b> "
         html += f"({coverage:.1f}%)<br>"
-        html += f"待处理称谓: <b style='color:{warn};'>{stale}</b>"
+        html += f"{language_manager.tr('dash_keyword_pending_titles')}: <b style='color:{warn};'>{stale}</b>"
         html += "</p>"
         
         self.keywords_info.setHtml(html)
@@ -797,18 +814,20 @@ class WritingDashboard(QWidget):
     def _update_trend_chart(self):
         """更新写作趋势图"""
         data_points = self._get_trend_data_by_interval()
-        unit = self._trend_unit.currentText()
+        unit = self._trend_unit.currentData()
         self.trend_chart.set_data(data_points, unit=unit)
 
         interval_text = self._trend_interval.currentText()
-        self._trend_group.setTitle(f"写作趋势（{interval_text}）")
+        self._trend_group.setTitle(
+            language_manager.tr("dash_trend_with_interval").format(interval=interval_text)
+        )
     
     def _export_report(self):
         """导出统计报告"""
         from PyQt5.QtWidgets import QFileDialog, QMessageBox
         
         if not self._stats_data:
-            QMessageBox.warning(self, "提示", "暂无数据可导出，请先刷新")
+            QMessageBox.warning(self, language_manager.tr("prompt"), language_manager.tr("no_data_to_export"))
             return
         
         default_path = os.path.join(
@@ -817,7 +836,7 @@ class WritingDashboard(QWidget):
         )
         
         filepath, _ = QFileDialog.getSaveFileName(
-            self, "导出写作报告", default_path, "Text Files (*.txt)"
+            self, language_manager.tr("dash_export_report_title"), default_path, "Text Files (*.txt)"
         )
         
         if filepath:
@@ -850,7 +869,8 @@ class WritingDashboard(QWidget):
                     f.write("报告结束\n")
                 
                 QMessageBox.information(
-                    self, "成功", f"报告已导出到:\n{filepath}"
+                    self, language_manager.tr("success"),
+                    language_manager.tr("dash_report_exported").format(path=filepath)
                 )
                 logger.info(f"[WritingDashboard] 报告已导出: {filepath}")
                 
@@ -872,7 +892,7 @@ class TrendChart(QWidget):
         self.setMouseTracking(True)
         self.setStyleSheet("background-color: transparent;")
     
-    def set_data(self, data_points: List[Tuple[str, int]], unit: str = "字"):
+    def set_data(self, data_points: List[Tuple[str, int]], unit: str = "char"):
         """设置数据点和单位"""
         self._data_points = data_points
         self._unit = unit
@@ -916,21 +936,21 @@ class TrendChart(QWidget):
     
     def _format_val(self, val: int) -> str:
         """按当前单位格式化数值"""
-        u = getattr(self, '_unit', '字')
-        if u == "千字":
+        u = getattr(self, '_unit', 'char')
+        if u == 'kchar':
             return f"{val/1000:.1f}k"
-        elif u == "万字":
-            return f"{val/10000:.2f}万"
+        elif u == 'wchar':
+            return f"{val/10000:.2f}{language_manager.tr('dash_unit_ten_kilo_short')}"
         return f"{val:,}"
 
     def _format_tooltip(self, val: int) -> str:
         """按当前单位格式化悬浮提示"""
-        u = getattr(self, '_unit', '字')
-        if u == "千字":
-            return f"{val/1000:.1f} 千字"
-        elif u == "万字":
-            return f"{val/10000:.2f} 万字"
-        return f"{val:,} 字"
+        u = getattr(self, '_unit', 'char')
+        if u == 'kchar':
+            return language_manager.tr("dash_unit_kilo_char_tooltip").format(value=f"{val/1000:.1f}")
+        elif u == 'wchar':
+            return language_manager.tr("dash_unit_ten_kilo_char_tooltip").format(value=f"{val/10000:.2f}")
+        return language_manager.tr("dash_unit_char_tooltip").format(value=f"{val:,}")
 
     def paintEvent(self, event):
         """绘制趋势图"""
@@ -949,7 +969,7 @@ class TrendChart(QWidget):
         
         if not self._data_points or len(self._data_points) < 2:
             painter.setPen(QColor(text_secondary))
-            painter.drawText(w//2 - 50, h//2, "暂无足够数据")
+            painter.drawText(w//2 - 50, h//2, language_manager.tr("dash_no_enough_data"))
             painter.end()
             return
         

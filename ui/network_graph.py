@@ -72,6 +72,32 @@ RELATION_CATEGORIES = {
     'combines_with': {'label': '组合', 'style': 'solid', 'color': '#cc66ff', 'width': 2, 'arrow': 'plus'},
 }
 
+_NODE_LABEL_KEYS = {
+    'character': 'keyword_type_character',
+    'skill': 'keyword_type_skill',
+    'location': 'keyword_type_location',
+    'item': 'keyword_type_item',
+    'foreshadowing': 'keyword_type_foreshadowing',
+    'relationship': 'keyword_type_relationship',
+    'custom': 'keyword_type_custom',
+    'adventure': 'filter_adventure',
+    'faction': 'filter_faction',
+    'time_point': 'filter_time_point',
+}
+
+
+def _node_label(type_key):
+    return language_manager.tr(_NODE_LABEL_KEYS.get(type_key, 'keyword_type_custom'))
+
+
+def _relation_label(rel_key):
+    key = f'net_rel_{rel_key}'
+    text = language_manager.tr(key)
+    if text == key:
+        return RELATION_CATEGORIES.get(rel_key, {}).get('label', rel_key)
+    return text
+
+
 class SciFiNodeItem(QGraphicsItem):
     """科幻风格节点 - 自定义绘制，按类型显示不同形状"""
     
@@ -759,7 +785,7 @@ class SciFiNodeItem(QGraphicsItem):
         self.setCacheMode(QGraphicsItem.NoCache)
     
     def _draw_label(self, painter, c, r):
-        label = NODE_LABELS.get(self.node_type, 'TAG')
+        label = _node_label(self.node_type)
         painter.setFont(QFont('Consolas', 8))
         painter.setPen(QColor(c.red(), c.green(), c.blue(), 180))
         if self.node_type == 'character':
@@ -1193,7 +1219,7 @@ class LegendOverlay(QWidget):
         layout.setContentsMargins(10, 8, 10, 8)
         layout.setSpacing(4)
 
-        title = QLabel("图例与关系展示")
+        title = QLabel(language_manager.tr("net_legend_title"))
         title.setStyleSheet(f"color:{_theme('fg_color', '#212529')};font-size:14px;font-weight:bold;")
         layout.addWidget(title)
 
@@ -1203,7 +1229,7 @@ class LegendOverlay(QWidget):
         sep.setFixedHeight(1)
         layout.addWidget(sep)
 
-        type_title = QLabel("节点类型")
+        type_title = QLabel(language_manager.tr("net_node_types"))
         type_title.setStyleSheet(f"color:{_theme('accent_color', '#0078D4')};font-size:12px;font-weight:bold;margin-top:4px;")
         layout.addWidget(type_title)
 
@@ -1212,7 +1238,7 @@ class LegendOverlay(QWidget):
         self._type_content.setWordWrap(True)
         layout.addWidget(self._type_content)
 
-        rel_title = QLabel("关系线型")
+        rel_title = QLabel(language_manager.tr("net_relation_line_styles"))
         rel_title.setStyleSheet(f"color:{_theme('accent_color', '#0078D4')};font-size:12px;font-weight:bold;margin-top:6px;")
         layout.addWidget(rel_title)
 
@@ -1238,13 +1264,13 @@ class LegendOverlay(QWidget):
             lines = []
             for t in sorted(self._last_groups.keys()):
                 c = self._last_type_colors.get(t, '#888')
-                label = NODE_LABELS.get(t, t)
+                label = _node_label(t)
                 lines.append(f"<span style='color:{c};font-size:{content_fs}px;font-weight:bold;'>■ {label}</span>")
             rel_lines = [
-                f"<span style='color:{_theme('text_secondary', '#6C757D')};font-size:{rel_fs}px;'>━━ 实线: 友谊 / 恋情 / 敌对</span>",
-                f"<span style='color:{_theme('text_secondary', '#6C757D')};font-size:{rel_fs}px;'>┄┄ 虚线: 掌握 / 传授 / 背负</span>",
-                f"<span style='color:{_theme('text_secondary', '#6C757D')};font-size:{rel_fs}px;'>… … 点线: 暗示 / 推测</span>",
-                f"<span style='color:{_theme('text_secondary', '#6C757D')};font-size:{rel_fs}px;'>┅┅ 点划线: 位于 / 包含</span>",
+                f"<span style='color:{_theme('text_secondary', '#6C757D')};font-size:{rel_fs}px;'>━━ {language_manager.tr('net_legend_solid')}</span>",
+                f"<span style='color:{_theme('text_secondary', '#6C757D')};font-size:{rel_fs}px;'>┄┄ {language_manager.tr('net_legend_dash')}</span>",
+                f"<span style='color:{_theme('text_secondary', '#6C757D')};font-size:{rel_fs}px;'>… … {language_manager.tr('net_legend_dot')}</span>",
+                f"<span style='color:{_theme('text_secondary', '#6C757D')};font-size:{rel_fs}px;'>┅┅ {language_manager.tr('net_legend_dashdot')}</span>",
             ]
             self._type_content.setText("&nbsp;&nbsp;".join(lines))
             self._rel_content.setText("<br>".join(rel_lines))
@@ -1255,14 +1281,14 @@ class LegendOverlay(QWidget):
         lines = []
         for t in sorted(groups.keys()):
             c = type_colors.get(t, '#888')
-            label = NODE_LABELS.get(t, t)
+            label = _node_label(t)
             lines.append(f"<span style='color:{c};font-size:16px;font-weight:bold;'>■ {label}</span>")
 
         rel_lines = [
-            f"<span style='color:{_theme("text_secondary", "#6C757D")};font-size:14px;'>━━ 实线: 友谊 / 恋情 / 敌对</span>",
-            f"<span style='color:{_theme("text_secondary", "#6C757D")};font-size:14px;'>┄┄ 虚线: 掌握 / 传授 / 背负</span>",
-            f"<span style='color:{_theme("text_secondary", "#6C757D")};font-size:14px;'>… … 点线: 暗示 / 推测</span>",
-            f"<span style='color:{_theme("text_secondary", "#6C757D")};font-size:14px;'>┅┅ 点划线: 位于 / 包含</span>",
+            f"<span style='color:{_theme("text_secondary", "#6C757D")};font-size:14px;'>━━ {language_manager.tr('net_legend_solid')}</span>",
+            f"<span style='color:{_theme("text_secondary", "#6C757D")};font-size:14px;'>┄┄ {language_manager.tr('net_legend_dash')}</span>",
+            f"<span style='color:{_theme("text_secondary", "#6C757D")};font-size:14px;'>… … {language_manager.tr('net_legend_dot')}</span>",
+            f"<span style='color:{_theme("text_secondary", "#6C757D")};font-size:14px;'>┅┅ {language_manager.tr('net_legend_dashdot')}</span>",
         ]
         self._type_content.setText("&nbsp;&nbsp;".join(lines))
         self._rel_content.setText("<br>".join(rel_lines))
@@ -1294,7 +1320,7 @@ class NodeIndexOverlay(QWidget):
 
         self._toggle_btn = QPushButton("▶")
         self._toggle_btn.setFixedSize(32, 32)
-        self._toggle_btn.setToolTip("展开节点索引面板")
+        self._toggle_btn.setToolTip(language_manager.tr("net_expand_index"))
         self._toggle_btn.setStyleSheet(f"""
             QPushButton {{
                 background: {_theme('accent_color', '#0078D4')};
@@ -1311,7 +1337,7 @@ class NodeIndexOverlay(QWidget):
         self._toggle_btn.clicked.connect(self._toggle)
         header_layout.addWidget(self._toggle_btn)
 
-        self._title_label = QLabel("节点索引")
+        self._title_label = QLabel(language_manager.tr("net_node_index"))
         self._title_label.setStyleSheet(f"color:{_theme('fg_color', '#212529')};font-size:15px;font-weight:bold;padding-left:4px;")
         self._title_label.setVisible(False)
         header_layout.addWidget(self._title_label, 1)
@@ -1324,7 +1350,7 @@ class NodeIndexOverlay(QWidget):
         list_layout.setContentsMargins(6, 6, 6, 6)
         list_layout.setSpacing(6)
 
-        start_label = QLabel("起点节点 (勾选)")
+        start_label = QLabel(language_manager.tr("net_start_node"))
         start_label.setStyleSheet(f"color:{_theme('fg_color', '#212529')};font-size:14px;font-weight:bold;")
         list_layout.addWidget(start_label)
 
@@ -1339,24 +1365,24 @@ class NodeIndexOverlay(QWidget):
         btn_layout.setContentsMargins(2, 0, 2, 0)
         btn_layout.setSpacing(4)
 
-        focus_btn = QPushButton("定位")
+        focus_btn = QPushButton(language_manager.tr("net_locate"))
         focus_btn.setStyleSheet(f"QPushButton{{background:{_theme('accent_color', '#0078D4')};color:#FFFFFF;border:none;padding:5px 0px;border-radius:4px;font-size:13px;font-weight:bold;}}QPushButton:hover{{background:{_theme('btn_hover_color', '#106EBE')};}}")
         focus_btn.clicked.connect(self._on_focus)
         btn_layout.addWidget(focus_btn, 1)
 
-        path_btn = QPushButton("路径")
+        path_btn = QPushButton(language_manager.tr("net_path"))
         path_btn.setStyleSheet(f"QPushButton{{background:{_theme('accent_color', '#0078D4')};color:#FFFFFF;border:none;padding:5px 0px;border-radius:4px;font-size:13px;font-weight:bold;}}QPushButton:hover{{background:{_theme('btn_hover_color', '#106EBE')};}}")
         path_btn.clicked.connect(self._on_path)
         btn_layout.addWidget(path_btn, 1)
 
-        clear_btn = QPushButton("清除")
+        clear_btn = QPushButton(language_manager.tr("net_clear"))
         clear_btn.setStyleSheet(f"QPushButton{{background:{_theme('accent_color', '#0078D4')};color:#FFFFFF;border:none;padding:5px 0px;border-radius:4px;font-size:13px;font-weight:bold;}}QPushButton:hover{{background:{_theme('btn_hover_color', '#106EBE')};}}")
         clear_btn.clicked.connect(self._on_clear)
         btn_layout.addWidget(clear_btn, 1)
 
         list_layout.addWidget(self._btn_container)
 
-        end_label = QLabel("终点节点 (勾选)")
+        end_label = QLabel(language_manager.tr("net_end_node"))
         end_label.setStyleSheet(f"color:{_theme('fg_color', '#212529')};font-size:14px;font-weight:bold;")
         list_layout.addWidget(end_label)
 
@@ -1403,14 +1429,14 @@ class NodeIndexOverlay(QWidget):
         if self._collapsed:
             self.setFixedWidth(36)
             self._toggle_btn.setText("▶")
-            self._toggle_btn.setToolTip("展开节点索引面板")
+            self._toggle_btn.setToolTip(language_manager.tr("net_expand_index"))
             self._title_label.setVisible(False)
             self._list_container.setVisible(False)
             self._btn_container.setVisible(False)
         else:
             self.setFixedWidth(self._expanded_width)
             self._toggle_btn.setText("◀")
-            self._toggle_btn.setToolTip("折叠节点索引面板")
+            self._toggle_btn.setToolTip(language_manager.tr("net_collapse_index"))
             self._title_label.setVisible(True)
             self._list_container.setVisible(True)
             self._btn_container.setVisible(True)
@@ -1425,7 +1451,7 @@ class NodeIndexOverlay(QWidget):
             info = self._graph_view.node_items.get(name)
             kw = info.get('keyword', {}) if info else {}
             ntype = kw.get('type', '?')
-            label = NODE_LABELS.get(ntype, ntype)
+            label = _node_label(ntype)
             text = f"{name} [{label}]"
             item = QListWidgetItem(text)
             item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
@@ -1979,15 +2005,14 @@ class NetworkGraphView(QGraphicsView):
                 color: {_theme('accent_color', '#0078D4')};
             }}
         """)
-        add_action = menu.addAction("＋ 新增节点")
+        add_action = menu.addAction(language_manager.tr("net_add_node"))
         add_action.triggered.connect(self._on_add_node)
         menu.exec_(global_pos)
     
     def _on_add_node(self):
         types = [
-            ('character', '人物'), ('skill', '技能'), ('item', '物品'),
-            ('location', '地点'), ('foreshadowing', '伏笔'), ('relationship', '关系'),
-            ('adventure', '事件'), ('faction', '组织'), ('time_point', '时间点'), ('custom', '自定义'),
+            'character', 'skill', 'item', 'location', 'foreshadowing',
+            'relationship', 'adventure', 'faction', 'time_point', 'custom',
         ]
         menu = QMenu(self)
         menu.setStyleSheet(f"""
@@ -2010,13 +2035,13 @@ class NetworkGraphView(QGraphicsView):
                 color: {_theme('accent_color', '#0078D4')};
             }}
         """)
-        for t, label in types:
-            action = menu.addAction(f"[{label}]")
+        for t in types:
+            action = menu.addAction(f"[{_node_label(t)}]")
             action.triggered.connect(lambda checked, typ=t: self._create_node(typ))
         menu.exec_(QCursor.pos())
     
     def _create_node(self, node_type):
-        name, ok = QInputDialog.getText(self, "新增节点", "节点名称:")
+        name, ok = QInputDialog.getText(self, language_manager.tr("net_add_node"), language_manager.tr("net_node_name"))
         if not ok or not name.strip():
             return
         name = name.strip()
@@ -2024,7 +2049,7 @@ class NetworkGraphView(QGraphicsView):
         existing = any(kw.get('name') == name for kw in keywords)
         if existing:
             from PyQt5.QtWidgets import QMessageBox
-            QMessageBox.warning(self, language_manager.tr("duplicate"), f"{language_manager.tr('node_already_exists')}: '{name}'。")
+            QMessageBox.warning(self, language_manager.tr("duplicate"), language_manager.tr("net_node_exists_msg").format(name=name))
             return
         pos = self._last_right_click_scene_pos if hasattr(self, '_last_right_click_scene_pos') else QPointF(0, 0)
         new_kw = {
@@ -2089,7 +2114,7 @@ class NetworkGraphView(QGraphicsView):
         self.clear_drag_highlight()
 
     def _show_relation_select_menu(self, from_name, to_name):
-        sorted_types = sorted(RELATION_CATEGORIES.items(), key=lambda x: x[1]['label'])
+        sorted_types = sorted(RELATION_CATEGORIES.items(), key=lambda x: _relation_label(x[0]))
         menu = QMenu(self)
         # 统一的黑客帝国风格菜单样式
         menu.setStyleSheet("""
@@ -2114,7 +2139,7 @@ class NetworkGraphView(QGraphicsView):
             }
         """)
         for rel_key, rel_info in sorted_types:
-            action = menu.addAction(rel_info['label'])
+            action = menu.addAction(_relation_label(rel_key))
             action.setData(rel_key)
 
         chosen = menu.exec_(QCursor.pos())
@@ -2163,40 +2188,39 @@ class NetworkGraphView(QGraphicsView):
         info = self.node_items.get(node_name, {})
         kw = info.get('keyword', {}) if info else {}
         ntype = kw.get('type', '?')
-        label = NODE_LABELS.get(ntype, ntype)
+        label = _node_label(ntype)
         
         title = menu.addAction(f"{node_name} [{label}]")
         title.setEnabled(False)
         menu.addSeparator()
 
         if self._connect_from_node:
-            mode_title = menu.addAction(f"正在选择目标 (来自: {self._connect_from_node})")
+            mode_title = menu.addAction(language_manager.tr("net_selecting_target").format(node=self._connect_from_node))
             mode_title.setEnabled(False)
             if self._connect_from_node != node_name:
-                target_action = menu.addAction("选为目标节点")
+                target_action = menu.addAction(language_manager.tr("net_select_as_target"))
                 target_action.triggered.connect(lambda: self._on_connect_target_selected(node_name))
-            cancel_action = menu.addAction("取消选择模式")
+            cancel_action = menu.addAction(language_manager.tr("net_cancel_select_mode"))
             cancel_action.triggered.connect(self._cancel_connect_mode)
             menu.addSeparator()
 
-        connect_action = menu.addAction("建立关联")
+        connect_action = menu.addAction(language_manager.tr("net_create_relation"))
         connect_action.triggered.connect(lambda: self._start_connect_mode(node_name))
 
-        type_menu = menu.addMenu("修改类型")
+        type_menu = menu.addMenu(language_manager.tr("net_change_type"))
         type_menu.setStyleSheet(menu.styleSheet())
-        for type_key, type_label in [('character','人物'),('skill','技能'),('item','物品'),('location','地点'),
-                                       ('foreshadowing','伏笔'),('adventure','事件'),('faction','组织'),
-                                       ('time_point','时间点'),('custom','自定义')]:
-            act = type_menu.addAction(f"[{type_label}]")
+        for type_key in ('character', 'skill', 'item', 'location', 'foreshadowing',
+                         'adventure', 'faction', 'time_point', 'custom'):
+            act = type_menu.addAction(f"[{_node_label(type_key)}]")
             act.setChecked(ntype == type_key)
             act.setCheckable(True)
             act.triggered.connect(lambda checked, tk=type_key: self._change_node_type(node_name, tk))
 
-        desc_action = menu.addAction("修改描述")
+        desc_action = menu.addAction(language_manager.tr("net_change_description"))
         desc_action.triggered.connect(lambda: self._change_node_description(node_name))
         
         menu.addSeparator()
-        del_action = menu.addAction("删除节点")
+        del_action = menu.addAction(language_manager.tr("net_delete_node"))
         del_action.triggered.connect(lambda: self._delete_node(node_name))
         menu.exec_(screen_pos)
 
@@ -2227,8 +2251,8 @@ class NetworkGraphView(QGraphicsView):
         kw = info.get('keyword', {}) if info else {}
         current_desc = kw.get('description', '')
         new_desc, ok = QInputDialog.getMultiLineText(
-            self, "修改描述",
-            f"节点 [{node_name}] 的描述:",
+            self, language_manager.tr("net_change_description"),
+            language_manager.tr("net_node_description_prompt").format(node=node_name),
             current_desc
         )
         if ok:
@@ -2237,8 +2261,8 @@ class NetworkGraphView(QGraphicsView):
     def _delete_node(self, node_name):
         from PyQt5.QtWidgets import QMessageBox
         reply = QMessageBox.question(
-            self, "确认删除",
-            f"确定要删除节点 '{node_name}' 吗？\n同时会删除所有关联关系。",
+            self, language_manager.tr("confirm_delete"),
+            language_manager.tr("net_delete_node_confirm").format(node=node_name),
             QMessageBox.Yes | QMessageBox.No,
             QMessageBox.No
         )
@@ -2267,7 +2291,7 @@ class NetworkGraphView(QGraphicsView):
             if d['item'] is to_node:
                 to_name = n
 
-        rel_label = RELATION_CATEGORIES.get(edge.rel_type, {}).get('label', edge.rel_type)
+        rel_label = _relation_label(edge.rel_type)
         menu = QMenu(self)
         # 统一的黑客帝国风格菜单样式
         menu.setStyleSheet("""
@@ -2308,19 +2332,19 @@ class NetworkGraphView(QGraphicsView):
         title.setEnabled(False)
         menu.addSeparator()
 
-        type_menu = menu.addMenu("修改关系类型")
+        type_menu = menu.addMenu(language_manager.tr("net_change_relation_type"))
         type_menu.setStyleSheet(menu.styleSheet())
         for rel_key, rel_info in sorted(RELATION_CATEGORIES.items(), key=lambda x: x[1]['label']):
-            act = type_menu.addAction(f"{rel_info['label']}")
+            act = type_menu.addAction(_relation_label(rel_key))
             act.setChecked(edge.rel_type == rel_key)
             act.setCheckable(True)
             act.triggered.connect(lambda checked, rk=rel_key: self._change_edge_relation(from_name, to_name, edge.rel_type, rk))
 
-        desc_action = menu.addAction("修改描述")
+        desc_action = menu.addAction(language_manager.tr("net_change_description"))
         desc_action.triggered.connect(lambda: self._change_edge_description(from_name, to_name, edge.rel_type))
         
         menu.addSeparator()
-        del_action = menu.addAction("删除关联")
+        del_action = menu.addAction(language_manager.tr("net_delete_relation"))
         del_action.triggered.connect(lambda: self._delete_edge_relation(from_name, to_name, edge.rel_type))
         menu.exec_(screen_pos)
 
@@ -2347,8 +2371,9 @@ class NetworkGraphView(QGraphicsView):
                 current_desc = rel.get('description', '')
                 break
         new_desc, ok = QInputDialog.getText(
-            self, "修改描述",
-            f"关联 [{from_name}] → [{to_name}] ({rel_type}) 的描述:",
+            self, language_manager.tr("net_change_description"),
+            language_manager.tr("net_relation_description_prompt").format(
+                source=from_name, target=to_name, type=rel_type),
             QLineEdit.Normal,
             current_desc
         )
@@ -2370,8 +2395,9 @@ class NetworkGraphView(QGraphicsView):
     def _delete_edge_relation(self, from_name, to_name, rel_type):
         from PyQt5.QtWidgets import QMessageBox
         reply = QMessageBox.question(
-            self, "确认删除",
-            f"确定要删除关联:\n{from_name} → {to_name}\n类型: {RELATION_CATEGORIES.get(rel_type,{}).get('label',rel_type)}?",
+            self, language_manager.tr("confirm_delete"),
+            language_manager.tr("net_delete_relation_confirm").format(
+                source=from_name, target=to_name, type=_relation_label(rel_type)),
             QMessageBox.Yes | QMessageBox.No,
             QMessageBox.No
         )
@@ -2541,9 +2567,9 @@ class NetworkGraphView(QGraphicsView):
 
             if target_node and from_node:
                 menu = QMenu()
-                sorted_types = sorted(RELATION_CATEGORIES.items(), key=lambda x: x[1]['label'])
+                sorted_types = sorted(RELATION_CATEGORIES.items(), key=lambda x: _relation_label(x[0]))
                 for rel_key, rel_info in sorted_types:
-                    action = QAction(rel_info['label'], menu)
+                    action = QAction(_relation_label(rel_key), menu)
                     action.setData(rel_key)
                     action.triggered.connect(lambda checked, k=rel_key: self._on_relation_selected(from_node, target_node, k))
                     menu.addAction(action)

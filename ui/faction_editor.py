@@ -113,6 +113,14 @@ def _tr(key):
     return language_manager.tr(key)
 
 
+def _gender_tag(gender):
+    if gender == 'male':
+        return _tr('faction_gender_male')
+    if gender == 'female':
+        return _tr('faction_gender_female')
+    return ''
+
+
 class FactionTreeNode(QGraphicsItem):
     """架构树节点"""
     # 双击回调钩子：(text, node_type)，由宿主设置（用于定位中间表单）
@@ -223,7 +231,7 @@ class FactionTreeNode(QGraphicsItem):
 
         # 折叠提示：可收起分支的节点
         if self.node_type not in ('member', 'position'):
-            self.setToolTip("单击 +/- 展开或收起该分支")
+            self.setToolTip(_tr("faction_toggle_branch_tooltip"))
 
     def _disp_text(self):
         """横排显示：中文冒号改为破折号（执事：李木 → 执事——李木）"""
@@ -403,11 +411,11 @@ class FactionTreeNode(QGraphicsItem):
             return
         menu = QMenu()
         if self._accent_color is not None:
-            act = menu.addAction('清除强调色')
+            act = menu.addAction(_tr('faction_clear_accent'))
             act.triggered.connect(
                 lambda: FactionTreeNode.accent_hook(self, 'clear'))
         else:
-            act = menu.addAction('设为强调色…')
+            act = menu.addAction(_tr('faction_set_accent'))
             act.triggered.connect(
                 lambda: FactionTreeNode.accent_hook(self, 'set'))
         menu.exec_(event.globalPos())
@@ -744,14 +752,14 @@ class FactionEditorDialog(QDialog):
         filter_row.setSpacing(6)
         self._member_search = QLineEdit()
         self._member_search.setStyleSheet(self._st_input())
-        self._member_search.setPlaceholderText("🔍 搜索成员…")
+        self._member_search.setPlaceholderText(_tr("faction_search_members_placeholder"))
         self._member_search.setClearButtonEnabled(True)
         self._member_search.textChanged.connect(self._filter_member_items)
         filter_row.addWidget(self._member_search, 3)
 
         self._member_sort_combo = QComboBox()
         self._member_sort_combo.setStyleSheet(self._st_combo())
-        self._member_sort_combo.addItems(["原始顺序", "按名字", "按层级"])
+        self._member_sort_combo.addItems([_tr("faction_sort_original"), _tr("faction_sort_name"), _tr("faction_sort_level")])
         self._member_sort_combo.currentIndexChanged.connect(
             lambda _: self._populate_member_list())
         filter_row.addWidget(self._member_sort_combo, 2)
@@ -786,7 +794,7 @@ class FactionEditorDialog(QDialog):
         self._queue_list.setStyleSheet(self._st_list())
         self._queue_list.setDragDropMode(QListWidget.InternalMove)
         self._queue_list.model().rowsInserted.connect(
-            lambda *_: self._show_status("队列已更新，点击「应用到编辑区」生效"))
+            lambda *_: self._show_status(_tr("faction_queue_updated")))
         ll.addWidget(self._queue_list)
 
         ll2 = QHBoxLayout()
@@ -852,13 +860,13 @@ class FactionEditorDialog(QDialog):
 
         # 底部操作栏
         bottom_row = QHBoxLayout()
-        self._undo_btn = QPushButton("撤销")
+        self._undo_btn = QPushButton(_tr("undo"))
         self._undo_btn.setStyleSheet(self._st_btn())
         self._undo_btn.setEnabled(False)
         self._undo_btn.clicked.connect(self._undo_structure)
         bottom_row.addWidget(self._undo_btn)
 
-        self._redo_btn = QPushButton("重做")
+        self._redo_btn = QPushButton(_tr("redo"))
         self._redo_btn.setStyleSheet(self._st_btn())
         self._redo_btn.setEnabled(False)
         self._redo_btn.clicked.connect(self._redo_structure)
@@ -904,11 +912,8 @@ class FactionEditorDialog(QDialog):
         self._preview_mode_combo.addItems([_tr("text_mode"), _tr("canvas_mode")])
         self._preview_mode_combo.currentIndexChanged.connect(self._on_preview_mode_changed)
         mode_label = QLabel(_tr("preview_mode"))
-        mode_label.setToolTip(
-            "文本模式：层级树状结构，适合查看从属关系（只读）\n"
-            "画布模式：可视化画布，点击「编辑模式」在新窗口中编辑"
-        )
-        mode_desc = QLabel("(文本=层级树，画布=可视化编辑)")
+        mode_label.setToolTip(_tr("faction_mode_tooltip"))
+        mode_desc = QLabel(_tr("faction_mode_desc"))
         mode_desc.setStyleSheet(f"color:{self._tc('text_secondary', '#6C757D')};font-size:12px;")
         mode_row.addWidget(mode_label)
         mode_row.addWidget(self._preview_mode_combo)
@@ -944,14 +949,14 @@ class FactionEditorDialog(QDialog):
         canvas_toolbar.addWidget(self._edit_mode_btn)
 
         self._cross_toggle_btn = QToolButton()
-        self._cross_toggle_btn.setText("交叉线")
+        self._cross_toggle_btn.setText(_tr("faction_cross_lines"))
         self._cross_toggle_btn.setCheckable(True)
-        self._cross_toggle_btn.setToolTip("显示/隐藏跨机构交叉管理线（虚线）")
+        self._cross_toggle_btn.setToolTip(_tr("faction_cross_lines_tooltip"))
         self._cross_toggle_btn.toggled.connect(
             lambda on: self._canvas.set_relations_visible(on))
         canvas_toolbar.addWidget(self._cross_toggle_btn)
 
-        hint_label = QLabel("点击编辑模式将在新窗口打开可编辑画布（此处预览为只读）")
+        hint_label = QLabel(_tr("faction_canvas_hint"))
         hint_label.setStyleSheet(f"color:{self._tc('text_secondary', '#6C757D')};font-size:12px;")
         hint_label.setWordWrap(True)
         self._canvas_edit_hint_label = hint_label
@@ -963,8 +968,11 @@ class FactionEditorDialog(QDialog):
         legend_row = QHBoxLayout()
         legend_row.setSpacing(4)
         legend_items = [
-            ('#6B5B95', '势力'), ('#DDEBF7', '机构'), ('#FFF6DC', '职位'),
-            ('#E6F4EA', '编制'), ('#FFFFFF', '成员'),
+            ('#6B5B95', _tr("faction_legend_faction")),
+            ('#DDEBF7', _tr("faction_legend_org")),
+            ('#FFF6DC', _tr("faction_legend_office")),
+            ('#E6F4EA', _tr("faction_legend_body")),
+            ('#FFFFFF', _tr("faction_legend_member")),
         ]
         for color, label in legend_items:
             dot = QLabel()
@@ -1132,7 +1140,7 @@ class FactionEditorDialog(QDialog):
             f"background-color: {self._tc('card_bg', '#FFFFFF')}; padding: 10px; }}"
         )
         QTimer.singleShot(1200, lambda: frame.setStyleSheet(self._st_frame()))
-        self._show_status(f"已定位: {target}")
+        self._show_status(_tr("faction_located").format(name=target))
 
     def _load_faction_tree_node(self):
         """加载或创建 factiontree_node_<势力>.json（存于当前小说配置目录）"""
@@ -1169,20 +1177,20 @@ class FactionEditorDialog(QDialog):
             for kw in entries:
                 name = kw.get('name', '')
                 gender = kw.get('gender', 'unknown')
-                gtag = {'male': '[男]', 'female': '[女]'}.get(gender, '')
+                gtag = _gender_tag(gender)
                 # 职位/层级徽标（多职位取最高层 + 计数）
                 role_tag = ''
                 pairs = role_map.get(name, [])
                 if pairs:
                     title, lv = min(pairs, key=lambda p: p[1])
-                    more = f" 等{len(pairs)}职" if len(pairs) > 1 else ''
-                    role_tag = f" · {title} LV{lv + 1}{more}"
+                    more = _tr("faction_more_positions").format(count=len(pairs)) if len(pairs) > 1 else ''
+                    role_tag = f" · {title} LV{lv + 1} {more}".rstrip()
                 display = f"{name} {gtag}".rstrip() + role_tag
                 item = QListWidgetItem(display)
                 item.setData(Qt.UserRole, name)
                 if name in assigned:
                     item.setForeground(Qt.gray)
-                    item.setText(f"{display} (已分配)")
+                    item.setText(f"{display} ({_tr('faction_assigned')})")
                 self._all_members_list.addItem(item)
 
             self._filter_member_items(self._member_search.text()
@@ -1279,7 +1287,7 @@ class FactionEditorDialog(QDialog):
         self._push_undo_snapshot()
         self._queue_list.clear()
         self._rebuild_center_cards()
-        self._show_status("队列已清空", 'info')
+        self._show_status(_tr("faction_queue_cleared"), 'info')
 
     # ---- 中心编辑区卡片 ----
 
@@ -1288,7 +1296,7 @@ class FactionEditorDialog(QDialog):
         self._rebuild_center_cards()
         self._refresh_preview()
         self._update_stats()
-        self._show_status(f"已应用队列（{self._queue_list.count()} 人）")
+        self._show_status(_tr("faction_queue_applied").format(count=self._queue_list.count()))
 
     def _rebuild_center_cards(self):
         while self._center_layout.count():
@@ -1318,7 +1326,7 @@ class FactionEditorDialog(QDialog):
         accent = self._tc('accent_color', '#0078D4')
         err = self._tc('error_color', '#D13438')
         gender = self._gender_map.get(member_name, 'unknown')
-        gtag = {'male': '[男]', 'female': '[女]'}.get(gender, '')
+        gtag = _gender_tag(gender)
 
         # ====== 手风琴头部（点击展开/收起） ======
         header_btn = QToolButton()
@@ -1349,24 +1357,24 @@ class FactionEditorDialog(QDialog):
         seq_combo.setCurrentIndex(0)
         row1.addWidget(seq_combo, 1)
 
-        pos_label = QLabel("职位 *")
+        pos_label = QLabel(_tr("faction_position_required"))
         pos_label.setStyleSheet(f"color:{err};")
         pos_combo = QComboBox()
         pos_combo.setStyleSheet(self._st_combo())
         pos_combo.setEditable(True)
         pos_combo.addItems(_POSITION_PRESETS)
         pos_combo.setInsertPolicy(QComboBox.NoInsert)
-        pos_combo.setToolTip("职位为必填；可直接输入自定义职位名")
+        pos_combo.setToolTip(_tr("faction_position_tooltip"))
         row1.addWidget(pos_label)
         row1.addWidget(pos_combo, 2)
-        form.addRow("序列(层级):", row1)
-        seq_combo.setToolTip("序列 = 组织层级：LV1 最高层，数字越大层级越低")
+        form.addRow(_tr("faction_sequence_level"), row1)
+        seq_combo.setToolTip(_tr("faction_sequence_tooltip"))
 
         func_input = QPlainTextEdit()
         func_input.setStyleSheet(self._st_input())
         func_input.setPlaceholderText(_tr("function_placeholder"))
         func_input.setFixedHeight(64)
-        form.addRow("职能:", func_input)
+        form.addRow(f"{_tr('function')}:", func_input)
 
         row3 = QHBoxLayout()
         sub_type = QComboBox()
@@ -1382,16 +1390,16 @@ class FactionEditorDialog(QDialog):
         row3.addWidget(sub_name, 2)
 
         quick_btn = QToolButton()
-        quick_btn.setText("＋ 新建")
+        quick_btn.setText(_tr("faction_new_btn"))
         quick_btn.setStyleSheet(
             f"QToolButton {{ background: transparent; border: 1px solid {accent};"
             f"border-radius: 4px; color: {accent}; padding: 4px 8px; }}"
         )
-        quick_btn.setToolTip("快速新增机构名称")
+        quick_btn.setToolTip(_tr("faction_quick_add_org_tooltip"))
         quick_btn.setCursor(Qt.PointingHandCursor)
         quick_btn.clicked.connect(lambda: self._quick_add_org_name(sub_name))
         row3.addWidget(quick_btn)
-        form.addRow("下辖机构:", row3)
+        form.addRow(f"{_tr('subordinate_org')}:", row3)
 
         layout.addWidget(body)
         if idx != 0:
@@ -1434,11 +1442,11 @@ class FactionEditorDialog(QDialog):
 
     def _quick_add_org_name(self, target_input):
         """就地快速新增机构名称"""
-        text, ok = QInputDialog.getText(self, "新建机构", "机构名称:")
+        text, ok = QInputDialog.getText(self, _tr("faction_new_org_title"), f"{_tr('org_name')}:")
         if ok and text.strip():
             target_input.setText(text.strip())
             target_input.setEnabled(True)
-            self._show_status(f"已添加机构: {text.strip()}")
+            self._show_status(_tr("faction_org_added").format(name=text.strip()))
 
     def _mark_dirty(self, *args):
         """未保存标记：标题加 *"""
@@ -1508,7 +1516,7 @@ class FactionEditorDialog(QDialog):
         finally:
             self._restoring = False
         self._update_undo_buttons()
-        self._show_status("已恢复快照")
+        self._show_status(_tr("faction_restored_snapshot"))
 
     def _fill_card_from_structure(self, member_name):
         """如果成员在已有结构中，将值填回卡片"""
@@ -1715,7 +1723,7 @@ class FactionEditorDialog(QDialog):
             text = name
             body_count = 0
             if kind == 'office' and placeholder:
-                text = f"{name} · 空缺"
+                text = f"{name} · {_tr('faction_vacant')}"
             elif kind == 'office':
                 text = f"{name}：{node.get('holder')}"
             elif kind == 'body':
@@ -1736,9 +1744,9 @@ class FactionEditorDialog(QDialog):
             item.nid = nid
             tip = name
             if node.get('holder'):
-                tip += f"\n负责人: {node['holder']}"
+                tip += _tr("faction_holder_tip").format(holder=node['holder'])
             if node.get('authority'):
-                tip += "\n权限: " + '、'.join(node['authority'])
+                tip += _tr("faction_authority_tip").format(items='、'.join(node['authority']))
             item.setToolTip(tip)
             self._preview_scene.addItem(item)
             item_by_nid[nid] = item
@@ -1999,7 +2007,7 @@ class FactionEditorDialog(QDialog):
                              QBrush(self._org_fill(False)), None)
             box._on_hover = lambda entered, b=box: self._style_tree_org_box(b, entered)
             self._preview_scene.addItem(box)
-            tag = QGraphicsTextItem(f"机构 · {node.get('name', nid)}")
+            tag = QGraphicsTextItem(_tr("faction_org_tag").format(name=node.get('name', nid)))
             tag.setFont(QFont('Microsoft YaHei', 8))
             tag.setDefaultTextColor(QColor(self._tc('text_secondary', '#6C757D')))
             tag.setZValue(1)
@@ -2144,7 +2152,7 @@ class FactionEditorDialog(QDialog):
         if not nid or nid not in nodes:
             return
         if action == 'set':
-            color = QColorDialog.getColor(QColor('#FFD700'), self, '选择强调色')
+            color = QColorDialog.getColor(QColor('#FFD700'), self, _tr("faction_select_accent_color"))
             if not color.isValid():
                 return
             nodes[nid]['accent_color'] = color.name()
@@ -2203,7 +2211,7 @@ class FactionEditorDialog(QDialog):
                 self._preview_scene.addItem(box)
                 rec['box'] = box
 
-                tag = QGraphicsTextItem(f"机构 · {org_name}")
+                tag = QGraphicsTextItem(_tr("faction_org_tag").format(name=org_name))
                 tag.setFont(QFont('Microsoft YaHei', 8))
                 tag.setDefaultTextColor(QColor(self._tc('text_secondary', '#6C757D')))
                 tag.setZValue(1)
@@ -2223,10 +2231,10 @@ class FactionEditorDialog(QDialog):
                 dot.setPen(QPen(accent))
                 dot.setZValue(2)
                 dot.setVisible(False)
-                dot.setToolTip(f"管理者 · 机构「{org_name}」")
+                dot.setToolTip(_tr("faction_manager_dot_tooltip").format(org=org_name))
                 self._preview_scene.addItem(dot)
                 rec['dots'].append((dot, mnode))
-                org_tip = f"管理者 · 机构「{org_name}」\n其下属成员由分组框标出"
+                org_tip = _tr("faction_manager_org_tooltip").format(org=org_name)
                 mnode.setToolTip((mnode.toolTip() + "\n" + org_tip).strip())
 
             self._org_records.append(rec)
@@ -2269,7 +2277,7 @@ class FactionEditorDialog(QDialog):
             rec['box'].setBrush(QBrush(self._org_fill(rec['hover'])))
             rec['box'].setVisible(True)
 
-            rec['tag'].setPlainText(f"机构 · {rec['name']}")
+            rec['tag'].setPlainText(_tr("faction_org_tag").format(name=rec['name']))
             rec['tag'].setDefaultTextColor(secondary)
             rec['tag'].setPos(rect.left() + 2, rect.top() - 19)
             rec['tag'].setVisible(True)
@@ -2321,12 +2329,12 @@ class FactionEditorDialog(QDialog):
         with_sub = sum(1 for e in data if e.get('subordinate'))
         # 分类展示：按层级分布逐行
         dist = ' | '.join(
-            f"LV{lv}: {levels[lv]}人" for lv in sorted(levels.keys())
+            _tr("faction_level_dist_item").format(level=lv, count=levels[lv]) for lv in sorted(levels.keys())
         ) or '—'
         self._stats_label.setText(
             f"{_tr('members')}: {n} | {_tr('levels')}: {len(levels)} | {_tr('positions')}: {len(positions)} | "
             f"{_tr('with_sub')}: {with_sub}\n"
-            f"层级分布：{dist}"
+            f"{_tr('faction_level_dist').format(dist=dist)}"
         )
 
     def _collect_card_data(self):
@@ -2346,7 +2354,7 @@ class FactionEditorDialog(QDialog):
                 'position': card['position'].currentText().strip(),
                 'function': card['function'].toPlainText().strip(),
                 'subordinate': None,
-                'gender_tag': {'male': '[男]', 'female': '[女]'}.get(gender, '')
+                'gender_tag': _gender_tag(gender)
             }
             st = card['sub_type'].currentText()
             sn = card['sub_name'].text().strip()
@@ -2364,7 +2372,7 @@ class FactionEditorDialog(QDialog):
         # 必填校验：职位
         missing = [d['name'] for d in data if not d['position']]
         if missing:
-            self._show_status(f"校验失败：以下成员缺少职位（必填）：{', '.join(missing)}", 'error')
+            self._show_status(_tr("faction_validate_failed").format(names=', '.join(missing)), 'error')
             return
         if not data:
             reply = QMessageBox.question(
@@ -2413,10 +2421,10 @@ class FactionEditorDialog(QDialog):
         if success:
             logger.info(f"架构保存成功: {self.faction_name}")
             self.saved.emit(self.faction_name, self.current_structure)
-            self._show_status("架构保存成功", 'success')
+            self._show_status(_tr("faction_save_success"), 'success')
             self.accept()
         else:
-            self._show_status("保存失败，请查看日志", 'error')
+            self._show_status(_tr("faction_save_failed_hint"), 'error')
             QMessageBox.critical(self, _tr("error"), _tr("save_failed"))
 
     def _reset_to_original(self):
@@ -2440,7 +2448,7 @@ class FactionEditorDialog(QDialog):
         self._refresh_preview()
         self._update_stats()
         self._mark_clean()
-        self._show_status("已重置为打开时的架构", 'success')
+        self._show_status(_tr("faction_reset_done"), 'success')
 
     def _save_as_template(self):
         data = self._collect_card_data()
@@ -2513,7 +2521,7 @@ class FactionEditorDialog(QDialog):
         self._refresh_preview()
         self._update_stats()
         self._mark_clean()
-        self._show_status(f"已导入模板: {tdata.get('name', tid)}", 'success')
+        self._show_status(_tr("faction_template_imported").format(name=tdata.get('name', tid)), 'success')
 
     def _save_window_size(self):
         if not _HAS_CONFIG:

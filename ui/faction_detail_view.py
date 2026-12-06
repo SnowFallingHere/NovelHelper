@@ -5,6 +5,7 @@ from PyQt5.QtCore import Qt, pyqtSignal
 import logging
 from ..models.keyword_manager import KeywordManager
 from ..core.theme_manager import theme_manager
+from ..core.language_manager import language_manager
 
 logger = logging.getLogger(__name__)
 
@@ -48,7 +49,7 @@ class FactionDetailView(QWidget):
         nav_layout = QHBoxLayout(nav_widget)
         nav_layout.setContentsMargins(0, 0, 0, 6)
 
-        back_btn = QPushButton("<< 返回列表")
+        back_btn = QPushButton(language_manager.tr('factiondetail_back'))
         back_btn.setStyleSheet(self._nav_button_style(nav_size, family))
         back_btn.clicked.connect(self.go_back.emit)
         nav_layout.addWidget(back_btn)
@@ -87,7 +88,7 @@ class FactionDetailView(QWidget):
 
         section_size = self._get_font_size('section', 24)
 
-        structure_title = QLabel(">> 组织架构")
+        structure_title = QLabel(language_manager.tr('factiondetail_structure'))
         structure_title.setStyleSheet(self._section_title_style(section_size, family))
         structure_layout.addWidget(structure_title)
 
@@ -104,7 +105,7 @@ class FactionDetailView(QWidget):
         right_layout = QVBoxLayout(right_frame)
         right_layout.setContentsMargins(20, 15, 20, 15)
 
-        members_title = QLabel(">> 成员列表")
+        members_title = QLabel(language_manager.tr('factiondetail_members'))
         members_title.setStyleSheet(self._section_title_style(section_size, family))
         right_layout.addWidget(members_title)
 
@@ -119,7 +120,7 @@ class FactionDetailView(QWidget):
         action_layout = QHBoxLayout()
         action_layout.setSpacing(8)
 
-        edit_btn = QPushButton("[ 编辑架构 ]")
+        edit_btn = QPushButton(language_manager.tr('factiondetail_edit'))
         edit_btn.setStyleSheet(self._action_button_style(btn_size, family))
         edit_btn.clicked.connect(lambda: self.edit_faction.emit(self.faction_name))
         action_layout.addWidget(edit_btn)
@@ -159,8 +160,8 @@ class FactionDetailView(QWidget):
         if not nodes:
             html = f"""<style>body{{color:{_t('fg_color','#212529')};font-family:{self._get_font_family()};font-size:20px;}}</style>
                 <div style='padding:12px;text-align:center;'>
-                    <p>[!!] 暂未配置架构</p>
-                    <p style='font-size:11px;margin-top:6px;'>>>> 点击右侧 [ 编辑架构 ] 按钮进行配置</p>
+                    <p>{language_manager.tr('factiondetail_not_configured')}</p>
+                    <p style='font-size:11px;margin-top:6px;'>>>> {language_manager.tr('factiondetail_configure_hint')}</p>
                 </div>"""
             self.structure_browser.setHtml(html)
             return
@@ -212,21 +213,21 @@ class FactionDetailView(QWidget):
 
         html_parts = [f"""<style>body{{color:{fg};font-family:{font};font-size:20px;}}a{{color:{accent};text-decoration:none;font-weight:bold;}}</style>
             <div style='padding:12px;font-size:20px;'>
-                <p style='color:{accent};font-size:20px;margin:0 0 12px 0;'>:: 组织架构</p>"""]
+                <p style='color:{accent};font-size:20px;margin:0 0 12px 0;'>{language_manager.tr('factiondetail_structure_label')}</p>"""]
 
         for level in sorted(by_level.keys()):
             if level <= 0:
                 continue
             html_parts.append(
                 f"<p style='color:{warn};font-size:22px;font-weight:bold;margin:8px 0;'>"
-                f"== 层级 {level} =="
+                f"{language_manager.tr('factiondetail_level').format(level=level)}"
                 f"</p>"
             )
             for nid, node in sorted(by_level[level], key=lambda x: order.get(x[0], 0)):
                 kind = node.get('kind')
                 name = node.get('name', nid)
                 if kind == 'org':
-                    ntype = node.get('type') or '机构'
+                    ntype = node.get('type') or language_manager.tr('factiondetail_org_default')
                     html_parts.append(
                         f"<div style='margin-left:8px;margin-bottom:6px;'>"
                         f"<span style='color:{accent};font-size:20px;font-weight:bold;'>{name}</span> "
@@ -238,7 +239,7 @@ class FactionDetailView(QWidget):
                     if holder:
                         holder_html = f"<a href='character:{holder}' style='color:{accent};'>{holder}</a>"
                     else:
-                        holder_html = "<span style='color:#666;'>(空缺)</span>"
+                        holder_html = f"<span style='color:#666;'>{language_manager.tr('factiondetail_vacant')}</span>"
                     html_parts.append(
                         f"<div style='margin-left:20px;margin-bottom:6px;'>"
                         f"<span style='color:{fg};font-size:20px;'>| {name}</span>: {holder_html}"
@@ -250,11 +251,11 @@ class FactionDetailView(QWidget):
                         mem_html = '、'.join(
                             f"<a href='character:{m}' style='color:{accent};'>{m}</a>" for m in ms)
                     else:
-                        mem_html = "<span style='color:#666;'>(暂无成员)</span>"
+                        mem_html = f"<span style='color:#666;'>{language_manager.tr('factiondetail_no_members')}</span>"
                     html_parts.append(
                         f"<div style='margin-left:20px;margin-bottom:6px;'>"
                         f"<span style='color:{fg};font-size:20px;'>| {name}</span>"
-                        f"<span style='color:{fg};font-size:18px;'>[{len(ms)}人]</span>: {mem_html}"
+                        f"<span style='color:{fg};font-size:18px;'>{language_manager.tr('factiondetail_member_count').format(count=len(ms))}</span>: {mem_html}"
                         f"</div>"
                     )
                 elif kind == 'person':
@@ -277,7 +278,7 @@ class FactionDetailView(QWidget):
         if not self.members:
             html = f"""{css}
                 <div style='padding:12px;text-align:center;'>
-                    <p>[!] 暂无成员</p>
+                    <p>{language_manager.tr('factiondetail_members_empty')}</p>
                 </div>"""
             self.members_browser.setHtml(html)
             return
@@ -318,7 +319,7 @@ class FactionDetailView(QWidget):
         self._load_data()
 
     def _show_error(self, error_msg):
-        error_html = f"<div style='color:{_t('error_color','#D13438')};padding:15px;'>>>> 错误: {error_msg}</div>"
+        error_html = f"<div style='color:{_t('error_color','#D13438')};padding:15px;'>>>> {language_manager.tr('factiondetail_error').format(error=error_msg)}</div>"
         self.structure_browser.setHtml(error_html)
         self.members_browser.setHtml(error_html)
 

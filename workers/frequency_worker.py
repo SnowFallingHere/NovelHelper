@@ -9,6 +9,7 @@ import json
 from collections import Counter, defaultdict
 
 from .base_worker import BaseWorker, CancellationException
+from ..core.file_manager import get_resource_dir
 
 
 class FrequencyWorker(BaseWorker):
@@ -124,8 +125,7 @@ class FrequencyWorker(BaseWorker):
         """加载停用词表"""
         try:
             import sys
-            base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-            stopword_path = os.path.join(base_dir, 'res', 'stopwords.json')
+            stopword_path = os.path.join(get_resource_dir(), 'res', 'stopwords.json')
             
             if os.path.exists(stopword_path):
                 with open(stopword_path, 'r', encoding='utf-8') as f:

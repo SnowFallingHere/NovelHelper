@@ -4,6 +4,7 @@ from PyQt5.QtCore import Qt, pyqtSignal
 import logging
 from models.keyword_manager import KeywordManager
 from core.theme_manager import theme_manager
+from core.language_manager import language_manager
 
 logger = logging.getLogger(__name__)
 
@@ -45,7 +46,7 @@ class FactionListItem(QFrame):
         accent = _t('accent_color', '#0078D4')
         fg = _t('fg_color', '#212529')
 
-        name = self.faction_data.get('name', '未命名')
+        name = self.faction_data.get('name', language_manager.tr('factionlist_unnamed'))
         desc = self.faction_data.get('description', '')
         if desc and len(desc) > 100:
             desc = desc[:97] + "..."
@@ -60,7 +61,7 @@ class FactionListItem(QFrame):
         )
         left_layout.addWidget(name_label)
 
-        desc_label = QLabel(desc if desc else "(无描述)")
+        desc_label = QLabel(desc if desc else language_manager.tr('factionlist_no_description'))
         desc_label.setStyleSheet(
             f"color: {fg}; font-size: {desc_size}px; "
             f"font-family: {family}, 'Microsoft YaHei';"
@@ -86,7 +87,7 @@ class FactionListItem(QFrame):
         structure = KeywordManager.load_faction_structure(faction_name)
         has_structure = bool(structure and structure.get('roles'))
 
-        stats_text = f">> 成员: {member_count}人"
+        stats_text = language_manager.tr('factionlist_member_stats').format(count=member_count)
         stats_label = QLabel(stats_text)
         stats_label.setStyleSheet(
             f"color: {accent}; font-size: {stats_size}px; "
@@ -95,7 +96,8 @@ class FactionListItem(QFrame):
         right_info.addWidget(stats_label)
 
         status_color = _t('success_color', '#107C10') if has_structure else _t('fg_color', '#212529')
-        status_text = "[OK] 已配置架构" if has_structure else "[--] 未配置架构"
+        status_text = language_manager.tr('factionlist_configured') if has_structure \
+            else language_manager.tr('factionlist_not_configured')
         status_label = QLabel(status_text)
         status_label.setStyleSheet(
             f"color: {status_color}; font-size: {stats_size - 1}px; "
@@ -105,7 +107,7 @@ class FactionListItem(QFrame):
 
         right_layout.addLayout(right_info)
 
-        action_btn = QPushButton(">>> 查看详情")
+        action_btn = QPushButton(language_manager.tr('factionlist_view_details'))
         action_btn.setStyleSheet(self._button_style(btn_size, family))
         action_btn.setMinimumWidth(130)
         action_btn.clicked.connect(lambda: self.clicked.emit(faction_name))
@@ -181,14 +183,14 @@ class FactionListView(QWidget):
         header_size = self._get_font_size('header', 38)
         sub_size = self._get_font_size('subtitle', 26)
 
-        title_main = QLabel("[ 组织 & 团体管理 ]")
+        title_main = QLabel(language_manager.tr('factionlist_title'))
         title_main.setStyleSheet(
             f"color: {accent}; font-size: {header_size}px; font-weight: bold; "
             f"font-family: {family}, 'Microsoft YaHei'; padding-bottom: 6px;"
         )
         layout.addWidget(title_main)
 
-        self.subtitle_label = QLabel(">> 加载中...")
+        self.subtitle_label = QLabel(language_manager.tr('factionlist_loading'))
         self.subtitle_label.setStyleSheet(
             f"color: {fg}; font-size: {sub_size}px; "
             f"font-family: {family}, 'Microsoft YaHei'; "
@@ -232,19 +234,19 @@ class FactionListView(QWidget):
 
         btn_size = self._get_font_size('btn', 19)
 
-        action_title = QLabel("[ 快速操作 ]")
+        action_title = QLabel(language_manager.tr('factionlist_quick_actions'))
         action_title.setStyleSheet(
             f"color: {accent}; font-size: {sub_size + 1}px; font-weight: bold; "
             f"font-family: {family}, 'Microsoft YaHei';"
         )
         action_layout.addWidget(action_title)
 
-        migrate_btn = QPushButton("[ 初始化所有组织架构 ]")
+        migrate_btn = QPushButton(language_manager.tr('factionlist_init_all'))
         migrate_btn.setStyleSheet(self._action_button_style(btn_size, family))
         migrate_btn.clicked.connect(lambda: self.action_triggered.emit("migrate_factions"))
         action_layout.addWidget(migrate_btn)
 
-        add_btn = QPushButton("[ + 新增组织 ]")
+        add_btn = QPushButton(language_manager.tr('factionlist_add_faction'))
         add_btn.setStyleSheet(self._action_button_style(btn_size, family))
         add_btn.clicked.connect(lambda: self.action_triggered.emit("add_faction"))
         action_layout.addWidget(add_btn)
@@ -259,7 +261,7 @@ class FactionListView(QWidget):
             if not factions:
                 self._show_empty_state()
                 return
-            self.subtitle_label.setText(f">> 共找到 {len(factions)} 个组织 :: 点击查看详情")
+            self.subtitle_label.setText(language_manager.tr('factionlist_found').format(count=len(factions)))
             self._render_list_items(factions)
         except Exception as e:
             logger.error(f"加载组织列表失败: {e}")
@@ -280,18 +282,18 @@ class FactionListView(QWidget):
         fg = _t('fg_color', '#212529')
         empty_label = QLabel(
             f"<div style='text-align:center;padding:35px;'>"
-            f"<p style='color:{accent};font-size:22px;'>> [ 组织管理 ]</p>"
-            f"<p style='margin-top:18px;color:{fg};font-size:18px;'>>>> 暂无组织数据</p>"
-            f"<p style='color:{fg};font-size:15px;'>>>> 请在关键词中添加 type=\"faction\" 的条目</p>"
+            f"<p style='color:{accent};font-size:22px;'>> {language_manager.tr('factionlist_empty_org_management')}</p>"
+            f"<p style='margin-top:18px;color:{fg};font-size:18px;'>>>> {language_manager.tr('factionlist_empty_data')}</p>"
+            f"<p style='color:{fg};font-size:15px;'>>>> {language_manager.tr('factionlist_empty_hint')}</p>"
             f"</div>"
         )
         empty_label.setWordWrap(True)
         self.list_layout.addWidget(empty_label)
-        self.subtitle_label.setText(">> 暂无组织数据")
+        self.subtitle_label.setText(f">> {language_manager.tr('factionlist_empty_data')}")
 
     def _show_error_state(self, error_msg):
         error_label = QLabel(
-            f"<div style='color:{_t('error_color','#D13438')};padding:18px;font-size:17px;'>>>> 错误: {error_msg}</div>"
+            f"<div style='color:{_t('error_color','#D13438')};padding:18px;font-size:17px;'>>>> {language_manager.tr('factionlist_error').format(error=error_msg)}</div>"
         )
         error_label.setWordWrap(True)
         self.list_layout.addWidget(error_label)

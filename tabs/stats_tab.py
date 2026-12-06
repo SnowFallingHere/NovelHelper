@@ -64,7 +64,7 @@ class StatsTab(BaseTab):
 
         # ====== 标题栏 ======
         header = QHBoxLayout()
-        self._title_label = QLabel("统计与分析中心")
+        self._title_label = QLabel(language_manager.tr("stats_center_title"))
         self._title_label.setStyleSheet(
             f"font-size: 20px; font-weight: bold; color: {tm.get('accent_color', '#0078D4')};"
         )
@@ -85,7 +85,7 @@ class StatsTab(BaseTab):
         main_layout.addLayout(header)
 
         # ====== 写作数据仪表板 ======
-        self._dash_group_box = create_group_box("写作数据仪表板")
+        self._dash_group_box = create_group_box(language_manager.tr("stats_dashboard_group"))
         dash_layout = QVBoxLayout(self._dash_group_box)
         dash_layout.setSpacing(8)
         dash_layout.setContentsMargins(20, 32, 20, 20)
@@ -96,7 +96,7 @@ class StatsTab(BaseTab):
         main_layout.addWidget(self._dash_group_box, 1)
 
         # ====== 大纲时间线 ======
-        self._timeline_group_box = create_group_box("大纲时间线")
+        self._timeline_group_box = create_group_box(language_manager.tr("stats_timeline_group"))
         self._timeline_group_box.setMinimumHeight(600)
         timeline_layout = QVBoxLayout(self._timeline_group_box)
         timeline_layout.setSpacing(6)
@@ -110,7 +110,7 @@ class StatsTab(BaseTab):
         main_layout.addWidget(self._timeline_group_box, 5)
 
         # ====== 最近更新 ======
-        self._recent_group_box = create_group_box("最近更新的章节")
+        self._recent_group_box = create_group_box(language_manager.tr("stats_recent_group"))
         self._recent_group_box.setMinimumHeight(400)
         recent_layout = QVBoxLayout(self._recent_group_box)
         recent_layout.setSpacing(4)
@@ -139,7 +139,7 @@ class StatsTab(BaseTab):
         status = QHBoxLayout(status_frame)
         status.setContentsMargins(16, 4, 16, 4)
         status.setSpacing(12)
-        self.status_label = QLabel("就绪")
+        self.status_label = QLabel(language_manager.tr("stats_ready"))
         self.status_label.setStyleSheet(
             f"color: {tm.get('fg_color', '#212529')}; font-size: 11px; border: none;"
         )
@@ -149,7 +149,7 @@ class StatsTab(BaseTab):
             f"color: {tm.get('border_color', '#DEE2E6')}; font-size: 10px; border: none;"
         )
         status.addWidget(sep)
-        self._auto_label = QLabel("自动刷新: 5分钟")
+        self._auto_label = QLabel(language_manager.tr("stats_auto_refresh_interval"))
         self._auto_label.setStyleSheet(
             f"color: {tm.get('text_secondary', '#6C757D')}; font-size: 11px; border: none;"
         )
@@ -162,21 +162,21 @@ class StatsTab(BaseTab):
     def retranslate_ui(self):
         lm = language_manager.tr
         if hasattr(self, '_title_label'):
-            self._title_label.setText("统计与分析中心")
+            self._title_label.setText(lm("stats_center_title"))
         if hasattr(self, '_refresh_all_btn'):
             self._refresh_all_btn.setText(lm("refresh_all_btn"))
         if hasattr(self, '_export_btn'):
             self._export_btn.setText(lm("export_report_btn"))
         if hasattr(self, '_dash_group_box'):
-            self._dash_group_box.setTitle("写作数据仪表板")
+            self._dash_group_box.setTitle(lm("stats_dashboard_group"))
         if hasattr(self, '_timeline_group_box'):
-            self._timeline_group_box.setTitle("大纲时间线")
+            self._timeline_group_box.setTitle(lm("stats_timeline_group"))
         if hasattr(self, '_recent_group_box'):
-            self._recent_group_box.setTitle("最近更新的章节")
+            self._recent_group_box.setTitle(lm("stats_recent_group"))
         if hasattr(self, 'status_label'):
-            self.status_label.setText("就绪")
+            self.status_label.setText(lm("stats_ready"))
         if hasattr(self, '_auto_label'):
-            self._auto_label.setText("自动刷新: 5分钟")
+            self._auto_label.setText(lm("stats_auto_refresh_interval"))
 
     def _make_collapsible(self, group_box: QGroupBox, key: str):
         """使QGroupBox支持点击标题折叠/展开"""
@@ -230,7 +230,7 @@ class StatsTab(BaseTab):
             self._load_timeline_from_cache(novel_dir)
             
             # 更新状态
-            self.status_label.setText(f"已加载目录: {novel_dir}")
+            self.status_label.setText(language_manager.tr("stats_dir_loaded").format(path=novel_dir))
             
             # 自动刷新一次
             self._refresh_all_data()
@@ -239,7 +239,7 @@ class StatsTab(BaseTab):
             
         except Exception as e:
             logger.error(f"[{self.tab_name}] 加载数据失败: {e}", exc_info=True)
-            self.status_label.setText(f"加载失败: {str(e)}")
+            self.status_label.setText(language_manager.tr("stats_load_failed").format(error=str(e)))
     
     def _load_timeline_from_cache(self, novel_dir: str):
         """从章节缓存加载时间线数据"""
@@ -256,7 +256,10 @@ class StatsTab(BaseTab):
             for item in recent_items[:8]:
                 timeline_data.append({
                     'title': item.get('chapter', '?'),
-                    'subtitle': f"{item.get('word_count', 0)}字 | {item.get('modified_at', '')}",
+                    'subtitle': language_manager.tr("stats_timeline_subtitle").format(
+                        word_count=item.get('word_count', 0),
+                        time=item.get('modified_at', '')
+                    ),
                     'volume': item.get('volume', ''),
                     'path': item.get('path', '')
                 })
@@ -275,7 +278,7 @@ class StatsTab(BaseTab):
 
     def _refresh_all_data(self):
         """刷新所有数据"""
-        self.status_label.setText("正在刷新数据...")
+        self.status_label.setText(language_manager.tr("stats_refreshing"))
         
         try:
             # 刷新仪表板数据
@@ -286,11 +289,11 @@ class StatsTab(BaseTab):
             if novel_dir and os.path.exists(novel_dir):
                 self._load_timeline_from_cache(novel_dir)
             
-            self.status_label.setText("数据刷新完成")
+            self.status_label.setText(language_manager.tr("stats_refresh_done"))
             
         except Exception as e:
             logger.error(f"[{self.tab_name}] 刷新失败: {e}", exc_info=True)
-            self.status_label.setText(f"刷新失败: {str(e)}")
+            self.status_label.setText(language_manager.tr("stats_refresh_failed").format(error=str(e)))
     
     def _export_full_report(self):
         """导出完整报告"""
@@ -304,8 +307,8 @@ class StatsTab(BaseTab):
         except Exception as e:
             QMessageBox.warning(
                 self, 
-                "导出失败", 
-                f"无法导出报告:\n{str(e)}"
+                language_manager.tr("export_failed"), 
+                language_manager.tr("stats_export_report_failed").format(error=str(e))
             )
     
     def _on_timeline_node_selected(self, path: str):
@@ -322,7 +325,9 @@ class StatsTab(BaseTab):
         chapter_name = node_data.get('title', '')
         volume = node_data.get('volume', '')
         self.status_label.setText(
-            f"当前选择: 【{volume}】{chapter_name}"
+            language_manager.tr("stats_current_selection").format(
+                volume=volume, chapter=chapter_name
+            )
         )
     
     def _on_timeline_node_double_clicked(self, path: str):

@@ -8,6 +8,7 @@ from PyQt5.QtGui import (QPainter, QColor, QPen, QBrush, QFont, QLinearGradient,
 import math
 import logging
 from ..core.theme_manager import theme_manager
+from ..core.language_manager import language_manager
 
 logger = logging.getLogger(__name__)
 
@@ -153,7 +154,7 @@ class FamilyTreeView(QGraphicsView):
             self.node_items = {}
             self.edge_items = []
             if not self.tree_data:
-                empty_text = self.scene.addText("暂无族谱数据", QFont('Microsoft YaHei', 16))
+                empty_text = self.scene.addText(language_manager.tr("family_no_data"), QFont('Microsoft YaHei', 16))
                 empty_text.setDefaultTextColor(QColor(_t('fg_color', '#212529')))
                 return
             positions, layer_info = self._calculate_layout(self.tree_data)

@@ -4,7 +4,7 @@ import re
 import logging
 from collections import defaultdict
 from ..core.config_manager import ConfigManager
-from ..core.file_manager import file_manager, get_novel_dir, get_novel_config_dir, ensure_novel_config_dir
+from ..core.file_manager import file_manager, get_novel_dir, get_novel_config_dir, ensure_novel_config_dir, get_base_dir, get_resource_dir
 try:
     import jieba
 except ImportError:
@@ -407,9 +407,7 @@ class KeywordManager:
     @staticmethod
     def _recipes_file_path():
         """v2 配方库路径（与旧 levels 模板文件分离）"""
-        import os
-        base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        return os.path.join(base_dir, 'data', 'faction_recipes.json')
+        return os.path.join(get_resource_dir(), 'data', 'faction_recipes.json')
 
     @staticmethod
     def expand_faction_template(template_name, params=None, parent=None):
@@ -639,8 +637,7 @@ class KeywordManager:
             str: faction_templates.json的完整路径
         """
         import os
-        base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        return os.path.join(base_dir, 'data', 'faction_templates.json')
+        return os.path.join(get_base_dir(), 'data', 'faction_templates.json')
 
     @staticmethod
     def load_faction_templates():
@@ -719,8 +716,13 @@ class KeywordManager:
         }
         
         if not os.path.exists(templates_path):
-            logger.warning(f"模板文件不存在，使用内置默认模板: {templates_path}")
-            return default_templates
+            # 打包运行时首次启动，用户目录尚无模板文件，回退读取随包资源
+            bundled_path = os.path.join(get_resource_dir(), 'data', 'faction_templates.json')
+            if os.path.exists(bundled_path):
+                templates_path = bundled_path
+            else:
+                logger.warning(f"模板文件不存在，使用内置默认模板: {templates_path}")
+                return default_templates
         
         try:
             with open(templates_path, 'r', encoding='utf-8') as f:
@@ -1765,7 +1767,7 @@ class KeywordManager:
     
     @staticmethod
     def _load_stopwords():
-        stopwords_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), 'res', 'stopwords.json')
+        stopwords_path = os.path.join(get_resource_dir(), 'res', 'stopwords.json')
         try:
             with open(stopwords_path, 'r', encoding='utf-8') as f:
                 return set(json.load(f))

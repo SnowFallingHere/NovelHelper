@@ -114,14 +114,15 @@ class KeywordListCard(QFrame):
 
         remind = kw.get('reminder') or {}
         if remind.get('active'):
-            remind_badge = QLabel('久未出场')
+            remind_badge = QLabel(language_manager.tr('kw_reminder_inactive'))
             remind_badge.setStyleSheet(
                 f"background-color:{tab._t('warning_color', '#FFC107')}; color:#212529;"
                 f" padding:2px 8px; border-radius:9px; font-size:{fs_small}px;"
                 f" font-weight:bold; font-family:{ff};")
             remind_badge.setToolTip(
-                f"最后出场第 {remind.get('last_seen_chapter', '?')} 章，"
-                f"已连续 {remind.get('gap', '?')} 章未出场")
+                language_manager.tr('kw_reminder_tooltip').format(
+                    chapter=remind.get('last_seen_chapter', '?'),
+                    gap=remind.get('gap', '?')))
             top.addWidget(remind_badge)
 
         top.addStretch()
@@ -133,10 +134,10 @@ class KeywordListCard(QFrame):
             "QToolButton:hover { background-color: %s; } "
             "QToolButton:disabled { color: %s; }"
         ) % (secondary, fs_small, hover_bg, border)
-        up_btn = QToolButton(); up_btn.setText('上移')
-        down_btn = QToolButton(); down_btn.setText('下移')
-        edit_btn = QToolButton(); edit_btn.setText('编辑')
-        del_btn = QToolButton(); del_btn.setText('删除')
+        up_btn = QToolButton(); up_btn.setText(language_manager.tr('kw_move_up'))
+        down_btn = QToolButton(); down_btn.setText(language_manager.tr('kw_move_down'))
+        edit_btn = QToolButton(); edit_btn.setText(language_manager.tr('kw_edit'))
+        del_btn = QToolButton(); del_btn.setText(language_manager.tr('kw_delete'))
         for b in (up_btn, down_btn, edit_btn, del_btn):
             b.setStyleSheet(btn_qss)
             b.setCursor(Qt.PointingHandCursor)
@@ -289,8 +290,8 @@ class KeywordTab(BaseTab):
             language_manager.tr("view_card"),
             language_manager.tr("view_neural"),
             language_manager.tr("view_frequency"),
-            "组织卡",
-            "族谱图",
+            language_manager.tr("kw_view_faction_card"),
+            language_manager.tr("kw_view_family_tree"),
         ])
         self.keyword_view_combo.setMinimumWidth(150)
         # 为每个条目设置 data 值（与原有逻辑兼容）
@@ -344,17 +345,17 @@ class KeywordTab(BaseTab):
         # ====== 列表类型筛选下拉框 ======
         self._list_type_filter = QComboBox()
         self._list_type_filter.setMinimumWidth(120)
-        self._list_type_filter.addItem("全部类型", "all")
-        self._list_type_filter.addItem("人物", "character")
-        self._list_type_filter.addItem("技法", "skill")
-        self._list_type_filter.addItem("地点", "location")
-        self._list_type_filter.addItem("物品", "item")
-        self._list_type_filter.addItem("伏笔", "foreshadowing")
-        self._list_type_filter.addItem("事件", "adventure")
-        self._list_type_filter.addItem("势力", "faction")
-        self._list_type_filter.addItem("时间点", "time_point")
-        self._list_type_filter.addItem("关系", "relationship")
-        self._list_type_filter.addItem("自定义", "custom")
+        self._list_type_filter.addItem(language_manager.tr('kw_type_all'), "all")
+        self._list_type_filter.addItem(language_manager.tr('filter_character'), "character")
+        self._list_type_filter.addItem(language_manager.tr('kw_type_skill'), "skill")
+        self._list_type_filter.addItem(language_manager.tr('filter_location'), "location")
+        self._list_type_filter.addItem(language_manager.tr('filter_item'), "item")
+        self._list_type_filter.addItem(language_manager.tr('filter_foreshadowing'), "foreshadowing")
+        self._list_type_filter.addItem(language_manager.tr('filter_adventure'), "adventure")
+        self._list_type_filter.addItem(language_manager.tr('kw_type_faction'), "faction")
+        self._list_type_filter.addItem(language_manager.tr('filter_time_point'), "time_point")
+        self._list_type_filter.addItem(language_manager.tr('filter_relationship'), "relationship")
+        self._list_type_filter.addItem(language_manager.tr('keyword_type_custom'), "custom")
         self._list_type_filter.currentIndexChanged.connect(self.refresh_keywords)
         self._list_type_filter.setVisible(False)
         toolbar.addWidget(self._list_type_filter)
@@ -438,7 +439,7 @@ class KeywordTab(BaseTab):
         freq_tab_layout.setContentsMargins(0, 0, 0, 8)
         freq_tab_layout.setSpacing(6)
 
-        self._freq_tab_title = QLabel("频度仪表盘")
+        self._freq_tab_title = QLabel(language_manager.tr("view_frequency"))
         self._freq_tab_title.setStyleSheet(
             f"font-size: {self._get_h1_size()}px; font-weight: bold; "
             f"color: {self._t('accent_color', '#0078D4')};"
@@ -449,11 +450,11 @@ class KeywordTab(BaseTab):
         from ..ui.widget_factory import create_button
         accent_btn = lambda t, c: create_button(t, kind='primary', min_height=32)
         sec_btn = lambda t, c: create_button(t, kind='secondary', min_height=32)
-        self._freq_btn_overview = QPushButton("词频总览")
-        self._freq_btn_replace = QPushButton("替换关联")
-        self._freq_btn_recycle = QPushButton("回收桶")
-        self._freq_btn_scan = QPushButton("▶ 扫描")
-        self._freq_btn_clear = QPushButton("清空")
+        self._freq_btn_overview = QPushButton(language_manager.tr('kw_freq_overview_btn'))
+        self._freq_btn_replace = QPushButton(language_manager.tr('kw_freq_replace_btn'))
+        self._freq_btn_recycle = QPushButton(language_manager.tr('kw_freq_recycle_btn'))
+        self._freq_btn_scan = QPushButton(language_manager.tr('kw_freq_scan_btn'))
+        self._freq_btn_clear = QPushButton(language_manager.tr('kw_freq_clear_btn'))
         for b in (self._freq_btn_overview, self._freq_btn_replace, self._freq_btn_recycle):
             b.setMinimumHeight(32)
             b.setCursor(Qt.PointingHandCursor)
@@ -543,7 +544,7 @@ class KeywordTab(BaseTab):
         self._faction_canvas_preview.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self._faction_canvas_preview.setVerticalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self._faction_canvas_preview.setMinimumHeight(300)
-        self._faction_canvas_preview.setToolTip("滚轮缩放 · 左键拖动 · 双击进入架构编辑器")
+        self._faction_canvas_preview.setToolTip(language_manager.tr('kw_faction_preview_tooltip'))
         _graph_bg = theme_manager.get_current_theme().get('graph_bg', '#F8F9FA')
         self._faction_canvas_preview.setStyleSheet(
             f"QGraphicsView {{ background-color: {_graph_bg}; "
@@ -564,11 +565,11 @@ class KeywordTab(BaseTab):
         self._faction_action_bar = QHBoxLayout()
         self._faction_action_bar.setSpacing(10)
         
-        self._btn_edit_faction = QPushButton("编辑架构")
+        self._btn_edit_faction = QPushButton(language_manager.tr('kw_edit_faction'))
         self._btn_edit_faction.setFixedSize(120, 36)
         self._btn_edit_faction.clicked.connect(self._on_edit_faction_clicked)
         
-        self._btn_export_faction = QPushButton("导出架构图")
+        self._btn_export_faction = QPushButton(language_manager.tr('kw_export_faction_structure'))
         self._btn_export_faction.setFixedSize(120, 36)
         self._btn_export_faction.clicked.connect(self._on_export_faction_clicked)
         
@@ -589,7 +590,7 @@ class KeywordTab(BaseTab):
         tree_toolbar = QHBoxLayout()
         tree_toolbar.setSpacing(8)
 
-        self._root_label = QLabel("根节点:")
+        self._root_label = QLabel(language_manager.tr('kw_root_node_label'))
         self._root_label.setStyleSheet(f"color: {self._t('fg_color', '#212529')}; font-size: 13px;")
         tree_toolbar.addWidget(self._root_label)
 
@@ -599,13 +600,13 @@ class KeywordTab(BaseTab):
         tree_toolbar.addWidget(self.family_root_combo)
 
         self._tree_refresh_btn = create_button(
-            "刷新", kind='primary', min_height=30, min_width=70,
+            language_manager.tr('kw_refresh'), kind='primary', min_height=30, min_width=70,
             on_click=self._refresh_family_tree
         )
         tree_toolbar.addWidget(self._tree_refresh_btn)
 
         self._tree_export_btn = create_button(
-            "导出PNG", kind='secondary', min_height=30, min_width=80,
+            language_manager.tr('export_png_btn'), kind='secondary', min_height=30, min_width=80,
             on_click=self._export_family_tree_png
         )
         tree_toolbar.addWidget(self._tree_export_btn)
@@ -614,7 +615,7 @@ class KeywordTab(BaseTab):
         family_tree_layout.addLayout(tree_toolbar)
 
         # 族谱视图容器（延迟初始化）
-        self._family_tree_placeholder = QLabel("请选择根节点人物以显示族谱")
+        self._family_tree_placeholder = QLabel(language_manager.tr('kw_family_tree_placeholder'))
         self._family_tree_placeholder.setAlignment(Qt.AlignCenter)
         family_tree_layout.addWidget(self._family_tree_placeholder, 1)
 
@@ -643,6 +644,8 @@ class KeywordTab(BaseTab):
             self.keyword_view_combo.setItemText(1, lm("view_card"))
             self.keyword_view_combo.setItemText(2, lm("view_neural"))
             self.keyword_view_combo.setItemText(3, lm("view_frequency"))
+            self.keyword_view_combo.setItemText(4, lm("kw_view_faction_card"))
+            self.keyword_view_combo.setItemText(5, lm("kw_view_family_tree"))
         if hasattr(self, '_filter_checkboxes'):
             filter_labels = [
                 ('character', 'filter_character'),
@@ -659,41 +662,41 @@ class KeywordTab(BaseTab):
                 if key in self._filter_checkboxes:
                     self._filter_checkboxes[key].setText(lm(tr_key))
         if hasattr(self, '_list_type_filter'):
-            self._list_type_filter.setItemText(0, "全部类型")
-            self._list_type_filter.setItemText(1, "人物")
-            self._list_type_filter.setItemText(2, "技法")
-            self._list_type_filter.setItemText(3, "地点")
-            self._list_type_filter.setItemText(4, "物品")
-            self._list_type_filter.setItemText(5, "伏笔")
-            self._list_type_filter.setItemText(6, "事件")
-            self._list_type_filter.setItemText(7, "势力")
-            self._list_type_filter.setItemText(8, "时间点")
-            self._list_type_filter.setItemText(9, "关系")
-            self._list_type_filter.setItemText(10, "自定义")
+            self._list_type_filter.setItemText(0, lm('kw_type_all'))
+            self._list_type_filter.setItemText(1, lm('filter_character'))
+            self._list_type_filter.setItemText(2, lm('kw_type_skill'))
+            self._list_type_filter.setItemText(3, lm('filter_location'))
+            self._list_type_filter.setItemText(4, lm('filter_item'))
+            self._list_type_filter.setItemText(5, lm('filter_foreshadowing'))
+            self._list_type_filter.setItemText(6, lm('filter_adventure'))
+            self._list_type_filter.setItemText(7, lm('kw_type_faction'))
+            self._list_type_filter.setItemText(8, lm('filter_time_point'))
+            self._list_type_filter.setItemText(9, lm('filter_relationship'))
+            self._list_type_filter.setItemText(10, lm('keyword_type_custom'))
         if hasattr(self, '_freq_tab_title'):
-            self._freq_tab_title.setText("频度仪表盘")
+            self._freq_tab_title.setText(lm("view_frequency"))
         if hasattr(self, '_freq_btn_overview'):
-            self._freq_btn_overview.setText("词频总览")
+            self._freq_btn_overview.setText(lm('kw_freq_overview_btn'))
         if hasattr(self, '_freq_btn_replace'):
-            self._freq_btn_replace.setText("替换关联")
+            self._freq_btn_replace.setText(lm('kw_freq_replace_btn'))
         if hasattr(self, '_freq_btn_recycle'):
-            self._freq_btn_recycle.setText("回收桶")
+            self._freq_btn_recycle.setText(lm('kw_freq_recycle_btn'))
         if hasattr(self, '_freq_btn_scan'):
-            self._freq_btn_scan.setText("▶ 扫描")
+            self._freq_btn_scan.setText(lm('kw_freq_scan_btn'))
         if hasattr(self, '_freq_btn_clear'):
-            self._freq_btn_clear.setText("清空")
+            self._freq_btn_clear.setText(lm('kw_freq_clear_btn'))
         if hasattr(self, '_btn_edit_faction'):
-            self._btn_edit_faction.setText("编辑架构")
+            self._btn_edit_faction.setText(lm('kw_edit_faction'))
         if hasattr(self, '_btn_export_faction'):
-            self._btn_export_faction.setText("导出架构图")
+            self._btn_export_faction.setText(lm('kw_export_faction_structure'))
         if hasattr(self, '_root_label'):
-            self._root_label.setText("根节点:")
+            self._root_label.setText(lm('kw_root_node_label'))
         if hasattr(self, '_family_tree_placeholder'):
-            self._family_tree_placeholder.setText("请选择根节点人物以显示族谱")
+            self._family_tree_placeholder.setText(lm('kw_family_tree_placeholder'))
         if hasattr(self, '_tree_refresh_btn'):
-            self._tree_refresh_btn.setText("刷新")
+            self._tree_refresh_btn.setText(lm('kw_refresh'))
         if hasattr(self, '_tree_export_btn'):
-            self._tree_export_btn.setText("导出PNG")
+            self._tree_export_btn.setText(lm('export_png_btn'))
     
     def _load_data(self):
         """加载数据 - 首次打开标签页时自动刷新一次"""
@@ -858,8 +861,8 @@ class KeywordTab(BaseTab):
                 }}
                 QPushButton:hover {{ background-color: {self._t('btn_hover_color', '#106EBE')}; }}
             """
-            self._btn_edit_faction.setText("编辑架构")
-            self._btn_export_faction.setText("导出架构图")
+            self._btn_edit_faction.setText(language_manager.tr('kw_edit_faction'))
+            self._btn_export_faction.setText(language_manager.tr('kw_export_faction_structure'))
             self._btn_edit_faction.setStyleSheet(btn_style)
             self._btn_export_faction.setStyleSheet(btn_style)
     
@@ -940,13 +943,7 @@ class KeywordTab(BaseTab):
 
         keywords = keyword_manager.load_keywords()
         if not keywords:
-            guide = (
-                "暂无关键词\n\n"
-                "💡 创建关键词可在「神经网络图」可视化创建：\n"
-                "1. 切换视图为「神经网络图」\n"
-                "2. 右键画布 → 创建节点\n"
-                "3. 输入名称、选择类型即可"
-            )
+            guide = language_manager.tr('kw_list_empty_guide')
             self._list_cards_layout.addWidget(self._make_list_placeholder(guide))
             self._list_cards_layout.addStretch()
             return
@@ -961,7 +958,7 @@ class KeywordTab(BaseTab):
 
         if not keywords:
             self._list_cards_layout.addWidget(
-                self._make_list_placeholder("没有匹配该类型的关键词"))
+                self._make_list_placeholder(language_manager.tr('kw_no_matching_keywords')))
             self._list_cards_layout.addStretch()
             return
 
@@ -996,11 +993,16 @@ class KeywordTab(BaseTab):
 
     @staticmethod
     def _list_type_labels():
+        lm = language_manager.tr
         return {
-            'character': '角色', 'skill': '技法', 'location': '地点',
-            'item': '物品', 'foreshadowing': '伏笔', 'adventure': '事件',
-            'faction': '势力', 'time_point': '时间点', 'relationship': '关系',
-            'custom': '自定义',
+            'character': lm('kw_type_role'), 'skill': lm('kw_type_skill'),
+            'location': lm('filter_location'), 'item': lm('filter_item'),
+            'foreshadowing': lm('filter_foreshadowing'),
+            'adventure': lm('filter_adventure'),
+            'faction': lm('kw_type_faction'),
+            'time_point': lm('filter_time_point'),
+            'relationship': lm('filter_relationship'),
+            'custom': lm('keyword_type_custom'),
         }
 
     def _hex_rgba(self, hex_color, alpha):
@@ -1037,7 +1039,7 @@ class KeywordTab(BaseTab):
         layout.setContentsMargins(10, 6, 10, 2)
         layout.setSpacing(6)
         colors = self._list_type_colors()
-        title = QLabel("图例:")
+        title = QLabel(language_manager.tr('kw_legend'))
         title.setStyleSheet(
             f"color: {self._t('text_secondary', '#6C757D')}; "
             f"font-size: {self._s(self._get_body_size())}px;"
@@ -1072,8 +1074,8 @@ class KeywordTab(BaseTab):
     def _on_kw_delete(self, name):
         """删除单个关键词（确认后立即保存）"""
         answer = QMessageBox.question(
-            self, "删除关键词",
-            f"确定删除关键词「{name}」吗？\n该操作会同时从神经图/卡片中移除。",
+            self, language_manager.tr('kw_delete_keyword_title'),
+            language_manager.tr('kw_delete_keyword_message').format(name=name),
             QMessageBox.Yes | QMessageBox.No, QMessageBox.No
         )
         if answer != QMessageBox.Yes:
@@ -1085,12 +1087,13 @@ class KeywordTab(BaseTab):
 
     def _on_kw_edit(self, name):
         """编辑单个关键词（名称/类型/描述）"""
+        lm = language_manager.tr
         keywords = keyword_manager.load_keywords()
         kw = next((k for k in keywords if k.get('name') == name), None)
         if kw is None:
             return
         dlg = QDialog(self)
-        dlg.setWindowTitle(f"编辑关键词 - {name}")
+        dlg.setWindowTitle(lm('kw_edit_keyword_title').format(name=name))
         dlg.setMinimumWidth(420)
         form = QFormLayout(dlg)
 
@@ -1106,9 +1109,9 @@ class KeywordTab(BaseTab):
         desc_edit = QPlainTextEdit(kw.get('description', ''))
         desc_edit.setFixedHeight(90)
 
-        form.addRow("名称:", name_edit)
-        form.addRow("类型:", type_combo)
-        form.addRow("描述:", desc_edit)
+        form.addRow(lm('kw_name_label'), name_edit)
+        form.addRow(lm('keyword_type_label'), type_combo)
+        form.addRow(lm('keyword_desc_label'), desc_edit)
 
         buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         buttons.accepted.connect(dlg.accept)
@@ -1120,13 +1123,13 @@ class KeywordTab(BaseTab):
         old_name = kw.get('name', '')
         new_name = name_edit.text().strip()
         if not new_name:
-            QMessageBox.warning(self, "无效名称", "关键词名称不能为空。")
+            QMessageBox.warning(self, lm('kw_invalid_name'), lm('kw_keyword_name_empty'))
             return
         ktype = type_combo.currentData()
         desc = desc_edit.toPlainText().strip()
         if new_name != old_name:
             if not keyword_manager.rename_keyword(old_name, new_name):
-                QMessageBox.warning(self, "保存失败", "重命名失败，请查看日志。")
+                QMessageBox.warning(self, lm('save_failed'), lm('kw_rename_failed'))
                 return
             updated = keyword_manager.load_keywords()
             for item in updated:
@@ -1140,9 +1143,9 @@ class KeywordTab(BaseTab):
             kw['description'] = desc
             keyword_manager.save_keywords(keywords)
         self.refresh_keywords()
-        msg = (f"关键词已更新: 「{old_name}」 → 「{new_name}」"
-               if new_name != old_name else f"关键词已更新: 「{new_name}」")
-        QMessageBox.information(self, "已保存", msg)
+        msg = (lm('kw_keyword_updated_renamed').format(old=old_name, new=new_name)
+               if new_name != old_name else lm('kw_keyword_updated').format(name=new_name))
+        QMessageBox.information(self, lm('kw_saved'), msg)
     
     # ====== 卡片视图 ======
     
@@ -1162,14 +1165,15 @@ class KeywordTab(BaseTab):
     
     def _render_character_list(self):
         """渲染人物列表（卡片列表，与统一模板一致）"""
+        lm = language_manager.tr
         keywords = keyword_manager.load_keywords()
         if not keywords:
-            self.keyword_list_text.setHtml("<p>暂无关键词</p>")
+            self.keyword_list_text.setHtml(f"<p>{lm('kw_no_keywords')}</p>")
             return
 
         characters = [kw for kw in keywords if kw.get('type') == 'character']
         if not characters:
-            self.keyword_list_text.setHtml("<p>暂无人物关键词</p>")
+            self.keyword_list_text.setHtml(f"<p>{lm('kw_no_character_keywords')}</p>")
             return
 
         fs = self._get_body_size()
@@ -1184,12 +1188,12 @@ class KeywordTab(BaseTab):
             f"<table width='100%' cellspacing='0' cellpadding='0' style='margin-bottom:10px;'>"
             f"<tr><td align='left' valign='middle'>"
             f"<span style='color:{accent};font-size:{self._kw_h1()}px;"
-            f"font-weight:bold;font-family:{ff};'>人物列表</span></td>"
+            f"font-weight:bold;font-family:{ff};'>{lm('kw_character_list_title')}</span></td>"
             f"<td align='right' valign='middle'>"
-            f"{self._kw_badge(f'{len(characters)} 人', accent, solid=False)}</td>"
+            f"{self._kw_badge(lm('kw_people_count').format(count=len(characters)), accent, solid=False)}</td>"
             f"</tr></table>"
             f"<p style='color:{text_secondary};font-size:{fs_small}px;font-family:{ff};"
-            f"margin:0 0 10px 0;'>点击人名查看详细人物卡</p>"
+            f"margin:0 0 10px 0;'>{lm('kw_character_list_hint')}</p>"
         )
 
         rows = ''
@@ -1204,12 +1208,11 @@ class KeywordTab(BaseTab):
             remind = char.get('reminder') or {}
             if remind.get('active'):
                 cell += ' ' + self._kw_badge(
-                    '久未出场', self._t('warning_color', '#FFC107'), solid=False)
+                    lm('kw_reminder_inactive'), self._t('warning_color', '#FFC107'), solid=False)
                 cell += (
                     f"<br><span style='color:{text_secondary};font-size:{fs_small}px;"
-                    f"font-family:{ff};'>&nbsp;&nbsp;&nbsp;最后出场第 "
-                    f"{remind.get('last_seen_chapter', '?')} 章，已连续 "
-                    f"{remind.get('gap', '?')} 章未出场</span>")
+                    f"font-family:{ff};'>&nbsp;&nbsp;&nbsp;"
+                    f"{lm('kw_reminder_tooltip').format(chapter=remind.get('last_seen_chapter', '?'), gap=remind.get('gap', '?'))}</span>")
             if short_desc:
                 cell += (
                     f"<br><span style='color:{body_color};font-size:{fs_small}px;"
@@ -1223,9 +1226,10 @@ class KeywordTab(BaseTab):
     
     def _render_character_card(self, char_name):
         """渲染人物卡片（统一模板版）"""
+        lm = language_manager.tr
         keywords = keyword_manager.load_keywords()
         if not keywords:
-            self.keyword_list_text.setHtml("<p>暂无关键词</p>")
+            self.keyword_list_text.setHtml(f"<p>{lm('kw_no_keywords')}</p>")
             return
 
         char_kw = None
@@ -1304,12 +1308,11 @@ class KeywordTab(BaseTab):
                 f"padding:{m['pad_v']}px {m['pad_h']}px;'>"
                 f"<p style='color:{self._kw_text_color(warning)};margin:0;"
                 f"font-weight:bold;font-size:{self._kw_h2()}px;"
-                f"font-family:{self.kwlist_font_family};'>久未出场提醒</p>"
+                f"font-family:{self.kwlist_font_family};'>{lm('kw_reminder_title')}</p>"
                 f"<p style='color:{self._kw_text_color(warning)};"
                 f"margin:{max(2, m['item_v'] // 2)}px 0 0 0;font-size:{fs_desc}px;"
-                f"font-family:{self.kwlist_font_family};'>最后出场第 "
-                f"{remind.get('last_seen_chapter', '?')} 章，已连续 "
-                f"{remind.get('gap', '?')} 章未出场。若该角色已弃用，可编辑或删除人物卡。</p>"
+                f"font-family:{self.kwlist_font_family};'>"
+                f"{lm('kw_reminder_detail').format(chapter=remind.get('last_seen_chapter', '?'), gap=remind.get('gap', '?'))}</p>"
                 f"</td></tr></table>"
             )
 
@@ -1355,7 +1358,7 @@ class KeywordTab(BaseTab):
                 f"<p style='color:{self._kw_text_color(warning)};"
                 f"margin:0 0 {max(2, m['item_v'] // 2)}px 0;"
                 f"font-size:{self._kw_h2()}px;"
-                f"font-weight:bold;font-family:{self.kwlist_font_family};'>所属势力</p>"
+                f"font-weight:bold;font-family:{self.kwlist_font_family};'>{lm('kw_section_belonging')}</p>"
                 f"<table width='100%' cellspacing='0' cellpadding='0'>{rows}</table>"
                 f"</td></tr></table>"
             )
@@ -1363,12 +1366,12 @@ class KeywordTab(BaseTab):
         # --- 各 section ---
         # 顺序和类型标签统一
         section_defs = [
-            ('技 能',     'skill',        '#ffe66d'),
-            ('物 品',     'item',         '#dda0dd'),
-            ('地 点',     'location',     '#00ccff'),
-            ('关 系',     'relationship', '#cc66ff'),
-            ('伏 笔',     'foreshadowing','#ff8c42'),
-            ('关联人物',  'other',        accent),
+            (lm('kw_section_skill'),     'skill',        '#ffe66d'),
+            (lm('kw_section_item'),      'item',         '#dda0dd'),
+            (lm('kw_section_location'),  'location',     '#00ccff'),
+            (lm('kw_section_relationship'), 'relationship', '#cc66ff'),
+            (lm('kw_section_foreshadowing'), 'foreshadowing','#ff8c42'),
+            (lm('kw_section_related_characters'),  'other',        accent),
         ]
         for sec_label, bucket, fallback_color in section_defs:
             items = buckets[bucket]
@@ -1387,7 +1390,7 @@ class KeywordTab(BaseTab):
             for ref_name in referenced_by:
                 label = self._kw_link(f'card:{ref_name}', ref_name)
                 items_html += self._kw_item(label)
-            html += self._kw_section('被以下人物提及', accent, items_html)
+            html += self._kw_section(lm('kw_section_mentioned_by'), accent, items_html)
 
         # --- 曾用称谓（词频扫描生成的别名）---
         freq_file = os.path.join(get_novel_config_dir(), '.frequency.json')
@@ -1405,7 +1408,7 @@ class KeywordTab(BaseTab):
                             f"<span style='color:{text_sec};'>{alias}</span>",
                             bottom_border=False,
                         )
-                    html += self._kw_section('曾用称谓', text_sec, items_html)
+                    html += self._kw_section(lm('kw_section_aliases'), text_sec, items_html)
             except Exception:
                 pass
 
@@ -1413,6 +1416,7 @@ class KeywordTab(BaseTab):
     
     def _render_location_card(self, location_name):
         """渲染地点卡片（统一模板版）"""
+        lm = language_manager.tr
         keywords = keyword_manager.load_keywords()
         loc_kw = None
         for kw in keywords:
@@ -1444,7 +1448,7 @@ class KeywordTab(BaseTab):
         accent = self._kw_color('location')
 
         subtitle_html = (
-            f"<b>所属区域:</b> {region}" if region else ''
+            f"<b>{lm('kw_region_label')}</b> {region}" if region else ''
         )
         html = self._kw_back_link()
         html += self._kw_title_card(
@@ -1457,7 +1461,7 @@ class KeywordTab(BaseTab):
             items_html = ''.join(
                 self._kw_item(self._kw_link(f'card:{c}', c)) for c in related_chars
             )
-            html += self._kw_section('关联人物', self._kw_color('character'), items_html)
+            html += self._kw_section(lm('kw_section_related_characters'), self._kw_color('character'), items_html)
 
         # --- 关联事件 ---
         if related_events:
@@ -1465,12 +1469,13 @@ class KeywordTab(BaseTab):
                 self._kw_item(f"<span style='color:{self._kw_color('adventure')};'>{e}</span>")
                 for e in related_events
             )
-            html += self._kw_section('关联事件', self._kw_color('adventure'), items_html)
+            html += self._kw_section(lm('kw_section_related_events'), self._kw_color('adventure'), items_html)
 
         self.keyword_list_text.setHtml(html)
     
     def _render_timeline_point_card(self, point_name):
         """渲染时间点卡片（统一模板版）"""
+        lm = language_manager.tr
         keywords = keyword_manager.load_keywords()
         tp_kw = None
         for kw in keywords:
@@ -1501,7 +1506,7 @@ class KeywordTab(BaseTab):
 
         accent = self._kw_color('time_point')
 
-        subtitle_html = (f"<b>进度状态:</b> {status}" if status else '')
+        subtitle_html = (f"<b>{lm('kw_progress_status_label')}</b> {status}" if status else '')
         html = self._kw_back_link()
         html += self._kw_title_card(
             title=name, title_color=accent,
@@ -1512,7 +1517,7 @@ class KeywordTab(BaseTab):
             items_html = ''.join(
                 self._kw_item(self._kw_link(f'card:{c}', c)) for c in related_chars
             )
-            html += self._kw_section('关联人物', self._kw_color('character'), items_html)
+            html += self._kw_section(lm('kw_section_related_characters'), self._kw_color('character'), items_html)
         if related_events:
             ec = self._kw_color('adventure')
             items_html = ''.join(
@@ -1520,7 +1525,7 @@ class KeywordTab(BaseTab):
                     f"<span style='color:{self._kw_text_color(ec)};'>{e}</span>")
                 for e in related_events
             )
-            html += self._kw_section('关联事件', ec, items_html)
+            html += self._kw_section(lm('kw_section_related_events'), ec, items_html)
         if related_foreshadowing:
             fc = self._kw_color('foreshadowing')
             items_html = ''.join(
@@ -1528,12 +1533,13 @@ class KeywordTab(BaseTab):
                     f"<span style='color:{self._kw_text_color(fc)};'>{f_}</span>")
                 for f_ in related_foreshadowing
             )
-            html += self._kw_section('关联伏笔', fc, items_html)
+            html += self._kw_section(lm('kw_section_related_foreshadowing'), fc, items_html)
 
         self.keyword_list_text.setHtml(html)
     
     def _render_item_card(self, item_name):
         """渲染物品/武器卡片（统一模板版）"""
+        lm = language_manager.tr
         keywords = keyword_manager.load_keywords()
         it_kw = None
         for kw in keywords:
@@ -1563,18 +1569,18 @@ class KeywordTab(BaseTab):
                 related_items.append(r_name)
 
         accent = self._kw_color(kw_type)
-        type_label = "武 器" if kw_type == 'weapon' else "物 品"
+        type_label = lm('kw_weapon_label') if kw_type == 'weapon' else lm('kw_item_label')
 
         # 类型标签（右侧小徽标）
         badge_html = self._kw_badge(type_label, accent)
         # 副标题信息
         subtitle_parts = []
         if owner:
-            subtitle_parts.append(f"<b>持有者:</b> {owner}")
+            subtitle_parts.append(f"<b>{lm('kw_holder_label')}</b> {owner}")
         if grade:
             grade_color = self._kw_text_color(self._kw_color('item'))
             subtitle_parts.append(
-                f"<span style='color:{grade_color};'><b>品阶:</b> {grade}</span>"
+                f"<span style='color:{grade_color};'><b>{lm('kw_grade_label')}</b> {grade}</span>"
             )
         subtitle_html = ' &nbsp;|&nbsp; '.join(subtitle_parts) if subtitle_parts else ''
 
@@ -1589,19 +1595,20 @@ class KeywordTab(BaseTab):
             items_html = ''.join(
                 self._kw_item(self._kw_link(f'card:{c}', c)) for c in related_chars
             )
-            html += self._kw_section('关联人物', self._kw_color('character'), items_html)
+            html += self._kw_section(lm('kw_section_related_characters'), self._kw_color('character'), items_html)
         if related_items:
             ic = self._kw_color('item')
             items_html = ''.join(
                 self._kw_item(self._kw_link(f'card:{i}', i, color=ic))
                 for i in related_items
             )
-            html += self._kw_section('关联物品', ic, items_html)
+            html += self._kw_section(lm('kw_section_related_items'), ic, items_html)
 
         self.keyword_list_text.setHtml(html)
 
     def _render_skill_card(self, skill_name):
         """渲染技能/功法卡片（统一模板版）"""
+        lm = language_manager.tr
         keywords = keyword_manager.load_keywords()
         sk_kw = None
         for kw in keywords:
@@ -1626,16 +1633,16 @@ class KeywordTab(BaseTab):
                 related_chars.append(r_name)
 
         accent = self._kw_color(kw_type)
-        type_label = "功 法" if kw_type == 'technique' else "技 能"
+        type_label = lm('kw_technique_label') if kw_type == 'technique' else lm('kw_skill_label')
 
         badge_html = self._kw_badge(type_label, accent)
         subtitle_parts = []
         if grade:
-            subtitle_parts.append(f"<b>品阶:</b> {grade}")
+            subtitle_parts.append(f"<b>{lm('kw_grade_label')}</b> {grade}")
         if element:
             element_color = self._kw_text_color(self._kw_color('element'))
             subtitle_parts.append(
-                f"<span style='color:{element_color};'><b>属性:</b> {element}</span>"
+                f"<span style='color:{element_color};'><b>{lm('kw_attribute_label')}</b> {element}</span>"
             )
         subtitle_html = ' &nbsp;|&nbsp; '.join(subtitle_parts) if subtitle_parts else ''
 
@@ -1650,7 +1657,7 @@ class KeywordTab(BaseTab):
             items_html = ''.join(
                 self._kw_item(self._kw_link(f'card:{c}', c)) for c in related_chars
             )
-            html += self._kw_section('修炼 / 使用者', self._kw_color('character'), items_html)
+            html += self._kw_section(lm('kw_section_users'), self._kw_color('character'), items_html)
 
         self.keyword_list_text.setHtml(html)
     
@@ -1886,7 +1893,7 @@ class KeywordTab(BaseTab):
             html += (
                 f"<p style='margin:{m['item_v']}px 0 0 0;'>"
                 f"<a href='{edit_link}' style='color:{text_sec};font-size:{fs_desc}px;"
-                f"text-decoration:none;'>✏️ 编辑描述</a></p>"
+                f"text-decoration:none;'>{language_manager.tr('kw_edit_description')}</a></p>"
             )
         html += "</td></tr></table>"
         return html
@@ -1987,7 +1994,9 @@ class KeywordTab(BaseTab):
         )
         return f"<a href='{href}' style='{style}'>{text}</a>"
 
-    def _kw_back_link(self, href='back:list', text='← 返回列表'):
+    def _kw_back_link(self, href='back:list', text=None):
+        if text is None:
+            text = language_manager.tr('kw_back_to_list')
         return (
             f"<p style='margin:0 0 12px 0;'>"
             f"{self._kw_link(href, text, color=self._t('text_secondary', '#6C757D'))}"
@@ -2050,7 +2059,7 @@ class KeywordTab(BaseTab):
         
         novel_dir = get_novel_dir()
         if not os.path.exists(novel_dir):
-            self.keyword_list_text.setHtml("<p style='color:#FFAA00;'>请先设置小说目录</p>")
+            self.keyword_list_text.setHtml(f"<p style='color:#FFAA00;'>{language_manager.tr('set_novel_dir_first')}</p>")
             return
         
         page = getattr(self, '_freq_page', 'overview')
@@ -2067,7 +2076,9 @@ class KeywordTab(BaseTab):
                 rejected_count = len(_fdata.get('rejected_words', []))
             except Exception:
                 pass
-        self._freq_btn_recycle.setText(f"回收桶 ({rejected_count})" if rejected_count else "回收桶")
+        self._freq_btn_recycle.setText(
+            language_manager.tr('kw_recycle_bin_with_count').format(count=rejected_count)
+            if rejected_count else language_manager.tr('kw_freq_recycle_btn'))
         
         html = ""
         data = None
@@ -2082,9 +2093,9 @@ class KeywordTab(BaseTab):
                 else:
                     html += self._render_freq_replace(data)
             except Exception:
-                html += "<p style='color:#FF3333;'>频度文件损坏，请重新扫描</p>"
+                html += f"<p style='color:#FF3333;'>{language_manager.tr('kw_freq_file_corrupted')}</p>"
         else:
-            html += "<p style='color:#666;'>暂无频度数据，请先扫描</p>"
+            html += f"<p style='color:#666;'>{language_manager.tr('kw_freq_no_data')}</p>"
 
         self._freq_data = data
         self.keyword_list_text.setHtml(html)
@@ -2098,6 +2109,7 @@ class KeywordTab(BaseTab):
     
     def _render_freq_overview(self, data):
         """渲染词频总览"""
+        lm = language_manager.tr
         html = ""
         words = data.get('words', {})
         total_chapters = data.get('total_chapters', 0)
@@ -2128,10 +2140,10 @@ class KeywordTab(BaseTab):
 
         # --- 顶部 KPI 四卡 ---
         html += self._kw_kpi_grid([
-            ('章节数', total_chapters, accent_color),
-            ('词条数', len(words), accent_color),
-            ('已匹配', matched, self._t('success_color', '#28A745')),
-            ('未匹配', len(words) - matched, warn_color),
+            (lm('kw_kpi_chapters'), total_chapters, accent_color),
+            (lm('kw_kpi_words'), len(words), accent_color),
+            (lm('kw_kpi_matched'), matched, self._t('success_color', '#28A745')),
+            (lm('kw_kpi_unmatched'), len(words) - matched, warn_color),
         ])
 
         # --- 扫描信息 + TOP5 ---
@@ -2145,9 +2157,9 @@ class KeywordTab(BaseTab):
         html += (
             f"<table width='100%' cellspacing='0' cellpadding='0' style='margin-bottom:12px;'>"
             f"<tr><td align='left' style='color:{text_secondary};font-size:{fs_small}px;'>"
-            f"上次扫描：{data.get('scan_time', '?')}</td></tr>"
+            f"{lm('kw_last_scan').format(time=data.get('scan_time', '?'))}</td></tr>"
             f"<tr><td align='left' style='padding-top:6px;'>"
-            f"<span style='color:{text_secondary};font-size:{fs_small}px;'>TOP5：</span>"
+            f"<span style='color:{text_secondary};font-size:{fs_small}px;'>{lm('kw_top5_label')}</span>"
             f"{top5_str}</td></tr></table>"
         )
 
@@ -2168,12 +2180,12 @@ class KeywordTab(BaseTab):
             f"<td width='34' align='center' style='{th_style}'>"
             f"<a href='freq:overview:toggle_all' style='color:{accent_color};"
             f"text-decoration:none;font-size:16px;'>{master_check}</a></td>"
-            f"<td align='left' style='{th_style}'>词条</td>"
-            f"<td width='90' align='center' style='{th_style}'>类型</td>"
-            f"<td width='60' align='center' style='{th_style}'>章数</td>"
-            f"<td width='60' align='right' style='{th_style}'>次数</td>"
-            f"<td width='150' align='left' style='{th_style}'>热度</td>"
-            f"<td width='64' align='center' style='{th_style}'>操作</td>"
+            f"<td align='left' style='{th_style}'>{lm('kw_col_word')}</td>"
+            f"<td width='90' align='center' style='{th_style}'>{lm('kw_col_type')}</td>"
+            f"<td width='60' align='center' style='{th_style}'>{lm('kw_col_chapters')}</td>"
+            f"<td width='60' align='right' style='{th_style}'>{lm('kw_col_count')}</td>"
+            f"<td width='150' align='left' style='{th_style}'>{lm('kw_col_heat')}</td>"
+            f"<td width='64' align='center' style='{th_style}'>{lm('actions')}</td>"
             f"</tr>"
         )
 
@@ -2203,7 +2215,7 @@ class KeywordTab(BaseTab):
                 )
 
             if wtype == '?':
-                type_cell = f"<span style='color:{warn_color};font-size:{fs_small}px;'>未匹配</span>"
+                type_cell = f"<span style='color:{warn_color};font-size:{fs_small}px;'>{lm('kw_kpi_unmatched')}</span>"
             else:
                 type_cell = self._kw_badge(
                     self._list_type_labels().get(wtype, wtype),
@@ -2234,7 +2246,7 @@ class KeywordTab(BaseTab):
                 f"<td style='color:{text_secondary};font-size:10px;'>&nbsp;{int(hf * 100)}%</td>"
                 f"</tr></table></td>"
                 f"<td align='center' style='{cell_style}'>"
-                f"{self._kw_button(f'freq:reject:{word}', '剔除', error_color, solid=False, size=fs_small)}"
+                f"{self._kw_button(f'freq:reject:{word}', lm('kw_reject_btn'), error_color, solid=False, size=fs_small)}"
                 f"</td>"
                 f"</tr>"
             )
@@ -2251,14 +2263,15 @@ class KeywordTab(BaseTab):
                 f"<tr><td style='border:1px solid {accent_color};"
                 f"background-color:{self._kw_soft_bg(accent_color)};padding:10px 16px;'>"
                 f"<span style='color:{body_color};font-size:{body_size}px;'>"
-                f"已选 {sel_count} 个词&nbsp;&nbsp;&nbsp;</span>"
-                f"{self._kw_button('freq:overview:batch_reject', f'批量剔除 ({sel_count})', error_color)}"
+                f"{lm('kw_selected_words').format(count=sel_count)}&nbsp;&nbsp;&nbsp;</span>"
+                f"{self._kw_button('freq:overview:batch_reject', lm('kw_batch_reject').format(count=sel_count), error_color)}"
                 f"</td></tr></table>"
             )
         return html
     
     def _render_freq_replace(self, data):
         """渲染替换关联页面"""
+        lm = language_manager.tr
         html = ""
         words = data.get('words', {})
         total_chapters = data.get('total_chapters', 0)
@@ -2278,10 +2291,10 @@ class KeywordTab(BaseTab):
         warning_color = self._t('warning_color', '#FFC107')
         stale_candidates = [(w, info) for w, info in words.items() if info.get('is_stale', False) or w in is_replace]
         if not stale_candidates:
-            html += f"<p style='color:{text_secondary}; font-size:{body_size}px;'>暂无检测到临时称谓候选。写够章节后扫描即可自动检测。</p>"
+            html += f"<p style='color:{text_secondary}; font-size:{body_size}px;'>{lm('kw_no_stale_candidates')}</p>"
             return html
 
-        html += f"<p style='color:{body_color}; font-size:{body_size}px; margin-bottom:12px;'>以下词语在前期出现较多、后期骤降，可能是已暴露身份的角色的临时称谓。选择对应的正式关键词进行关联：</p>"
+        html += f"<p style='color:{body_color}; font-size:{body_size}px; margin-bottom:12px;'>{lm('kw_stale_intro')}</p>"
 
         th_style = (
             f"background-color:{self._kw_soft_bg(accent_color)};"
@@ -2291,12 +2304,12 @@ class KeywordTab(BaseTab):
         html += "<table width='100%' cellspacing='0' cellpadding='0'>"
         html += (
             f"<tr>"
-            f"<td align='left' style='{th_style}'>临时称谓</td>"
-            f"<td align='center' style='{th_style}'>前期(1~{split_idx})</td>"
-            f"<td align='center' style='{th_style}'>后期({split_idx + 1}~{total_chapters})</td>"
-            f"<td align='center' style='{th_style}'>最后出现</td>"
-            f"<td align='center' style='{th_style}'>替换为</td>"
-            f"<td align='center' style='{th_style}'>操作</td>"
+            f"<td align='left' style='{th_style}'>{lm('kw_col_stale_word')}</td>"
+            f"<td align='center' style='{th_style}'>{lm('kw_col_front_period').format(end=split_idx)}</td>"
+            f"<td align='center' style='{th_style}'>{lm('kw_col_back_period').format(start=split_idx + 1, end=total_chapters)}</td>"
+            f"<td align='center' style='{th_style}'>{lm('kw_col_last_seen')}</td>"
+            f"<td align='center' style='{th_style}'>{lm('kw_col_replace_with')}</td>"
+            f"<td align='center' style='{th_style}'>{lm('actions')}</td>"
             f"</tr>"
         )
 
@@ -2310,7 +2323,7 @@ class KeywordTab(BaseTab):
             if chapters_dict:
                 ch_nums = sorted(int(k) for k in chapters_dict.keys())
                 if ch_nums:
-                    last_ch = f"第{ch_nums[-1]}章"
+                    last_ch = lm('kw_chapter_n').format(n=ch_nums[-1])
 
             row_bg = (f"bgcolor='{self._kw_mix('#000000', 0.02)}'" if idx % 2 == 0 else '')
             cell = f"border-bottom:1px solid {border_color};padding:6px;"
@@ -2327,7 +2340,7 @@ class KeywordTab(BaseTab):
                     f"<td align='center' style='{cell}'>"
                     f"{self._kw_badge(target, accent_color, solid=False)}</td>"
                     f"<td align='center' style='{cell}'>"
-                    f"{self._kw_button(f'freq:unreplace:{word}', '取消关联', error_color, solid=False, size=fs_small)}"
+                    f"{self._kw_button(f'freq:unreplace:{word}', lm('kw_unlink_btn'), error_color, solid=False, size=fs_small)}"
                     f"</td></tr>"
                 )
             else:
@@ -2340,7 +2353,7 @@ class KeywordTab(BaseTab):
                     f"<td style='{num_cell}'>{last_ch}</td>"
                     f"<td align='center' style='{cell}'>—</td>"
                     f"<td align='center' style='{cell}'>"
-                    f"{self._kw_button(f'freq:replace:{word}', '选择目标', accent_color, solid=False, size=fs_small)}"
+                    f"{self._kw_button(f'freq:replace:{word}', lm('kw_select_target_btn'), accent_color, solid=False, size=fs_small)}"
                     f"</td></tr>"
                 )
         html += "</table>"
@@ -2348,6 +2361,7 @@ class KeywordTab(BaseTab):
     
     def _handle_freq_replace(self, stale_word):
         """处理词频替换操作"""
+        lm = language_manager.tr
         freq_file = os.path.join(get_novel_config_dir(), ".frequency.json")
         if not os.path.exists(freq_file):
             return
@@ -2359,11 +2373,11 @@ class KeywordTab(BaseTab):
         kw_names = [kw.get('name', '') for kw in keywords_list if kw.get('type', '?') != '?']
         
         dialog = QDialog(self)
-        dialog.setWindowTitle(f"替换关联: {stale_word}")
+        dialog.setWindowTitle(lm('kw_replace_relation_title').format(word=stale_word))
         layout = QFormLayout(dialog)
         combo = QComboBox()
         combo.addItems(kw_names)
-        layout.addRow(f"将「{stale_word}」替换为:", combo)
+        layout.addRow(lm('kw_replace_relation_prompt').format(word=stale_word), combo)
         btn_box = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
         btn_box.accepted.connect(dialog.accept)
         btn_box.rejected.connect(dialog.reject)
@@ -2394,12 +2408,13 @@ class KeywordTab(BaseTab):
 
     def _handle_freq_reject(self, word):
         """剔除关键词（移至回收桶）"""
+        lm = language_manager.tr
         if not self._rejected_confirm_disabled:
             msg = QMessageBox(self)
             msg.setIcon(QMessageBox.Question)
-            msg.setWindowTitle("剔除确认")
-            msg.setText(f"确定要将「{word}」移入回收桶？")
-            cb = QCheckBox("下次不再询问")
+            msg.setWindowTitle(lm('kw_reject_confirm_title'))
+            msg.setText(lm('kw_reject_confirm_message').format(word=word))
+            cb = QCheckBox(lm('kw_dont_ask_again'))
             msg.setCheckBox(cb)
             msg.setStandardButtons(QMessageBox.Yes | QMessageBox.No)
             msg.setDefaultButton(QMessageBox.Yes)
@@ -2481,6 +2496,7 @@ class KeywordTab(BaseTab):
 
     def _render_freq_recycle_bin(self, data):
         """渲染回收桶"""
+        lm = language_manager.tr
         body_size = self._get_body_size()
         body_color = self._get_body_color()
         fs_small = max(10, int(body_size * 0.8))
@@ -2494,12 +2510,12 @@ class KeywordTab(BaseTab):
                 f"<table width='100%' cellspacing='0' cellpadding='0' style='margin-top:16px;'>"
                 f"<tr><td align='center' style='border:1px solid {border_color};"
                 f"padding:40px;color:{text_secondary};font-size:{body_size}px;'>"
-                f"回收桶为空</td></tr></table>"
+                f"{lm('kw_recycle_empty')}</td></tr></table>"
             )
 
         html = (
             f"<p style='color:{text_secondary};font-size:{fs_small}px;margin:0 0 12px 0;'>"
-            f"已剔除 {len(rejected)} 个词，勾选后可恢复或加入停用词</p>"
+            f"{lm('kw_recycle_summary').format(count=len(rejected))}</p>"
         )
 
         th_style = (
@@ -2515,8 +2531,8 @@ class KeywordTab(BaseTab):
             f"<td width='40' align='center' style='{th_style}'>"
             f"<a href='freq:recycle:toggle_all' style='color:{accent_color};"
             f"text-decoration:none;font-size:16px;'>{master_check_r}</a></td>"
-            f"<td align='left' style='{th_style}'>词条</td>"
-            f"<td width='200' align='center' style='{th_style}'>操作</td>"
+            f"<td align='left' style='{th_style}'>{lm('kw_col_word')}</td>"
+            f"<td width='200' align='center' style='{th_style}'>{lm('actions')}</td>"
             f"</tr>"
         )
 
@@ -2532,9 +2548,9 @@ class KeywordTab(BaseTab):
                 f"<td align='left' style='{cell}font-size:{body_size}px;color:{body_color};'>"
                 f"{word}</td>"
                 f"<td align='center' style='{cell}'>"
-                f"{self._kw_button(f'freq:recycle:restore:{word}', '恢复', accent_color, solid=False, size=fs_small)}"
+                f"{self._kw_button(f'freq:recycle:restore:{word}', lm('kw_restore_btn'), accent_color, solid=False, size=fs_small)}"
                 f"&nbsp;"
-                f"{self._kw_button(f'freq:recycle:add_stopwords:{word}', '加入停用词', text_secondary, solid=False, size=fs_small)}"
+                f"{self._kw_button(f'freq:recycle:add_stopwords:{word}', lm('kw_add_stopwords_btn'), text_secondary, solid=False, size=fs_small)}"
                 f"</td></tr>"
             )
 
@@ -2544,14 +2560,14 @@ class KeywordTab(BaseTab):
         html += (
             f"<table width='100%' cellspacing='0' cellpadding='0' style='margin-top:8px;'>"
             f"<tr><td style='padding:4px 0;'>"
-            f"{self._kw_button('freq:recycle:clear', '清除全部', text_secondary, solid=False, size=fs_small)}"
+            f"{self._kw_button('freq:recycle:clear', lm('kw_clear_all_btn'), text_secondary, solid=False, size=fs_small)}"
         )
         if sel_count:
             html += (
                 f"&nbsp;&nbsp;"
-                f"{self._kw_button('freq:recycle:restore_selected', f'恢复选中 ({sel_count})', accent_color, size=fs_small)}"
+                f"{self._kw_button('freq:recycle:restore_selected', lm('kw_restore_selected').format(count=sel_count), accent_color, size=fs_small)}"
                 f"&nbsp;&nbsp;"
-                f"{self._kw_button('freq:recycle:add_stopwords_selected', f'加入停用词 ({sel_count})', accent_color, solid=False, size=fs_small)}"
+                f"{self._kw_button('freq:recycle:add_stopwords_selected', lm('kw_add_stopwords_selected').format(count=sel_count), accent_color, solid=False, size=fs_small)}"
             )
         html += "</td></tr></table>"
         return html
@@ -2626,8 +2642,8 @@ class KeywordTab(BaseTab):
 
     def _handle_freq_clear_records(self):
         reply = QMessageBox.question(
-            self, "清空确认",
-            "确定要清空所有词频扫描记录吗？\n回收桶中的剔除词将保留。",
+            self, language_manager.tr('kw_clear_records_title'),
+            language_manager.tr('kw_clear_records_message'),
             QMessageBox.Yes | QMessageBox.No,
             QMessageBox.No
         )
@@ -2711,7 +2727,7 @@ class KeywordTab(BaseTab):
     def _show_graph_loading_hint(self):
         """显示加载提示"""
         if not hasattr(self, '_loading_label'):
-            self._loading_label = QLabel("正在构建网络图...")
+            self._loading_label = QLabel(language_manager.tr('kw_building_graph'))
             self._loading_label.setAlignment(Qt.AlignCenter)
             self._loading_label.setParent(self.network_graph_view.viewport())
         
@@ -2733,8 +2749,9 @@ class KeywordTab(BaseTab):
                 except Exception:
                     pass
 
-            progress = QProgressDialog("正在构建网络图...", "取消", 0, 0, self)
-            progress.setWindowTitle("神经网络图")
+            progress = QProgressDialog(
+                language_manager.tr('kw_building_graph'), language_manager.tr('cancel'), 0, 0, self)
+            progress.setWindowTitle(language_manager.tr('view_neural'))
             progress.setWindowModality(Qt.WindowModal)
             progress.setMinimumDuration(500)
             progress.show()
@@ -2753,7 +2770,8 @@ class KeywordTab(BaseTab):
         except Exception as e:
             logger.error(f"构建网络图失败: {e}", exc_info=True)
             if hasattr(self, '_loading_label'):
-                self._loading_label.setText(f"构建失败: {str(e)}")
+                self._loading_label.setText(
+                    language_manager.tr('kw_build_failed').format(error=str(e)))
     
     def _save_graph_layout(self):
         """保存布局"""
@@ -2789,7 +2807,7 @@ class KeywordTab(BaseTab):
         """导出PNG图片"""
         default_name = os.path.join(get_novel_dir(), "graph_export.png")
         filepath, _ = QFileDialog.getSaveFileName(
-            self, "导出神经网络图为PNG", default_name, "PNG (*.png)"
+            self, language_manager.tr('kw_export_neural_png'), default_name, "PNG (*.png)"
         )
         if filepath:
             if self.network_graph_view.export_to_png(filepath):
@@ -2828,24 +2846,25 @@ class KeywordTab(BaseTab):
     
     def _on_graph_node_right_click(self, node_name, screen_pos, scene_pos):
         """节点右键菜单"""
+        lm = language_manager.tr
         menu = QMenu()
         
-        modify_menu = menu.addMenu("修改")
-        rename_action = modify_menu.addAction("命名")
+        modify_menu = menu.addMenu(lm('kw_menu_modify'))
+        rename_action = modify_menu.addAction(lm('kw_menu_rename'))
         modify_menu.addSeparator()
         
-        type_submenu = modify_menu.addMenu("类别")
+        type_submenu = modify_menu.addMenu(lm('kw_menu_category'))
         type_map = {
-            'character': '人物',
-            'skill': '技能',
-            'location': '地点',
-            'item': '物品',
-            'foreshadowing': '伏笔',
-            'adventure': '事件',
-            'faction': '组织',
-            'time_point': '时间点',
-            'relationship': '关系',
-            'custom': '自定义'
+            'character': lm('filter_character'),
+            'skill': lm('filter_skill'),
+            'location': lm('filter_location'),
+            'item': lm('filter_item'),
+            'foreshadowing': lm('filter_foreshadowing'),
+            'adventure': lm('filter_adventure'),
+            'faction': lm('filter_faction'),
+            'time_point': lm('filter_time_point'),
+            'relationship': lm('filter_relationship'),
+            'custom': lm('keyword_type_custom')
         }
         
         keywords = keyword_manager.load_keywords()
@@ -2868,7 +2887,7 @@ class KeywordTab(BaseTab):
             type_actions[type_id] = action
         
         menu.addSeparator()
-        delete_action = menu.addAction("删除")
+        delete_action = menu.addAction(lm('kw_delete'))
         
         action = menu.exec_(screen_pos)
         
@@ -2882,6 +2901,7 @@ class KeywordTab(BaseTab):
     
     def _rename_graph_node(self, node_name):
         """重命名节点"""
+        lm = language_manager.tr
         keywords = keyword_manager.load_keywords()
         target_kw = None
         for kw in keywords:
@@ -2892,13 +2912,13 @@ class KeywordTab(BaseTab):
             return
         
         new_name, ok = QInputDialog.getText(
-            self, "重命名节点",
-            f"请输入新的名称:",
+            self, lm('kw_rename_node_title'),
+            lm('kw_rename_node_prompt'),
             text=node_name
         )
         if ok and new_name and new_name != node_name:
             if any(kw.get('name') == new_name for kw in keywords):
-                QMessageBox.warning(self, "错误", f"节点 '{new_name}' 已存在！")
+                QMessageBox.warning(self, lm('error'), lm('kw_node_exists').format(name=new_name))
                 return
             
             keyword_manager.rename_keyword(node_name, new_name)
@@ -2963,8 +2983,8 @@ class KeywordTab(BaseTab):
     def _delete_graph_node(self, node_name):
         """删除节点"""
         reply = QMessageBox.question(
-            self, "确认删除",
-            f"确定要删除节点 \"{node_name}\" 及其所有连线吗？",
+            self, language_manager.tr('confirm_delete'),
+            language_manager.tr('kw_delete_node_confirm').format(name=node_name),
             QMessageBox.Yes | QMessageBox.No
         )
         if reply == QMessageBox.Yes:
@@ -2983,7 +3003,7 @@ class KeywordTab(BaseTab):
     def _on_graph_edge_right_click(self, edge, screen_pos):
         """边右键菜单"""
         menu = QMenu()
-        delete_edge = menu.addAction("删除连线")
+        delete_edge = menu.addAction(language_manager.tr('kw_delete_edge'))
         action = menu.exec_(screen_pos)
         
         if action == delete_edge:
@@ -3083,7 +3103,9 @@ class KeywordTab(BaseTab):
                 if kw.get('name') == target_name:
                     current_desc = kw.get('description', '')
                     new_desc, ok = QInputDialog.getMultiLineText(
-                        self, f"编辑描述 - {target_name}", "请输入新的描述：", current_desc
+                        self,
+                        language_manager.tr('kw_edit_desc_title').format(name=target_name),
+                        language_manager.tr('kw_edit_desc_prompt'), current_desc
                     )
                     if ok:
                          kw['description'] = new_desc
@@ -3168,11 +3190,11 @@ class KeywordTab(BaseTab):
 
         novel_dir = get_novel_dir()
         if not os.path.exists(novel_dir):
-            QMessageBox.warning(self, "提示", "请先设置小说目录")
+            QMessageBox.warning(self, language_manager.tr('prompt'), language_manager.tr('set_novel_dir_first'))
             return
 
         if hasattr(self, '_freq_scan_thread') and self._freq_scan_thread is not None and self._freq_scan_thread.isRunning():
-            QMessageBox.information(self, "提示", "词频扫描正在进行中，请稍候")
+            QMessageBox.information(self, language_manager.tr('prompt'), language_manager.tr('scan_in_progress'))
             return
 
         from PyQt5.QtCore import QThread, QObject, pyqtSignal
@@ -3204,10 +3226,11 @@ class KeywordTab(BaseTab):
         worker.finished.connect(thread.quit)
         worker.error_signal.connect(thread.quit)
 
-        progress = QProgressDialog("正在扫描词频...", "取消", 0, 0, self)
+        progress = QProgressDialog(
+            language_manager.tr('kw_scanning_frequency'), language_manager.tr('cancel'), 0, 0, self)
         progress.setWindowModality(Qt.WindowModal)
         progress.setMinimumDuration(500)
-        progress.setCancelButtonText("取消")
+        progress.setCancelButtonText(language_manager.tr('cancel'))
         progress.show()
 
         progress.canceled.connect(worker.cancel)
@@ -3255,6 +3278,7 @@ class KeywordTab(BaseTab):
 
     def _handle_scan_suggestions(self, data):
         """扫描后展示自动关联建议，支持一键采纳 / 忽略。"""
+        lm = language_manager.tr
         if ConfigManager.get_int('Frequency', 'scan_suggest', fallback=1) != 1:
             return
         freq_file = os.path.join(get_novel_config_dir(), ".frequency.json")
@@ -3290,18 +3314,18 @@ class KeywordTab(BaseTab):
         already = len(summary.get('already_applied') or [])
         skipped = len(summary.get('skipped') or [])
         conflicts = len(summary.get('conflicts') or [])
-        lines = [f"已采纳 {applied} 条"]
+        lines = [lm('kw_suggestions_applied').format(count=applied)]
         if already:
-            lines.append(f"{already} 条无需变更")
+            lines.append(lm('kw_suggestions_unchanged').format(count=already))
         if conflicts:
-            lines.append(f"{conflicts} 条职位冲突未覆盖")
+            lines.append(lm('kw_suggestions_conflicts').format(count=conflicts))
         if skipped:
-            lines.append(f"{skipped} 条暂无法应用")
+            lines.append(lm('kw_suggestions_skipped').format(count=skipped))
         if not summary.get('ok'):
-            detail = '；'.join(summary.get('errors') or []) or '写入失败'
-            QMessageBox.warning(self, "扫描建议", '\n'.join(lines) + f"\n\n{detail}")
+            detail = '；'.join(summary.get('errors') or []) or lm('kw_write_failed')
+            QMessageBox.warning(self, lm('kw_scan_suggestion_title'), '\n'.join(lines) + f"\n\n{detail}")
         else:
-            QMessageBox.information(self, "扫描建议", '\n'.join(lines))
+            QMessageBox.information(self, lm('kw_scan_suggestion_title'), '\n'.join(lines))
         self.refresh_keywords()
 
     def _handle_breakpoint_prompt(self, data):
@@ -3310,6 +3334,7 @@ class KeywordTab(BaseTab):
         仅在存在 forgotten_candidate（本次骤降或已消失）的词时弹窗，
         可在参数配置 Frequency.stale_prompt=0 关闭。
         """
+        lm = language_manager.tr
         if not data or not data.get('words'):
             return
         if ConfigManager.get_int('Frequency', 'stale_prompt', fallback=1) != 1:
@@ -3337,7 +3362,7 @@ class KeywordTab(BaseTab):
                                      QPushButton, QScrollArea, QWidget, QFrame, QGridLayout)
 
         dialog = QDialog(self)
-        dialog.setWindowTitle("日期断点词询问")
+        dialog.setWindowTitle(lm('kw_breakpoint_title'))
         dialog.setMinimumSize(640, 480)
         dialog.resize(720, 560)
         root = QVBoxLayout(dialog)
@@ -3350,16 +3375,18 @@ class KeywordTab(BaseTab):
         text_sub = self._t('text_secondary', '#6C757D')
         accent = self._t('accent', '#0078D4')
 
-        header = QLabel("以下词语与上次扫描相比出现次数骤降或已不再出现，请选择处理方式：")
+        header = QLabel(lm('kw_breakpoint_header'))
         header.setWordWrap(True)
         header.setStyleSheet(f"color: {text_color}; font-size: 13px;")
         root.addWidget(header)
 
         from ..models.keyword_manager import keyword_manager
         type_options = [
-            ('character', '人物'), ('faction', '组织'), ('location', '地点'),
-            ('item', '物品'), ('skill', '技能'), ('foreshadowing', '伏笔'),
-            ('adventure', '事件'), ('time_point', '时间点'),
+            ('character', lm('filter_character')), ('faction', lm('filter_faction')),
+            ('location', lm('filter_location')),
+            ('item', lm('filter_item')), ('skill', lm('filter_skill')),
+            ('foreshadowing', lm('filter_foreshadowing')),
+            ('adventure', lm('filter_adventure')), ('time_point', lm('filter_time_point')),
         ]
         existing_names = []
         try:
@@ -3383,11 +3410,14 @@ class KeywordTab(BaseTab):
             dates = sorted(hist)
             cur = info.get('total_occurrences', 0)
             if info.get('status') == 'faded':
-                hint = f"上次扫描 {hist.get(dates[-1], '?') if dates else '?'} 次，本次未出现（已标记为消失词）"
+                hint = lm('kw_breakpoint_faded_hint').format(
+                    count=hist.get(dates[-1], '?') if dates else '?')
             elif len(dates) >= 2:
-                hint = f"{dates[-2]} {hist[dates[-2]]} 次 → {dates[-1]} {hist[dates[-1]]} 次 → 本次 {cur} 次"
+                hint = lm('kw_breakpoint_trend_hint').format(
+                    prev_date=dates[-2], prev_count=hist[dates[-2]],
+                    last_date=dates[-1], last_count=hist[dates[-1]], cur=cur)
             else:
-                hint = f"本次出现 {cur} 次，后期章节连续为零"
+                hint = lm('kw_breakpoint_zero_hint').format(count=cur)
 
             frame = QFrame()
             frame.setStyleSheet(
@@ -3402,7 +3432,9 @@ class KeywordTab(BaseTab):
             hint_label = QLabel(hint)
             hint_label.setStyleSheet(f"color: {text_sub}; font-size: 11px; border: none;")
             action_combo = QComboBox()
-            action_combo.addItems(["忽略", "遗忘（移入回收桶）", "别名关联到已有实体", "添加为新关键词"])
+            action_combo.addItems([
+                lm('kw_decision_ignore'), lm('kw_decision_forget'),
+                lm('kw_decision_alias'), lm('kw_decision_new_keyword')])
             action_combo.setStyleSheet(
                 f"QComboBox {{ background: {card_bg}; color: {text_color}; border: 1px solid {card_border};"
                 f" border-radius: 4px; padding: 3px 8px; min-width: 150px; }}")
@@ -3421,13 +3453,13 @@ class KeywordTab(BaseTab):
                 sub.setVisible(idx in (2, 3))
                 if idx == 2:
                     sub.clear()
-                    sub.addItems(existing_names or ["（暂无已有关键词）"])
+                    sub.addItems(existing_names or [lm('kw_no_existing_keywords')])
                     sub.setEnabled(bool(existing_names))
                 elif idx == 3:
                     suggested = keyword_manager.suggest_keyword_type(word)
                     sub.clear()
                     for tid, tname in type_options:
-                        suffix = f"（建议）" if tid == suggested else ""
+                        suffix = lm('kw_suggested_suffix') if tid == suggested else ""
                         sub.addItem(f"{tname}{suffix}", tid)
                         if tid == suggested:
                             sub.setCurrentIndex(sub.count() - 1)
@@ -3443,11 +3475,11 @@ class KeywordTab(BaseTab):
 
         btn_row = QHBoxLayout()
         btn_row.addStretch(1)
-        ok_btn = QPushButton("应用")
+        ok_btn = QPushButton(lm('kw_apply_btn'))
         ok_btn.setStyleSheet(
             f"QPushButton {{ background: {accent}; color: white; border: none; border-radius: 4px;"
             f" padding: 6px 22px; font-size: 13px; }}")
-        cancel_btn = QPushButton("全部忽略")
+        cancel_btn = QPushButton(lm('kw_ignore_all_btn'))
         cancel_btn.setStyleSheet(
             f"QPushButton {{ background: {card_bg}; color: {text_color}; border: 1px solid {card_border};"
             f" border-radius: 4px; padding: 6px 18px; font-size: 13px; }}")
@@ -3599,7 +3631,8 @@ class KeywordTab(BaseTab):
             
             # 创建对话框容器
             dialog = QDialog(self)
-            dialog.setWindowTitle(f"组织架构 - {faction_name}")
+            dialog.setWindowTitle(
+                language_manager.tr('kw_org_structure_title').format(name=faction_name))
             dialog.setMinimumSize(900, 600)
             
             layout = QVBoxLayout(dialog)
@@ -3621,7 +3654,9 @@ class KeywordTab(BaseTab):
             logger.error(f"显示架构视图失败: {e}")
             import traceback
             traceback.print_exc()
-            QMessageBox.warning(self, "提示", f"显示架构视图失败: {str(e)}")
+            QMessageBox.warning(
+                self, language_manager.tr('prompt'),
+                language_manager.tr('kw_show_structure_failed').format(error=str(e)))
     
     def _switch_to_view(self, mode):
         """切换到指定视图模式
@@ -3668,6 +3703,7 @@ class KeywordTab(BaseTab):
 
     def _show_faction_list(self):
         """显示所有组织的卡片列表"""
+        lm = language_manager.tr
         try:
             keywords = keyword_manager.load_keywords()
             factions = [kw for kw in keywords if kw.get('type') == 'faction']
@@ -3693,9 +3729,9 @@ class KeywordTab(BaseTab):
                 f"<tr><td align='center' style='border:1px solid {border_color};"
                 f"background-color:{self._kw_soft_bg(accent_color)};padding:40px;'>"
                 f"<p style='font-size:{h1_size}px;color:{fg_color};margin:0 0 8px 0;"
-                f"font-family:{ff};'>暂无注册组织</p>"
+                f"font-family:{ff};'>{lm('kw_no_registered_org')}</p>"
                 f"<p style='font-size:{body_size}px;color:{text_secondary};margin:0;"
-                f"font-family:{ff};'>请先在关键词中添加类型为「势力」的关键词</p>"
+                f"font-family:{ff};'>{lm('kw_add_faction_hint')}</p>"
                 f"</td></tr></table>"
             )
         else:
@@ -3706,7 +3742,7 @@ class KeywordTab(BaseTab):
                 for faction in factions[i:i + 2]:
                     name = faction.get('name', '?')
                     desc = faction.get('description', '')
-                    desc_short = (desc[:70] + '…') if desc and len(desc) > 70 else (desc or '暂无描述')
+                    desc_short = (desc[:70] + '…') if desc and len(desc) > 70 else (desc or lm('kw_no_description'))
                     cells += (
                         f"<td width='50%' valign='top' style='border:1px solid {border_color};"
                         f"border-left:4px solid {accent_color};"
@@ -3717,7 +3753,7 @@ class KeywordTab(BaseTab):
                         f"<span style='color:{accent_color};font-size:{h2_size}px;"
                         f"font-weight:bold;font-family:{ff};'>{name}</span></td>"
                         f"<td align='right' valign='middle'>"
-                        f"{self._kw_button(f'faction:{name}', '查看详情', accent_color, size=fs_small)}"
+                        f"{self._kw_button(f'faction:{name}', lm('kw_view_details'), accent_color, size=fs_small)}"
                         f"</td></tr></table>"
                         f"<p style='color:{text_secondary};font-size:{fs_small}px;"
                         f"line-height:1.6;margin:{m['item_v']}px 0 0 0;"
@@ -3732,9 +3768,9 @@ class KeywordTab(BaseTab):
                 f"<table width='100%' cellspacing='0' cellpadding='0' style='margin-bottom:12px;'>"
                 f"<tr><td align='left' valign='middle'>"
                 f"<span style='color:{accent_color};font-size:{h1_size}px;font-weight:bold;"
-                f"font-family:{ff};'>组织列表</span></td>"
+                f"font-family:{ff};'>{lm('kw_org_list_title')}</span></td>"
                 f"<td align='right' valign='middle'>"
-                f"{self._kw_badge(f'{len(factions)} 个组织', accent_color, solid=False)}</td>"
+                f"{self._kw_badge(lm('kw_org_count').format(count=len(factions)), accent_color, solid=False)}</td>"
                 f"</tr></table>"
                 f"<table width='100%' cellspacing='10' cellpadding='0'>{rows}</table>"
             )
@@ -3796,11 +3832,11 @@ class KeywordTab(BaseTab):
             None
         )
         description = faction_data.get('description', '') if faction_data else ''
-        html = self._kw_back_link('back:factions', '← 返回组织列表')
+        html = self._kw_back_link('back:factions', language_manager.tr('kw_back_to_faction_list'))
         html += self._kw_title_card(
             title=faction_name, title_color=accent,
             body_html=description,
-            badge_html=self._kw_badge('势力', accent),
+            badge_html=self._kw_badge(language_manager.tr('kw_type_faction'), accent),
         )
         return html
 
@@ -3812,6 +3848,7 @@ class KeywordTab(BaseTab):
         用于在标题卡与详情之间嵌入架构图预览。
         """
         from collections import defaultdict
+        lm = language_manager.tr
 
         nodes = structure.get('nodes') if isinstance(structure, dict) else None
         accent = self._t('accent_color', '#0078D4')
@@ -3830,8 +3867,8 @@ class KeywordTab(BaseTab):
                 f"<tr><td align='center' style='border:1px solid {self._t('border_color', '#DEE2E6')};"
                 f"background-color:{self._kw_soft_bg(accent)};padding:40px;'>"
                 f"<p style='font-size:{h1}px;color:{fg_c};margin:0 0 8px 0;'>"
-                f"该组织尚未设置职能架构</p>"
-                f"<p style='margin:0;'>{self._kw_button(edit_href, '初始化架构', accent)}</p>"
+                f"{lm('kw_no_structure')}</p>"
+                f"<p style='margin:0;'>{self._kw_button(edit_href, lm('kw_init_structure'), accent)}</p>"
                 f"</td></tr></table>"
             )
             if include_header:
@@ -3885,7 +3922,7 @@ class KeywordTab(BaseTab):
 
         def _gender_tag(name):
             g = gender_map.get(name, 'unknown')
-            return {'male': ' [男]', 'female': ' [女]'}.get(g, '')
+            return {'male': lm('kw_gender_male'), 'female': lm('kw_gender_female')}.get(g, '')
 
         # --- 顶部：势力标题卡（仅在合并渲染时需要）---
         html = ''
@@ -3913,7 +3950,7 @@ class KeywordTab(BaseTab):
                 f"padding:{m['gap']}px 0 {row_pad}px 0;'>"
                 f"<table width='100%' cellspacing='0' cellpadding='0'><tr>"
                 f"<td align='left'><span style='color:{text_sec};font-size:{fs_small}px;"
-                f"font-weight:bold;font-family:{ff};'>序 列</span></td>"
+                f"font-weight:bold;font-family:{ff};'>{lm('kw_level_sequence')}</span></td>"
                 f"<td align='right'>{self._kw_badge(f'LV{level}', accent, solid=False)}</td>"
                 f"</tr></table></td></tr>"
             )
@@ -3923,7 +3960,7 @@ class KeywordTab(BaseTab):
                 name = node.get('name', nid)
 
                 if kind == 'org':
-                    ntype = node.get('type') or '机构'
+                    ntype = node.get('type') or lm('kw_default_org_type')
                     body_rows += (
                         f"<tr><td style='padding:{row_pad}px 0;'>"
                         f"<table width='100%' cellspacing='0' cellpadding='0'><tr>"
@@ -3942,7 +3979,7 @@ class KeywordTab(BaseTab):
                     holder = node.get('holder') or ''
                     authority = node.get('authority') or []
                     optional_tag = (
-                        "&nbsp;" + self._kw_badge('可选', text_sec, solid=False)
+                        "&nbsp;" + self._kw_badge(lm('kw_optional'), text_sec, solid=False)
                         if node.get('optional') else ''
                     )
                     if holder:
@@ -3952,9 +3989,9 @@ class KeywordTab(BaseTab):
                             f"{_gender_tag(holder)}</span>"
                         )
                     elif node.get('optional'):
-                        holder_html = self._kw_badge('空缺', text_sec, solid=False)
+                        holder_html = self._kw_badge(lm('kw_vacant'), text_sec, solid=False)
                     else:
-                        holder_html = self._kw_badge('必填空缺', error_color, solid=False)
+                        holder_html = self._kw_badge(lm('kw_required_vacant'), error_color, solid=False)
 
                     cell = (
                         f"<td style='padding:{row_pad}px 0 {row_pad}px {indent}px;"
@@ -3968,7 +4005,7 @@ class KeywordTab(BaseTab):
                     if authority:
                         cell += (
                             f"<br><span style='color:{text_sec};font-size:{fs_small}px;'>"
-                            f"职权：{' / '.join(authority)}</span>"
+                            f"{lm('kw_authority_label').format(value=' / '.join(authority))}</span>"
                         )
                     cell += "</td>"
                     body_rows += f"<tr>{cell}</tr>"
@@ -3982,14 +4019,14 @@ class KeywordTab(BaseTab):
                             f"{_gender_tag(m_)}</span>" for m_ in ms
                         )
                     else:
-                        mem_html = f"<span style='color:{text_sec};'>（暂无成员）</span>"
+                        mem_html = f"<span style='color:{text_sec};'>{lm('kw_no_members')}</span>"
                     body_rows += (
                         f"<tr><td style='padding:{row_pad}px 0 {row_pad}px {indent}px;"
                         f"border-bottom:1px solid {row_border};"
                         f"font-family:{ff};line-height:{self.line_height};'>"
                         f"<span style='color:{body_color};font-size:{body_size}px;'>{name}</span>"
                         f"<span style='color:{text_sec};font-size:{fs_small}px;'>"
-                        f"&nbsp;·&nbsp;{len(ms)} 人</span>"
+                        f"&nbsp;·&nbsp;{lm('kw_people_count').format(count=len(ms))}</span>"
                         f"<br>{mem_html}</td></tr>"
                     )
 
@@ -4009,7 +4046,7 @@ class KeywordTab(BaseTab):
             f"{self._kw_mix(accent, 0.02)};padding:{m['pad_v']}px {m['pad_h']}px;'>"
             f"<p style='color:{accent};margin:0 0 {m['item_v']}px 0;"
             f"font-size:{self._kw_h2()}px;"
-            f"font-weight:bold;font-family:{ff};'>职能架构</p>"
+            f"font-weight:bold;font-family:{ff};'>{lm('kw_section_org_structure')}</p>"
             f"<table width='100%' cellspacing='0' cellpadding='0'>{body_rows}</table>"
             f"</td></tr></table>"
         )
@@ -4023,9 +4060,9 @@ class KeywordTab(BaseTab):
             if n.get('kind') == 'body'
         )
         html += self._kw_kpi_grid([
-            ('职位总数', len(office_ids), accent),
-            ('在任', offices_filled, self._t('success_color', '#28A745')),
-            ('编制成员', body_members, self._kw_color('character')),
+            (lm('kw_kpi_total_positions'), len(office_ids), accent),
+            (lm('kw_kpi_active'), offices_filled, self._t('success_color', '#28A745')),
+            (lm('kw_kpi_staffed'), body_members, self._kw_color('character')),
         ])
 
         return html
@@ -4055,9 +4092,9 @@ class KeywordTab(BaseTab):
             characters = [kw for kw in keywords if kw.get('type') == 'character']
 
             if not characters:
-                self.family_root_combo.addItem("-- 暂无人物关键词 --", None)
+                self.family_root_combo.addItem(language_manager.tr('kw_root_none_characters'), None)
             else:
-                self.family_root_combo.addItem("-- 选择根节点人物 --", None)
+                self.family_root_combo.addItem(language_manager.tr('kw_root_select_character'), None)
                 for char in sorted(characters, key=lambda x: x.get('name', '')):
                     name = char.get('name', '')
                     rels = char.get('relationships', [])
@@ -4074,7 +4111,7 @@ class KeywordTab(BaseTab):
 
         except Exception as e:
             logger.error(f"填充根节点列表失败: {e}")
-            self.family_root_combo.addItem("-- 加载失败 --", None)
+            self.family_root_combo.addItem(language_manager.tr('kw_root_load_failed'), None)
 
         self.family_root_combo.blockSignals(False)
 
@@ -4104,7 +4141,8 @@ class KeywordTab(BaseTab):
             tree_data = KeywordManager.build_family_tree(root_name)
 
             if not tree_data:
-                self._show_family_tree_placeholder(f"未找到人物 '{root_name}' 的家族关系数据")
+                self._show_family_tree_placeholder(
+                    language_manager.tr('kw_family_data_not_found').format(name=root_name))
                 return
 
             if hasattr(self, '_family_tree_widget') and self._family_tree_widget:
@@ -4129,7 +4167,8 @@ class KeywordTab(BaseTab):
             logger.error(f"加载族谱失败 [{root_name}]: {e}")
             import traceback
             traceback.print_exc()
-            self._show_family_tree_placeholder(f"加载族谱失败: {str(e)}")
+            self._show_family_tree_placeholder(
+                language_manager.tr('kw_family_tree_load_failed').format(error=str(e)))
 
     def _show_family_tree_placeholder(self, message=None):
         """显示占位符提示"""
@@ -4148,18 +4187,21 @@ class KeywordTab(BaseTab):
     def _export_family_tree_png(self):
         """导出族谱图为PNG"""
         if not hasattr(self, '_family_tree_widget') or not self._family_tree_widget:
-            QMessageBox.warning(self, "提示", "请先选择根节点并生成族谱图")
+            QMessageBox.warning(
+                self, language_manager.tr('prompt'), language_manager.tr('select_root_node_first'))
             return
 
         try:
             from PyQt5.QtWidgets import QFileDialog
             filepath, _ = QFileDialog.getSaveFileName(
-                self, "导出族谱图", f"family_tree.png",
-                "PNG 图片 (*.png);;所有文件 (*)"
+                self, language_manager.tr('kw_export_family_tree'), f"family_tree.png",
+                language_manager.tr('kw_file_filter_png_all')
             )
             if filepath:
                 self._family_tree_widget.export_to_png(filepath)
-                QMessageBox.information(self, "成功", f"族谱图已导出到:\n{filepath}")
+                QMessageBox.information(
+                    self, language_manager.tr('success'),
+                    language_manager.tr('export_success').format(filepath))
         except Exception as e:
             logger.error(f"导出族谱图失败: {e}")
             QMessageBox.critical(self, language_manager.tr("error"), f"{language_manager.tr('export_failed')}:\n{str(e)}")

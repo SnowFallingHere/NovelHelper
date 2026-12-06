@@ -2,6 +2,7 @@ import os
 import json
 import logging
 from .config_manager import ConfigManager
+from .file_manager import get_resource_dir
 
 logger = logging.getLogger(__name__)
 
@@ -1351,7 +1352,7 @@ class LanguageManager:
         self.load_translations_from_json()
 
     def load_translations_from_json(self):
-        trans_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'translations')
+        trans_dir = os.path.join(get_resource_dir(), 'translations')
         if not os.path.isdir(trans_dir):
             return
         for fname in os.listdir(trans_dir):

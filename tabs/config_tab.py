@@ -662,7 +662,10 @@ QGroupBox::title {{
         
         # 规则类型选择
         self.rule_type_combo = QComboBox()
-        self.rule_type_combo.addItems(["范围 [min,max]", "阈值 >=threshold"])
+        self.rule_type_combo.addItems([
+            language_manager.tr("config_rule_type_range"),
+            language_manager.tr("config_rule_type_threshold")
+        ])
         self.rule_type_combo.currentIndexChanged.connect(self._on_rule_type_changed)
         self._rule_editor_layout.addRow(language_manager.tr("rule_type"), self.rule_type_combo)
         
@@ -915,9 +918,7 @@ QGroupBox::title {{
         self._format_form.addRow(language_manager.tr("volume_folder_format"), self.config_volume_folder_format)
 
         self.config_volume_folder_help = QLabel(
-            "{num}=数字  {cn.up.Volume}=第壹佰伍拾叁卷  {cn.low.Volume}=第一百五十三卷\n"
-            "{cn.num.Volume}=第153卷  {en.Volume}=Volume153  {ip.Volume}=一百五十三卷\n"
-            "{display:on}=显示格式描述  {display:off}=隐藏格式描述  {title}=标题名"
+            language_manager.tr("config_volume_folder_help")
         )
         self.config_volume_folder_help.setStyleSheet(
             f"color: #888888; font-size: {self.format_help_font_size}px;"
@@ -1218,6 +1219,20 @@ QGroupBox::title {{
         self.delete_rule_btn.setText(lm("delete_rule"))
         self.save_rule_btn.setText(lm("save_rule"))
         self.cancel_rule_btn.setText(lm("cancel_rule"))
+        
+        if hasattr(self, 'config_volume_folder_help'):
+            self.config_volume_folder_help.setText(lm("config_volume_folder_help"))
+        if hasattr(self, 'rule_type_combo'):
+            self.rule_type_combo.blockSignals(True)
+            self.rule_type_combo.setItemText(0, lm("config_rule_type_range"))
+            self.rule_type_combo.setItemText(1, lm("config_rule_type_threshold"))
+            self.rule_type_combo.blockSignals(False)
+        if hasattr(self, 'rule_list_widget'):
+            for i in range(self.rule_list_widget.count()):
+                rule_item = self.rule_list_widget.item(i)
+                rule = rule_item.data(Qt.UserRole)
+                if rule:
+                    rule_item.setText(self._format_rule_display_text(rule))
         
         self.config_enable_animations.setText(lm("enable_animations_label"))
         self.config_enable_acrylic.setText(lm("enable_acrylic"))
@@ -1816,18 +1831,20 @@ QGroupBox::title {{
             else:
                 range_text = f"[{min_c}, {max_c}]"
             
-            return (f"范围{range_text} → "
-                   f"亮度{bf:.0f}% & 面积{sf:.0f}%")
+            return language_manager.tr("config_rule_display_range").format(
+                range_text=range_text, brightness=f"{bf:.0f}", size=f"{sf:.0f}"
+            )
         
         elif rule.get('type') == 'threshold':
             threshold = rule.get('threshold', 0)
             bf = rule.get('brightness_factor', 1.0) * 100
             sf = rule.get('size_factor', 1.0) * 100
             
-            return (f"阈值≥{threshold} → "
-                   f"亮度{bf:.0f}% & 面积{sf:.0f}%")
+            return language_manager.tr("config_rule_display_threshold").format(
+                threshold=threshold, brightness=f"{bf:.0f}", size=f"{sf:.0f}"
+            )
         
-        return "未知规则类型"
+        return language_manager.tr("config_rule_unknown_type")
     
     def _apply_rules_to_network_graph(self):
         """将当前规则应用到网络图组件"""

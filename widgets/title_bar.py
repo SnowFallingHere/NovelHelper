@@ -16,6 +16,7 @@ from PyQt5.QtCore import Qt, QPoint, pyqtSignal
 from PyQt5.QtGui import QPainter, QColor, QFont, QPen, QBrush, QPainterPath
 
 from ..core.theme_manager import theme_manager
+from ..core.language_manager import language_manager
 
 logger = logging.getLogger(__name__)
 
@@ -206,29 +207,31 @@ class TitleBar(QWidget):
     
     def _show_system_menu(self, pos):
         menu = QMenu(self)
-        restore_action = QAction("还原", self)
+        restore_action = QAction(language_manager.tr("titlebar_restore"), self)
         restore_action.triggered.connect(lambda: self.restored.emit() if self._is_maximized else None)
         menu.addAction(restore_action)
         
-        move_action = QAction("移动", self)
+        move_action = QAction(language_manager.tr("titlebar_move"), self)
         menu.addAction(move_action)
         
-        size_action = QAction("大小", self)
+        size_action = QAction(language_manager.tr("titlebar_size"), self)
         menu.addAction(size_action)
         
         menu.addSeparator()
         
-        min_action = QAction("最小化", self)
+        min_action = QAction(language_manager.tr("titlebar_minimize"), self)
         min_action.triggered.connect(self.minimized.emit)
         menu.addAction(min_action)
         
-        max_action = QAction("最大化" if not self._is_maximized else "还原", self)
+        max_action = QAction(
+            language_manager.tr("titlebar_restore") if self._is_maximized
+            else language_manager.tr("titlebar_maximize"), self)
         max_action.triggered.connect(self._toggle_maximize)
         menu.addAction(max_action)
         
         menu.addSeparator()
         
-        close_action = QAction("关闭", self)
+        close_action = QAction(language_manager.tr("titlebar_close"), self)
         close_action.triggered.connect(self.closed.emit)
         menu.addAction(close_action)
         

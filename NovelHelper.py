@@ -28,6 +28,11 @@ def bootstrap_package():
     若 __init__.py 缺失则回退为命名空间式 ModuleType 注册。
     """
     global _package_name
+    # PyInstaller 打包运行：模块已按固定包名 NovelHelper 冻结，直接复用
+    if getattr(sys, 'frozen', False):
+        _package_name = 'NovelHelper'
+        return _package_name
+
     _script_dir = os.path.dirname(os.path.abspath(__file__))
     _package_name = os.path.basename(_script_dir) or 'NovelHelper'
 

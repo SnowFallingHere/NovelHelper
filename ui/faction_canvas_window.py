@@ -22,6 +22,7 @@ from ..widgets.faction_nodes import (
 )
 from ..widgets.faction_tools import EditorTool
 from ..core.file_manager import get_novel_config_dir
+from ..core.language_manager import language_manager
 from ..models.keyword_manager import KeywordManager
 
 logger = logging.getLogger(__name__)
@@ -361,7 +362,7 @@ class FactionCanvasWindow(QDialog):
         super().__init__(parent)
         self.faction_name = faction_name
         self._structure = structure if structure is not None else {}
-        self.setWindowTitle(f"{faction_name} · 架构画布编辑")
+        self.setWindowTitle(language_manager.tr("canvas_window_title").format(name=faction_name))
         self.setWindowFlag(Qt.WindowMinMaxButtonsHint, True)
         self.resize(1200, 800)
 
@@ -389,28 +390,28 @@ class FactionCanvasWindow(QDialog):
             bar.addWidget(b)
             return b
 
-        self._btn_select = _btn("选择", lambda: self._set_tool(EditorTool.SELECT), checkable=True)
+        self._btn_select = _btn(language_manager.tr("tool_select"), lambda: self._set_tool(EditorTool.SELECT), checkable=True)
         self._btn_select.setChecked(True)
-        self._btn_arrow = _btn("新建联系", lambda: self._set_tool(EditorTool.ARROW), checkable=True)
-        _btn("新建文本", self._canvas.create_node_via_dialog)
-        _btn("新建序列", self._canvas.add_level_row)
-        _btn("职级色带", self._show_band_menu).setToolTip(
-            "选择职级配色：五套系统预设 / 自定义基色 / 清除")
+        self._btn_arrow = _btn(language_manager.tr("canvas_new_relation"), lambda: self._set_tool(EditorTool.ARROW), checkable=True)
+        _btn(language_manager.tr("canvas_new_text"), self._canvas.create_node_via_dialog)
+        _btn(language_manager.tr("canvas_new_sequence"), self._canvas.add_level_row)
+        _btn(language_manager.tr("canvas_band"), self._show_band_menu).setToolTip(
+            language_manager.tr("canvas_band_tooltip"))
         # 交叉管理线（cross_links）：默认隐藏，按需显隐
-        self._btn_cross = _btn("交叉线", self._toggle_cross_links, checkable=True)
+        self._btn_cross = _btn(language_manager.tr("canvas_cross_lines"), self._toggle_cross_links, checkable=True)
         self._btn_cross.setChecked(self._canvas.relations_visible)
-        self._btn_cross.setToolTip("显示/隐藏跨机构交叉管理线（虚线）")
+        self._btn_cross.setToolTip(language_manager.tr("canvas_cross_lines_tooltip"))
 
         bar.addStretch()
 
-        _btn("撤销", self._canvas.undo)
-        _btn("重做", self._canvas.redo)
+        _btn(language_manager.tr("undo"), self._canvas.undo)
+        _btn(language_manager.tr("redo"), self._canvas.redo)
 
         bar.addStretch()
 
-        _btn("导出图片", self._export_to_image)
-        _btn("保存", self._save)
-        _btn("关闭", self.close)
+        _btn(language_manager.tr("export_image"), self._export_to_image)
+        _btn(language_manager.tr("save"), self._save)
+        _btn(language_manager.tr("canvas_close"), self.close)
         return bar
 
     def _set_tool(self, tool):
@@ -439,9 +440,9 @@ class FactionCanvasWindow(QDialog):
             act.triggered.connect(
                 lambda _=False, n=p['name']: self._canvas.set_band_preset(n))
         menu.addSeparator()
-        act = menu.addAction('自定义基色…')
+        act = menu.addAction(language_manager.tr('canvas_custom_base_color'))
         act.triggered.connect(self._pick_band_base)
-        act = menu.addAction('清除色带（回退分支组色）')
+        act = menu.addAction(language_manager.tr('canvas_clear_band'))
         act.triggered.connect(lambda: self._canvas.set_band_preset(None))
         menu.exec_(QCursor.pos())
 
@@ -449,35 +450,41 @@ class FactionCanvasWindow(QDialog):
         """职级色带：255×255 全色板选基色，按职级自动打断点分档配色"""
         cur = (self._canvas._level_config or {}).get('band_base')
         init = QColor(cur) if cur else QColor('#7B68EE')
-        color = QColorDialog.getColor(init, self, "选择职级色带基色（按职级自动分档）")
+        color = QColorDialog.getColor(init, self, language_manager.tr("canvas_pick_base_color_title"))
         if color.isValid():
             self._canvas.set_band_base(color)
 
     def _export_to_image(self):
         """导出图片：短边分辨率自选（1K/2K/4K/8K 或自定义 1024–8192）"""
-        options = ["1K (1024)", "2K (2048)", "4K (4096)", "8K (8192)", "自定义…"]
+        custom_option = language_manager.tr("canvas_custom_option")
+        options = ["1K (1024)", "2K (2048)", "4K (4096)", "8K (8192)", custom_option]
         choice, ok = QInputDialog.getItem(
-            self, "导出分辨率", "选择图片短边分辨率（1K–8K）：", options, 1, False)
+            self, language_manager.tr("canvas_export_resolution_title"),
+            language_manager.tr("canvas_export_resolution_prompt"), options, 1, False)
         if not ok or not choice:
             return
-        if choice.startswith("自定义"):
+        if choice == custom_option:
             short_side, ok = QInputDialog.getInt(
-                self, "自定义分辨率", "短边像素（1024–8192）：",
+                self, language_manager.tr("canvas_custom_resolution_title"),
+                language_manager.tr("canvas_custom_resolution_prompt"),
                 3000, 1024, 8192, 128)
             if not ok:
                 return
         else:
             short_side = int(choice.split("(")[1].rstrip(")"))
         path, _ = QFileDialog.getSaveFileName(
-            self, "导出图片", f"{self.faction_name}_架构_{short_side}.png",
-            "PNG 图片 (*.png)")
+            self, language_manager.tr("export_image"), f"{self.faction_name}_架构_{short_side}.png",
+            language_manager.tr("canvas_png_filter"))
         if not path:
             return
         if self._canvas.export_image(path, short_side):
             QMessageBox.information(
-                self, "导出成功", f"已导出（短边 {short_side}px）至:\n{path}")
+                self, language_manager.tr("canvas_export_success_title"),
+                language_manager.tr("canvas_export_success_msg").format(size=short_side, path=path))
         else:
-            QMessageBox.warning(self, "导出失败", "图片写入失败，请查看日志。")
+            QMessageBox.warning(
+                self, language_manager.tr("export_failed"),
+                language_manager.tr("canvas_export_failed_msg"))
 
     def _sync_structure_back(self):
         """把画布中的语义改动回写到 structures/<势力>.json：
@@ -542,9 +549,9 @@ class FactionCanvasWindow(QDialog):
         ok = save_tree(self.faction_name, self._canvas.export_data())
         synced = self._sync_structure_back()
         QMessageBox.information(
-            self, "保存",
-            "画布数据已保存，架构已同步。" if (ok and synced) else
-            ("画布数据已保存。" if ok else "保存失败，请查看日志。"))
+            self, language_manager.tr("save"),
+            language_manager.tr("canvas_saved_synced") if (ok and synced) else
+            (language_manager.tr("canvas_saved") if ok else language_manager.tr("canvas_save_failed_msg")))
         if ok:
             self.saved.emit()
 

@@ -502,7 +502,7 @@ class EditableNode(QGraphicsObject):
         self.update()
 
     def _pick_accent(self):
-        color = QColorDialog.getColor(QColor('#FFD700'), None, '选择强调色')
+        color = QColorDialog.getColor(QColor('#FFD700'), None, _tr('node_pick_accent_color'))
         if color.isValid():
             self.set_accent_color(color)
 
@@ -516,10 +516,10 @@ class EditableNode(QGraphicsObject):
 
         menu.addSeparator()
         if self._accent_color is not None:
-            clear_a = menu.addAction('清除强调色')
+            clear_a = menu.addAction(_tr('node_clear_accent_color'))
             clear_a.triggered.connect(lambda: self.set_accent_color(None))
         else:
-            accent_a = menu.addAction('设为强调色…')
+            accent_a = menu.addAction(_tr('node_set_accent_color'))
             accent_a.triggered.connect(self._pick_accent)
 
         menu.addSeparator()

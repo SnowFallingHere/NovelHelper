@@ -2,6 +2,8 @@ import os
 import re
 import logging
 
+from ..core.language_manager import language_manager
+
 logger = logging.getLogger(__name__)
 
 
@@ -28,7 +30,7 @@ class ChapterCreator:
         self.results = []
         
         if not os.path.isdir(output):
-            self.results.append(f"[ERR] 目录不存在: {output}")
+            self.results.append(language_manager.tr("chapter_dir_not_exist").format(path=output))
             return self.results
         
         try:
@@ -37,7 +39,7 @@ class ChapterCreator:
                 f.write('')
             os.remove(test_path)
         except (IOError, OSError) as e:
-            self.results.append(f"[ERR] 目录不可写: {output} ({e})")
+            self.results.append(language_manager.tr("chapter_dir_not_writable").format(path=output, error=e))
             return self.results
         
         suffix = self.validate_suffix(suffix)
@@ -57,9 +59,9 @@ class ChapterCreator:
                     created += 1
                     self.results.append(f"[OK] {filename}")
                 else:
-                    self.results.append(f"[SKIP] {filename} (已存在)")
+                    self.results.append(language_manager.tr("chapter_skipped_existing").format(filename=filename))
             except (IOError, OSError) as e:
                 self.results.append(f"[ERR] {filename}: {e}")
         
-        self.results.append(f"完成: 创建 {created} 个文件")
+        self.results.append(language_manager.tr("chapter_complete").format(count=created))
         return self.results

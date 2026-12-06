@@ -8,32 +8,34 @@ from PyQt5.QtWidgets import (
     QScrollArea, QVBoxLayout, QWidget,
 )
 
+from ..core.language_manager import language_manager
+
 logger = logging.getLogger(__name__)
 
 TYPE_META = {
-    'new_character': {'label': '新人物', 'color': '#4ecdc4'},
-    'reveal_merge': {'label': '身份揭示', 'color': '#ff8c42'},
-    'belongs_to': {'label': '势力归属', 'color': '#9933ff'},
-    'role': {'label': '职位身份', 'color': '#ffd700'},
-    'relation': {'label': '人物关系', 'color': '#28A745'},
-    'forgotten': {'label': '遗忘提醒', 'color': '#D13438'},
+    'new_character': {'label_key': 'scan_type_new_character', 'color': '#4ecdc4'},
+    'reveal_merge': {'label_key': 'scan_type_reveal_merge', 'color': '#ff8c42'},
+    'belongs_to': {'label_key': 'scan_type_belongs_to', 'color': '#9933ff'},
+    'role': {'label_key': 'scan_type_role', 'color': '#ffd700'},
+    'relation': {'label_key': 'scan_type_relation', 'color': '#28A745'},
+    'forgotten': {'label_key': 'scan_type_forgotten', 'color': '#D13438'},
 }
 
 GROUPS = [
-    ('新人物与新势力', ('new_character',)),
-    ('身份揭示与别名合并', ('reveal_merge',)),
-    ('势力归属与职位', ('belongs_to', 'role')),
-    ('人物关系', ('relation',)),
-    ('铺垫后久未出场', ('forgotten',)),
+    ('scan_group_new', ('new_character',)),
+    ('scan_group_reveal', ('reveal_merge',)),
+    ('scan_group_faction_role', ('belongs_to', 'role')),
+    ('scan_group_relation', ('relation',)),
+    ('scan_group_forgotten', ('forgotten',)),
 ]
 
 REL_LABELS = {
-    'mentorship': '师徒',
-    'family': '血缘',
-    'romance': '道侣/夫妻',
-    'hostility': '敌对',
-    'friendship': '好友',
-    'related_to': '关联',
+    'mentorship': 'scan_rel_mentorship',
+    'family': 'scan_rel_family',
+    'romance': 'scan_rel_romance',
+    'hostility': 'scan_rel_hostility',
+    'friendship': 'scan_rel_friendship',
+    'related_to': 'scan_rel_related_to',
 }
 
 
@@ -51,7 +53,7 @@ class ScanSuggestionDialog(QDialog):
         self._checks = {}
         self._dismissed_rows = set()
 
-        self.setWindowTitle('扫描建议')
+        self.setWindowTitle(language_manager.tr('scan_title'))
         self.setMinimumSize(760, 560)
         self.resize(920, 700)
         self._build_ui()
@@ -85,12 +87,12 @@ class ScanSuggestionDialog(QDialog):
         high = sum(1 for item in self._suggestions
                    if item.get('confidence', 0) >= 0.75
                    and item.get('level') != 'conflict')
-        title = QLabel(f'本次扫描发现 {total} 条可自动关联的信息，其中 {high} 条高置信默认勾选')
+        title = QLabel(language_manager.tr('scan_summary').format(total=total, high=high))
         title.setStyleSheet(
             f"color:{text_color};font-size:15px;font-weight:bold;")
         root.addWidget(title)
 
-        hint = QLabel('采纳后会写入人物卡、势力架构和神经图；未勾选的条目保留，下次扫描可再次查看。')
+        hint = QLabel(language_manager.tr('scan_hint'))
         hint.setStyleSheet(f"color:{secondary};font-size:12px;")
         root.addWidget(hint)
 
@@ -103,11 +105,15 @@ class ScanSuggestionDialog(QDialog):
         layout.setContentsMargins(0, 4, 0, 4)
         layout.setSpacing(12)
 
-        for group_title, types in GROUPS:
+        for group_key, types in GROUPS:
             items = [item for item in self._suggestions if item.get('type') in types]
             if not items:
                 continue
-            group_label = QLabel(f'{group_title}（{len(items)}）')
+            group_label = QLabel(
+                language_manager.tr('scan_group_count').format(
+                    title=language_manager.tr(group_key), count=len(items)
+                )
+            )
             group_label.setStyleSheet(
                 f"color:{accent};font-size:13px;font-weight:bold;margin-top:6px;")
             layout.addWidget(group_label)
@@ -121,8 +127,8 @@ class ScanSuggestionDialog(QDialog):
         toolbar = QHBoxLayout()
         toolbar.setSpacing(8)
 
-        select_high = QPushButton('全选高置信')
-        clear_all = QPushButton('全部取消')
+        select_high = QPushButton(language_manager.tr('scan_select_high'))
+        clear_all = QPushButton(language_manager.tr('scan_clear_all'))
         for button in (select_high, clear_all):
             button.setCursor(Qt.PointingHandCursor)
             button.setStyleSheet(
@@ -136,9 +142,9 @@ class ScanSuggestionDialog(QDialog):
         toolbar.addWidget(clear_all)
         toolbar.addStretch(1)
 
-        dismiss_all = QPushButton('全部忽略')
-        later = QPushButton('稍后处理')
-        apply_btn = QPushButton('采纳选中')
+        dismiss_all = QPushButton(language_manager.tr('scan_dismiss_all'))
+        later = QPushButton(language_manager.tr('scan_later'))
+        apply_btn = QPushButton(language_manager.tr('scan_apply_selected'))
         dismiss_all.setCursor(Qt.PointingHandCursor)
         later.setCursor(Qt.PointingHandCursor)
         apply_btn.setCursor(Qt.PointingHandCursor)
@@ -177,12 +183,14 @@ class ScanSuggestionDialog(QDialog):
         check.setChecked(item.get('confidence', 0) >= 0.75 and not conflict)
         if conflict:
             check.setEnabled(False)
-            check.setText('冲突')
+            check.setText(language_manager.tr('scan_conflict'))
         self._checks[id(item)] = check
         row.addWidget(check, 0, Qt.AlignTop)
 
-        meta = TYPE_META.get(item.get('type'), {'label': item.get('type', ''), 'color': secondary})
-        badge = QLabel(meta['label'])
+        meta = TYPE_META.get(item.get('type'), {'label_key': None, 'color': secondary})
+        badge_text = (language_manager.tr(meta['label_key'])
+                      if meta.get('label_key') else item.get('type', ''))
+        badge = QLabel(badge_text)
         badge.setStyleSheet(
             f"background-color:{meta['color']}; color:#FFFFFF; padding:2px 8px;"
             f" border-radius:8px; font-size:11px; font-weight:bold;")
@@ -210,19 +218,23 @@ class ScanSuggestionDialog(QDialog):
             text.addWidget(label)
 
         if conflict:
-            note = QLabel(item.get('note') or '该职位已被占用，无法自动绑定')
+            note = QLabel(item.get('note') or language_manager.tr('scan_role_occupied'))
             note.setStyleSheet("color:#D13438;font-size:11px;")
             text.addWidget(note)
 
         row.addLayout(text, 1)
 
-        level_text = {'high': '高', 'medium': '中', 'low': '低'}.get(item.get('level'), '')
+        level_text = {
+            'high': language_manager.tr('scan_level_high'),
+            'medium': language_manager.tr('scan_level_medium'),
+            'low': language_manager.tr('scan_level_low'),
+        }.get(item.get('level'), '')
         if level_text:
             level = QLabel(level_text)
             level.setStyleSheet(f"color:{secondary};font-size:11px;")
             row.addWidget(level, 0, Qt.AlignTop)
 
-        ignore = QPushButton('忽略')
+        ignore = QPushButton(language_manager.tr('scan_ignore'))
         ignore.setCursor(Qt.PointingHandCursor)
         ignore.setStyleSheet(
             "QPushButton { background:transparent; color:#8a8a8a; border:none;"
@@ -240,18 +252,25 @@ class ScanSuggestionDialog(QDialog):
         stype = item.get('type')
         payload = item.get('payload') or {}
         if stype == 'new_character':
-            return f"{payload.get('name') or item.get('subject')}（身份未明）"
+            return language_manager.tr('scan_headline_unknown_identity').format(
+                name=payload.get('name') or item.get('subject'))
         if stype == 'reveal_merge':
-            return f"{payload.get('alias')}  →  {payload.get('canonical')}（真名）"
+            return language_manager.tr('scan_headline_true_name').format(
+                alias=payload.get('alias'), canonical=payload.get('canonical'))
         if stype == 'belongs_to':
             return f"{payload.get('character')}  →  {payload.get('faction')}"
         if stype == 'role':
             return f"{payload.get('character')}  →  {payload.get('role')}"
         if stype == 'relation':
-            label = REL_LABELS.get(payload.get('rel_type'), payload.get('rel_type') or '关系')
+            rel_type = payload.get('rel_type')
+            if rel_type in REL_LABELS:
+                label = language_manager.tr(REL_LABELS[rel_type])
+            else:
+                label = rel_type or language_manager.tr('scan_rel_unknown')
             return f"{payload.get('source')}  →  {payload.get('target')}（{label}）"
         if stype == 'forgotten':
-            return f"{payload.get('character')}（久未出场）"
+            return language_manager.tr('scan_headline_forgotten').format(
+                character=payload.get('character'))
         return item.get('subject') or stype or ''
 
     @staticmethod
@@ -263,25 +282,28 @@ class ScanSuggestionDialog(QDialog):
             variants = payload.get('variants') or []
             parts = []
             if appearance:
-                parts.append(f'特征：{appearance}')
+                parts.append(language_manager.tr('scan_sum_feature').format(value=appearance))
             if variants:
-                parts.append('称呼：' + ' / '.join(variants[:3]))
-            parts.append('身份：佚名，待后续揭示')
+                parts.append(language_manager.tr('scan_sum_alias').format(
+                    value=' / '.join(variants[:3])))
+            parts.append(language_manager.tr('scan_sum_identity_unknown'))
             return '｜'.join(parts)
         if stype == 'reveal_merge':
-            return '采纳后旧称呼会变成别名，人物卡和架构中的名字统一替换为真名'
+            return language_manager.tr('scan_sum_reveal')
         if stype == 'belongs_to':
-            role = payload.get('role') or '职位未明'
-            suffix = '；将同时创建该势力及空架构' if payload.get('create_faction') else ''
-            return f'职位：{role}{suffix}'
+            role = payload.get('role') or language_manager.tr('scan_sum_role_unknown')
+            suffix = (language_manager.tr('scan_sum_create_faction')
+                      if payload.get('create_faction') else '')
+            return language_manager.tr('scan_sum_role').format(role=role, suffix=suffix)
         if stype == 'role':
-            return f'职位：{payload.get("role") or "未明"}'
+            role = payload.get('role') or language_manager.tr('scan_sum_unknown')
+            return language_manager.tr('scan_sum_role').format(role=role, suffix='')
         if stype == 'relation':
             description = payload.get('description') or ''
-            return description or '采纳后写入人物关系与神经图'
+            return description or language_manager.tr('scan_sum_relation_default')
         if stype == 'forgotten':
-            return (f'最后出场第 {payload.get("last_seen_chapter")} 章，'
-                    f'已连续 {payload.get("gap")} 章未出场；采纳后打标提醒并保留统计')
+            return language_manager.tr('scan_sum_forgotten').format(
+                last=payload.get("last_seen_chapter"), gap=payload.get("gap"))
         return ''
 
     @staticmethod
@@ -293,13 +315,15 @@ class ScanSuggestionDialog(QDialog):
         sentence = (first.get('sentence') or '').strip()
         if len(sentence) > 60:
             sentence = sentence[:60] + '…'
-        return f"第{first.get('chapter')}章：{sentence}"
+        return language_manager.tr('scan_evidence_line').format(
+            chapter=first.get('chapter'), sentence=sentence)
 
     @staticmethod
     def _full_evidence(item):
         lines = []
         for entry in item.get('evidence') or []:
-            lines.append(f"第{entry.get('chapter')}章：{entry.get('sentence')}")
+            lines.append(language_manager.tr('scan_evidence_line').format(
+                chapter=entry.get('chapter'), sentence=entry.get('sentence')))
         return '\n'.join(lines)
 
     # ------------------------------------------------------------------

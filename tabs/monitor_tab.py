@@ -204,7 +204,7 @@ class MonitorTab(BaseTab):
             
         except Exception as e:
             logger.error(f"启动监控失败: {e}", exc_info=True)
-            self.log_info.append(f"[ERR] 启动监控失败: {e}")
+            self.log_info.append(f"[ERR] {language_manager.tr('monitor_log_start_failed').format(error=e)}")
     
     def stop_monitor(self):
         """停止监控"""
@@ -375,10 +375,12 @@ class MonitorTab(BaseTab):
             )
             self._auto_summary_worker.finished_signal.connect(self._on_auto_summary_finished)
             self._auto_summary_worker.error_signal.connect(
-                lambda err: self.log_info.append(f"[ERR] 自动Summary失败: {err}")
+                lambda err: self.log_info.append(
+                    f"[ERR] {language_manager.tr('log_auto_summary_err')}{err}"
+                )
             )
             
-            self.log_info.append("[SUM] 新卷处理完成，自动运行Summary合并...")
+            self.log_info.append("[SUM] " + language_manager.tr("log_auto_summary_merging"))
             self._auto_summary_worker.start()
             
             # 发出信号通知主窗口
@@ -386,19 +388,23 @@ class MonitorTab(BaseTab):
             
         except Exception as e:
             logger.error(f"启动自动摘要失败: {e}", exc_info=True)
-            self.log_info.append(f"[ERR] 启动自动摘要失败: {e}")
+            self.log_info.append(f"[ERR] {language_manager.tr('monitor_log_auto_summary_start_failed').format(error=e)}")
     
     def _on_auto_summary_finished(self, result):
         """自动摘要完成"""
-        self.log_info.append(f"[OK] Summary合并完成")
+        self.log_info.append("[OK] " + language_manager.tr("log_summary_done"))
         
         rename_results = result.get('rename_results', [])
         # SummaryWorker 的 rename_results 为 (kind, old_name, new_name, error) 四元组
         for kind, old, new, err in rename_results:
             if err:
-                self.log_info.append(f"  [ERR] 重命名失败: {old}: {err}")
+                self.log_info.append(
+                    f"  [ERR] {language_manager.tr('monitor_log_rename_failed').format(name=old, error=err)}"
+                )
             else:
-                self.log_info.append(f"  重命名: {old} -> {new}")
+                self.log_info.append(
+                    f"  {language_manager.tr('log_rename_item').format(old, new)}"
+                )
     
     # ====== 辅助方法 ======
     
@@ -407,7 +413,7 @@ class MonitorTab(BaseTab):
         novel_dir = get_novel_dir()
         if not os.path.exists(novel_dir):
             QMessageBox.warning(
-                self, language_manager.tr("error"), "请先设置小说目录"
+                self, language_manager.tr("error"), language_manager.tr("novel_dir_not_set")
             )
             return
         
@@ -433,10 +439,10 @@ class MonitorTab(BaseTab):
         try:
             os.makedirs(new_vol_path, exist_ok=True)
             self.log_info.append(
-                f"[OK] 创建新卷文件夹: {new_vol_name}，监控启动后将自动处理标记"
+                f"[OK] {language_manager.tr('log_new_vol_created').format(new_vol_name)}"
             )
         except Exception as e:
-            self.log_info.append(f"[ERR] 创建新卷失败: {e}")
+            self.log_info.append(f"[ERR] {language_manager.tr('log_new_vol_failed')}{e}")
     
     # ====== 清理资源 ======
     
