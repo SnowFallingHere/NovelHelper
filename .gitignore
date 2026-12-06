@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+*.log
+log/
+temp_log/
+debug.log
+.novel_structure/
+build/
+dist/
+*.spec.bak

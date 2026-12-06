@@ -1,0 +1,115 @@
+{
+  "_meta": {
+    "schema": "faction_recipes/v1",
+    "description": "组织架构 v2 配方库：模板是生成器，实例落盘时展开为全量节点，运行时不依赖本文件。{param} 由 params 填充。"
+  },
+  "templates": {
+    "tang_zhanglao": {
+      "name": "堂口长老",
+      "description": "X堂长老（office，单数）",
+      "params": ["biz"],
+      "root": {
+        "id_base": "{biz}tang_zhanglao", "kind": "office", "name": "{biz}堂长老",
+        "cardinality": "single", "authority": ["{biz}务总责"]
+      }
+    },
+    "tang_ops": {
+      "name": "堂口机构",
+      "description": "X堂（org）→ 堂主 → 物资/业务/人员流动/账目 四执事",
+      "params": ["biz"],
+      "root": {
+        "id_base": "{biz}tang", "kind": "org", "name": "{biz}堂", "type": "堂",
+        "children": [
+          {"id_base": "{biz}tangzhu", "kind": "office", "name": "{biz}堂堂主",
+           "cardinality": "single", "authority": ["堂内日常调度"],
+           "children": [
+             {"id_base": "{biz}wuzi", "kind": "office", "name": "{biz}堂物资执事", "cardinality": "single"},
+             {"id_base": "{biz}ye", "kind": "office", "name": "{biz}堂{biz}务执事", "cardinality": "single"},
+             {"id_base": "{biz}liudong", "kind": "office", "name": "{biz}堂人员流动执事", "cardinality": "single"},
+             {"id_base": "{biz}zhangmu", "kind": "office", "name": "{biz}堂账目执事", "cardinality": "single"}
+           ]}
+        ]
+      }
+    },
+    "dizi_yuan": {
+      "name": "弟子院",
+      "description": "弟子院（org）→ {zhanglao} → 内门/外门大弟子 + 入门·考功·人员流动执事",
+      "params": ["zhanglao"],
+      "root": {
+        "id_base": "diziyuan", "kind": "org", "name": "弟子院", "type": "院",
+        "children": [
+          {"id_base": "diziyuan_zhanglao", "kind": "office", "name": "{zhanglao}",
+           "cardinality": "single", "authority": ["晋升", "入内审批", "人员流动总台账"],
+           "children": [
+             {"id_base": "neimen_dadi", "kind": "office", "name": "内门大弟子", "cardinality": "single",
+              "authority": ["弟子自治"],
+              "children": [
+                {"id_base": "neimen", "kind": "body", "name": "内门", "cardinality": "plural"}
+              ]},
+             {"id_base": "waimen_dadi", "kind": "office", "name": "外门大弟子", "cardinality": "single",
+              "authority": ["弟子自治"],
+              "children": [
+                {"id_base": "waimen", "kind": "body", "name": "外门", "cardinality": "plural"}
+              ]},
+             {"id_base": "rumen", "kind": "office", "name": "入门执事", "cardinality": "single"},
+             {"id_base": "kaogong", "kind": "office", "name": "考功执事", "cardinality": "single"},
+             {"id_base": "liudong", "kind": "office", "name": "人员流动执事", "cardinality": "single"}
+           ]}
+        ]
+      }
+    },
+    "gongfeng_fu": {
+      "name": "供奉府",
+      "description": "总供奉府（org）→ 总供奉 → 武/法/丹/器/客卿 五供奉",
+      "params": [],
+      "root": {
+        "id_base": "gongfengfu", "kind": "org", "name": "总供奉府", "type": "府",
+        "children": [
+          {"id_base": "zonggongfeng", "kind": "office", "name": "总供奉", "cardinality": "single",
+           "authority": ["供奉调度", "高端战力"],
+           "children": [
+             {"id_base": "wu_gf", "kind": "office", "name": "武供奉", "cardinality": "single"},
+             {"id_base": "fa_gf", "kind": "office", "name": "法供奉", "cardinality": "single"},
+             {"id_base": "dan_gf", "kind": "office", "name": "丹供奉", "cardinality": "single"},
+             {"id_base": "qi_gf", "kind": "office", "name": "器供奉", "cardinality": "single"},
+             {"id_base": "keqing_gf", "kind": "office", "name": "客卿供奉", "cardinality": "single"}
+           ]}
+        ]
+      }
+    },
+    "topology.sect_council": {
+      "name": "宗门·长老殿式拓扑",
+      "description": "势力 → 宗主 → 长老殿 / 总供奉府（可选：宗主内务执事）",
+      "params": ["faction"],
+      "root": {
+        "id_base": "faction_root", "kind": "faction", "name": "{faction}",
+        "children": [
+          {"id_base": "zongzhu", "kind": "office", "name": "宗主", "cardinality": "single",
+           "authority": ["全宗裁决", "长老会主持", "宗门大比"],
+           "children": [
+             {"id_base": "zongzhu_neiwu", "kind": "office", "name": "宗主内务执事",
+              "cardinality": "single", "authority": ["宗主令", "印信", "内库"], "optional": true}
+           ]}
+        ]
+      }
+    },
+    "topology.demon_dual": {
+      "name": "魔教·双护法式拓扑",
+      "description": "势力 → 教主（空缺占位）→ 右护法（内三堂）/ 左护法（外三坛）",
+      "params": ["faction"],
+      "root": {
+        "id_base": "faction_root", "kind": "faction", "name": "{faction}",
+        "children": [
+          {"id_base": "jiaozhu", "kind": "office", "name": "教主", "cardinality": "single",
+           "authority": ["生杀裁决", "幕后操控"],
+           "children": [
+             {"id_base": "youhufa", "kind": "office", "name": "右护法", "cardinality": "single",
+              "authority": ["内三堂总责", "刑罚暗杀监察"]},
+             {"id_base": "zuohufa", "kind": "office", "name": "左护法", "cardinality": "single",
+              "authority": ["外三坛总责", "扩张谍报"]}
+           ]}
+        ]
+      }
+    }
+  }
+}
