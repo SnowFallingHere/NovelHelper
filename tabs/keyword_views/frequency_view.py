@@ -1,11 +1,14 @@
 """关键词频度视图：概览、替换建议、回收站与扫描。"""
 
+import logging
 import os
 import json
+from math import log1p
 
 from PyQt5.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
-    QMessageBox, QInputDialog, QApplication, QProgressDialog
+    QMessageBox, QInputDialog, QApplication, QProgressDialog,
+    QDialog, QFormLayout, QComboBox, QDialogButtonBox, QCheckBox
 )
 from PyQt5.QtCore import Qt, QUrl
 from PyQt5.QtGui import QColor
@@ -13,8 +16,10 @@ from PyQt5.QtGui import QColor
 from ...core.config_manager import ConfigManager
 from ...core.language_manager import language_manager
 from ...core.theme_manager import theme_manager
-from ...core.file_manager import get_novel_config_dir
+from ...core.file_manager import get_novel_config_dir, get_novel_dir
 from ...models.keyword_manager import keyword_manager
+
+logger = logging.getLogger(__name__)
 
 
 class KeywordFrequencyViewMixin:
@@ -406,7 +411,7 @@ class KeywordFrequencyViewMixin:
 
     def _start_frequency_scan(self):
         """启动词频扫描（后台线程执行）"""
-        from ..models.keyword_manager import KeywordManager
+        from ...models.keyword_manager import KeywordManager
 
         novel_dir = get_novel_dir()
         if not os.path.exists(novel_dir):
@@ -727,7 +732,7 @@ class KeywordFrequencyViewMixin:
         self.render_frequency_view()
 
     def _update_freq_tab_styles(self, active_page):
-        from ..core.theme_manager import theme_manager
+        from ...core.theme_manager import theme_manager
         accent = theme_manager.get('accent_color', '#0078D4')
         bg = theme_manager.get('card_bg', '#FFFFFF')
         bdr = theme_manager.get('border_color', '#DEE2E6')

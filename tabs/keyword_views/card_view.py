@@ -1,9 +1,13 @@
 """关键词卡片视图：人物/地点/物品/技能/时间点卡片。"""
 
+import json
+import os
+
 from PyQt5.QtWidgets import QWidget, QVBoxLayout, QHBoxLayout, QLabel, QTextBrowser
 from PyQt5.QtCore import Qt, QUrl
 from PyQt5.QtGui import QColor
 
+from ...core.file_manager import get_novel_config_dir
 from ...core.language_manager import language_manager
 from ...core.theme_manager import theme_manager
 from ...models.keyword_manager import keyword_manager

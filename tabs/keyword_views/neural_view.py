@@ -1,12 +1,13 @@
 """关键词神经网络视图。"""
 
-import os
-import json
 import hashlib
+import json
+import logging
+import os
 
 from PyQt5.QtWidgets import (
     QMessageBox, QInputDialog, QApplication, QProgressDialog, QFileDialog,
-    QMenu, QLineEdit
+    QMenu, QLineEdit, QLabel
 )
 from PyQt5.QtCore import Qt, QTimer, QUrl
 from PyQt5.QtGui import QColor, QFont, QFontMetrics
@@ -14,8 +15,11 @@ from PyQt5.QtGui import QColor, QFont, QFontMetrics
 from ...core.config_manager import ConfigManager
 from ...core.language_manager import language_manager
 from ...core.theme_manager import theme_manager
-from ...core.file_manager import get_novel_config_dir
+from ...core.file_manager import get_novel_config_dir, get_base_dir, get_novel_dir
 from ...models.keyword_manager import keyword_manager
+from .view_mode import ViewMode
+
+logger = logging.getLogger(__name__)
 
 
 class KeywordNeuralViewMixin:
@@ -238,6 +242,8 @@ class KeywordNeuralViewMixin:
         if not target_kw:
             return
         
+        from ..keyword_tab import KeywordTab
+
         type_colors = KeywordTab._list_type_colors()
         
         old_type = target_kw.get('type', 'custom')

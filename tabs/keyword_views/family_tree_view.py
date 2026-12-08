@@ -1,15 +1,19 @@
 """关键词家族树视图。"""
 
+import logging
 import os
 
 from PyQt5.QtWidgets import QMessageBox, QFileDialog
-from PyQt5.QtCore import Qt, QUrl
+from PyQt5.QtCore import Qt, QUrl, QTimer
 from PyQt5.QtGui import QColor
 
 from ...core.config_manager import ConfigManager
 from ...core.language_manager import language_manager
 from ...core.theme_manager import theme_manager
 from ...models.keyword_manager import keyword_manager
+from .view_mode import ViewMode
+
+logger = logging.getLogger(__name__)
 
 
 class KeywordFamilyTreeViewMixin:
@@ -105,7 +109,7 @@ class KeywordFamilyTreeViewMixin:
             root_name: 根节点人物名称
         """
         try:
-            from ..models.keyword_manager import KeywordManager
+            from ...models.keyword_manager import KeywordManager
             tree_data = KeywordManager.build_family_tree(root_name)
 
             if not tree_data:
@@ -119,7 +123,7 @@ class KeywordFamilyTreeViewMixin:
                     layout.removeWidget(self._family_tree_widget)
                     self._family_tree_widget.deleteLater()
 
-            from ..ui.family_tree_view import FamilyTreeView
+            from ...ui.family_tree_view import FamilyTreeView
             self._family_tree_widget = FamilyTreeView(tree_data=tree_data)
             self._family_tree_widget.node_clicked.connect(self._on_family_node_clicked)
 
