@@ -4,7 +4,6 @@
 包含：
 - EditorTool: 工具枚举
 - AlignmentManager: 对齐辅助线管理
-- ArrowTool: 箭头工具状态机
 - CommandStack: 撤销/重做命令栈
 """
 
@@ -108,58 +107,6 @@ class AlignmentManager:
         for guide in self.guides:
             self.scene.removeItem(guide)
         self.guides = []
-
-
-class ArrowTool:
-    """箭头绘制工具的状态机
-    """
-
-    def __init__(self, scene):
-        self.scene = scene
-        self._start_node = None
-        self._temp_line = None
-        self._drawing = False
-
-    def mouse_press(self, event):
-        """检测是否点击到节点上，开始绘制箭头
-        """
-        from .faction_nodes import EditableNode
-        item = self.scene.itemAt(event.scenePos(), self.scene.views()[0].transform())
-        if isinstance(item, EditableNode):
-            self._start_node = item
-            self._drawing = True
-            from PyQt5.QtWidgets import QGraphicsLineItem
-            self._temp_line = QGraphicsLineItem()
-            self._temp_line.setPen(QPen(QColor('#333'), 2, Qt.DashLine))
-            self.scene.addItem(self._temp_line)
-
-    def mouse_move(self, event):
-        if self._drawing and self._temp_line:
-            start = self._start_node.sceneBoundingRect().center()
-            end = event.scenePos()
-            self._temp_line.setLine(start.x(), start.y(), end.x(), end.y())
-
-    def mouse_release(self, event, on_connection_created):
-        if not self._drawing:
-            return
-
-        end_node = None
-        from .faction_nodes import EditableNode
-        item = self.scene.itemAt(event.scenePos(), self.scene.views()[0].transform())
-        if isinstance(item, EditableNode) and item != self._start_node:
-            end_node = item
-
-        if end_node:
-            on_connection_created(self._start_node, end_node)
-
-        self._cleanup_temp()
-
-    def _cleanup_temp(self):
-        if self._temp_line:
-            self.scene.removeItem(self._temp_line)
-            self._temp_line = None
-        self._start_node = None
-        self._drawing = False
 
 
 class EditCommand(ABC):

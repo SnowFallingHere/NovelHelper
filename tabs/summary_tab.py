@@ -31,7 +31,7 @@ class SummaryTab(BaseTab):
         self.tab_name = "摘要与合并工具"
         
         # 配置属性
-        self.base_title_size = int(ConfigManager.get('UI', 'title_size', fallback='18'))
+        self.base_title_size = int(ConfigManager.get('UI', 'base_title_size', fallback='18'))
         
         # 状态变量
         self._summary_volumes = []

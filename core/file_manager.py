@@ -218,38 +218,6 @@ def ensure_novel_config_dir():
     os.makedirs(config_dir, exist_ok=True)
     return config_dir
 
-def migrate_old_config_files():
-    """将旧的JSON配置文件从小说根目录迁移到 .novel_structure/ 目录"""
-    novel_dir = get_novel_dir()
-    config_dir = get_novel_config_dir()
-    
-    config_files = [
-        '.novel-enhancer.json',
-        '.chapter_index_cache.json',
-        '.frequency.json',
-        'user_stopwords.json',
-        'entities.json',
-        'relationships.json',
-        'factions.json',
-        'workspace.json',
-    ]
-    
-    migrated = []
-    for filename in config_files:
-        old_path = os.path.join(novel_dir, filename)
-        if os.path.exists(old_path):
-            new_path = os.path.join(config_dir, filename)
-            try:
-                os.makedirs(config_dir, exist_ok=True)
-                shutil.move(old_path, new_path)
-                migrated.append(filename)
-                logger.info(f"迁移配置文件: {filename} -> .novel_structure/{filename}")
-            except Exception as e:
-                logger.error(f"迁移配置文件失败 {filename}: {e}")
-    
-    return migrated
-
-
 def check_novel_initialized(novel_dir: str = None) -> bool:
     """检查小说目录是否已初始化（有标准结构和配置）
     

@@ -156,25 +156,3 @@ class SummaryWorker(QThread):
         except Exception as e:
             self.error_signal.emit(str(e))
             logger.error(f"{language_manager.tr('summary_execute_failed')}: {e}\n{traceback.format_exc()}")
-
-class SummaryGenerator:
-    def __init__(self):
-        self._worker = None
-    
-    def generate(self, folder_path, mode, min_content_length, on_progress, on_message, on_finished, on_error):
-        if self._worker and self._worker.isRunning():
-            return False
-        self._worker = SummaryWorker(folder_path, mode, min_content_length)
-        if on_progress:
-            self._worker.progress_signal.connect(on_progress)
-        if on_message:
-            self._worker.message_signal.connect(on_message)
-        if on_finished:
-            self._worker.finished_signal.connect(on_finished)
-        if on_error:
-            self._worker.error_signal.connect(on_error)
-        self._worker.start()
-        return True
-    
-    def is_running(self):
-        return self._worker and self._worker.isRunning()

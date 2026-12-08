@@ -48,12 +48,12 @@ class MonitorTab(BaseTab):
     
     def _load_config(self):
         """加载配置参数"""
-        self.base_title_size = int(ConfigManager.get('UI', 'title_size', fallback='18'))
+        self.base_title_size = int(ConfigManager.get('UI', 'base_title_size', fallback='18'))
         self.log_font_size = int(ConfigManager.get('UI', 'log_font_size', fallback='12'))
         
         # 颜色配置
-        self.error_color = ConfigManager.get('Colors', 'error_color', fallback='#ff3333')
-        self.warn_color = ConfigManager.get('Colors', 'warn_color', fallback='#ffaa00')
+        self.error_color = theme_manager.get('error_color', '#ff3333')
+        self.warn_color = theme_manager.get('warn_color', '#ffaa00')
     
     def _build_ui(self):
         """构建UI界面"""

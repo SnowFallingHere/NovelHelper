@@ -241,14 +241,13 @@ class KeywordTab(BaseTab):
     def _load_config(self):
         """加载配置参数"""
         # 字体配置
-        self.base_font_size = int(ConfigManager.get('UI', 'font_size', fallback='14'))
-        self.base_title_size = int(ConfigManager.get('UI', 'title_size', fallback='18'))
+        self.base_font_size = int(ConfigManager.get('UI', 'base_font_size', fallback='14'))
+        self.base_title_size = int(ConfigManager.get('UI', 'base_title_size', fallback='18'))
         
         # ---- 关键词字体配置 ----
         # 注意：以下 kw_* 值存储在 INI 的 [UI] 节下（如 kw_body_size），
         # 所以从 ConfigManager 读取时必须是 ('UI', 'kw_body_size') 而非 ('Keywords', 'body_size')
         self.kwlist_font_family = ConfigManager.get('UI', 'kwlist_font_family', fallback='Microsoft YaHei')
-        self.kwlist_font_color = ConfigManager.get('UI', 'kwlist_font_color', fallback='#212529')
         self.kw_h1_size = int(ConfigManager.get('UI', 'kw_h1_size', fallback='20'))
         self.kw_h2_size = int(ConfigManager.get('UI', 'kw_h2_size', fallback='16'))
         self.kw_body_size = int(ConfigManager.get('UI', 'kw_body_size', fallback='14'))
@@ -259,11 +258,11 @@ class KeywordTab(BaseTab):
         self.kw_body_color = ConfigManager.get('UI', 'kw_body_color', fallback='#212529')
         
         # 链接样式
-        self.link_bold = ConfigManager.get('UI', 'link_bold', fallback='false') == 'true'
-        self.link_italic = ConfigManager.get('UI', 'link_italic', fallback='false') == 'true'
+        self.link_bold = ConfigManager.get('UI', 'link_bold', fallback='0') == '1'
+        self.link_italic = ConfigManager.get('UI', 'link_italic', fallback='1') == '1'
         
         # 图标字体
-        self.graph_font_size = int(ConfigManager.get('Graph', 'graph_font_size', fallback='14'))
+        self.graph_font_size = int(ConfigManager.get('UI', 'graph_font_size', fallback='14'))
 
         # 行高
         self.line_height = float(ConfigManager.get('UI', 'line_height', fallback='1.25'))
@@ -3560,15 +3559,7 @@ class KeywordTab(BaseTab):
         if hasattr(self, 'network_graph_view'):
             self.network_graph_view.update_legend_config(visible, font_name, font_size)
     
-    def update_connect_btn_config(self, size, color):
-        """更新连接按钮配置"""
-        if hasattr(self, 'network_graph_view'):
-            self.network_graph_view.update_connect_btn_config(size, color)
     
-    def update_node_visual_config(self, min_size, max_size, min_brightness, max_brightness):
-        """更新节点视觉配置"""
-        if hasattr(self, 'network_graph_view'):
-            self.network_graph_view.update_node_visual_config(min_size, max_size, min_brightness, max_brightness)
     
     def update_glow_config(self, enabled):
         """更新辉光效果开关"""

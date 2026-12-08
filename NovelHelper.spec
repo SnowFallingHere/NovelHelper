@@ -11,7 +11,7 @@ a = Analysis(
            ('data/faction_recipes.json', 'data')],
     hiddenimports=['NovelHelper', 'NovelHelper.main_window',
                    'NovelHelper.core', 'NovelHelper.models', 'NovelHelper.services',
-                   'NovelHelper.controllers', 'NovelHelper.workers',
+                   'NovelHelper.controllers',
                    'NovelHelper.ui', 'NovelHelper.tabs', 'NovelHelper.widgets',
                    'cn2an'],
     hookspath=[],

@@ -225,13 +225,6 @@ class SciFiNodeItem(QGraphicsItem):
         cls._glow_pixmap_cache.clear()
         cls._glow_exp_lut = None
     
-    @classmethod
-    def set_visual_config(cls, min_size, max_size, min_brightness, max_brightness):
-        cls._config_min_size = min_size
-        cls._config_max_size = max_size
-        cls._config_min_brightness = min_brightness
-        cls._config_max_brightness = max_brightness
-        cls._glow_pixmap_cache.clear()
     
     def __init__(self, name, node_type, color, x, y, parent=None):
         super().__init__(parent)
@@ -1627,16 +1620,7 @@ class NetworkGraphView(QGraphicsView):
         self._legend_overlay.apply_style(font_name, font_size)
         self._pin_overlays()
 
-    def update_connect_btn_config(self, size, color):
-        pass
     
-    def update_node_visual_config(self, min_size, max_size, min_brightness, max_brightness):
-        SciFiNodeItem.set_visual_config(min_size, max_size, min_brightness, max_brightness)
-        for data in self.node_items.values():
-            data['item']._glow_pixmap = None
-            data['item']._update_cache_mode()
-            data['item'].update()
-        self.scene.update()
     
     def update_glow_enabled(self, enabled):
         SciFiNodeItem.set_glow_enabled(enabled)
@@ -1709,7 +1693,6 @@ class NetworkGraphView(QGraphicsView):
         self.edge_items.append(edge)
         from_item.add_edge_ref(edge)
         to_item.add_edge_ref(edge)
-        self._invalidate_cache()
         max_conn = self._calculate_max_connections()
         SciFiNodeItem.set_global_max_connections(max_conn)
         from_item.update_connection_count()
@@ -1740,7 +1723,6 @@ class NetworkGraphView(QGraphicsView):
                 edge.to_node.update_connection_count()
             edge.remove_from_scene()
             self.edge_items.pop(idx)
-            self._invalidate_cache()
             max_conn = self._calculate_max_connections()
             SciFiNodeItem.set_global_max_connections(max_conn)
             for data in self.node_items.values():
@@ -1765,8 +1747,6 @@ class NetworkGraphView(QGraphicsView):
         if not self._dirty_drag_nodes:
             self._drag_edge_update_timer.stop()
 
-    def _invalidate_cache(self):
-        ConfigManager.set('Graph', 'on_stored', '0')
 
     def _calculate_max_connections(self):
         max_conn = 0
@@ -2077,7 +2057,6 @@ class NetworkGraphView(QGraphicsView):
         node._on_right_click = self._on_node_right_click
         self.scene.addItem(node)
         self.node_items[name] = {'item': node, 'keyword': kw}
-        self._invalidate_cache()
         max_conn = self._calculate_max_connections()
         SciFiNodeItem.set_global_max_connections(max_conn)
         for data in self.node_items.values():
@@ -2270,7 +2249,6 @@ class NetworkGraphView(QGraphicsView):
             return
         keyword_manager.delete_keyword(node_name)
         self.remove_node(node_name)
-        self._invalidate_cache()
         if self.node_items:
             max_conn = self._calculate_max_connections()
             SciFiNodeItem.set_global_max_connections(max_conn)
@@ -2976,7 +2954,6 @@ class NetworkGraphView(QGraphicsView):
         for name, data in self.node_items.items():
             data['item'].update_connection_count()
         
-        self._invalidate_cache()
 
         for name, data in self.node_items.items():
             data['item'].update()

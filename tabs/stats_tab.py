@@ -40,7 +40,7 @@ class StatsTab(BaseTab):
         self.tab_name = "统计与分析"
         
         # 配置属性
-        self.base_title_size = int(ConfigManager.get('UI', 'title_size', fallback='18'))
+        self.base_title_size = int(ConfigManager.get('UI', 'base_title_size', fallback='18'))
         self._collapsed = {}
         
         logger.info(f"[{self.tab_name}] 创建实例")

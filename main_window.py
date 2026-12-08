@@ -2,10 +2,7 @@
 NovelHelper 主窗口类
 基于 qframelesswindow.AcrylicWindow —— 原生亚克力、无边框、无白色残影
 """
-import os
-import sys
 import logging
-from datetime import datetime
 from PyQt5.QtWidgets import (
     QApplication, QWidget, QVBoxLayout, QHBoxLayout,
     QTabWidget, QTabBar, QLabel, QPushButton, QMessageBox
@@ -18,7 +15,7 @@ from qfluentwidgets import FluentTitleBar
 
 from .core.config_manager import ConfigManager
 from .core.language_manager import language_manager
-from .core.file_manager import get_base_dir, file_manager
+from .core.file_manager import file_manager
 from .core.theme_manager import theme_manager
 
 from .tabs.base_tab import BaseTab, initialize_tab_if_needed
@@ -35,30 +32,6 @@ from .core.animation_manager import (
 )
 from .ui.style_theme import apply_global_stylesheet
 
-logger = logging.getLogger(__name__)
-
-
-def get_log_dir():
-    log_dir = os.path.join(get_base_dir(), "log")
-    if not os.path.exists(log_dir):
-        os.makedirs(log_dir, exist_ok=True)
-    return log_dir
-
-
-def setup_logging():
-    log_dir = get_log_dir()
-    log_file = os.path.join(log_dir, f"NovelHelper_{datetime.now().strftime('%Y%m%d')}.log")
-    logging.basicConfig(
-        level=logging.INFO,
-        format='%(asctime)s - %(levelname)s - %(message)s',
-        handlers=[
-            logging.FileHandler(log_file, encoding='utf-8'),
-            logging.StreamHandler()
-        ]
-    )
-
-
-setup_logging()
 logger = logging.getLogger(__name__)
 
 

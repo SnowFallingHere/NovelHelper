@@ -915,12 +915,6 @@ class CreateTab(BaseTab):
                 "stopwords": [],
                 "regex_patterns": []
             },
-            '.novel-enhancer.json': {
-                "enabled": True,
-                "auto_suggest": True,
-                "suggestion_count": 3,
-                "min_confidence": 0.5
-            },
             '.frequency.json': {
                 "frequencies": {},
                 "is_replace": {},

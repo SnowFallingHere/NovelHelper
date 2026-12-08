@@ -1,4 +1,3 @@
-from .chapter_creator import ChapterCreator
 from .network_graph import NetworkGraphView, SciFiNodeItem, SciFiEdge
 from .style_theme import (BG_COLOR, FG_COLOR, ACCENT_COLOR, ACCENT_DIM,
                           BORDER_COLOR, ERROR_COLOR, WARN_COLOR, CARD_BG,
