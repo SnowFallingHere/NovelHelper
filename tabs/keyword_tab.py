@@ -23,8 +23,9 @@ from ..core.config_manager import ConfigManager
 from ..core.language_manager import language_manager
 from ..core.file_manager import get_novel_dir, get_novel_config_dir, get_base_dir
 from ..core.theme_manager import theme_manager
+from ..core.graph_store import ConfigGraphStore
 from ..models.keyword_manager import keyword_manager
-from ..ui.network_graph import NetworkGraphView, SciFiNodeItem, NodeIndexOverlay
+from ..ui.network_graph import NetworkGraphView, NodeIndexOverlay
 
 logger = logging.getLogger(__name__)
 
@@ -494,7 +495,10 @@ class KeywordTab(BaseTab):
         self.stacked_widget.addWidget(self._list_card_container)  # 索引 0
 
         # 页面1: 网络图谱视图（侧边栏 + 图谱）
-        self.network_graph_view = NetworkGraphView()
+        self.network_graph_view = NetworkGraphView(
+            data_source=keyword_manager,
+            store=ConfigGraphStore(),
+        )
         self.network_graph_view.set_faction_detail_callback(self._export_faction_structure)
         follow = ConfigManager.get('Theme', 'graph_bg_follow_theme', fallback='1') == '1'
         if follow:
@@ -2934,8 +2938,8 @@ class KeywordTab(BaseTab):
                 old_item._text_w = fm.horizontalAdvance(new_name)
                 max_w = 160
                 if old_item._text_w > max_w:
-                    smaller_size = SciFiNodeItem.GRAPH_FONT_SIZE
-                    while smaller_size > max(8, SciFiNodeItem.GRAPH_FONT_SIZE - 6):
+                    smaller_size = old_item._style.font_size
+                    while smaller_size > max(8, old_item._style.font_size - 6):
                         smaller_size -= 1
                         test_font = QFont('Microsoft YaHei', smaller_size, QFont.Bold)
                         test_fm = QFontMetrics(test_font)

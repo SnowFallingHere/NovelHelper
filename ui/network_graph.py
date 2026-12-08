@@ -20,8 +20,8 @@ from PyQt5.QtCore import Qt, QTimer, QRectF, QPointF, QLineF, QPropertyAnimation
 from PyQt5.QtGui import (QFont, QColor, QPen, QBrush, QPainter, QPainterPath,
                           QLinearGradient, QFontMetrics, QRadialGradient, QPolygonF,
                           QImage, QCursor, QPixmap, QSurfaceFormat, QTransform)
-from ..models.keyword_manager import keyword_manager
-from ..core.config_manager import ConfigManager
+from .graph_style import GraphStyle, default_graph_style
+from ..core.graph_store import MemoryGraphStore
 
 logger = logging.getLogger(__name__)
 
@@ -101,67 +101,18 @@ def _relation_label(rel_key):
 class SciFiNodeItem(QGraphicsItem):
     """科幻风格节点 - 自定义绘制，按类型显示不同形状"""
     
-    GRAPH_FONT_SIZE = 14
     BASE_NODE_SIZE = 55
     SIZE_PER_CONNECTION = 7  # 增加每连接的大小步长，让大节点更突出
-    
-    _global_max_connections = 1
-    _config_min_size = 35  # 最小节点更小，突出大小对比
-    _config_max_size = 115  # 最大节点稍微增大
-    _config_min_brightness = 18
-    _config_max_brightness = 55  # 最大节点更亮一些
-    
-    @classmethod
-    def set_global_max_connections(cls, max_conn):
-        cls._global_max_connections = max(1, max_conn)
-    
-    _enable_glow = True  # 类变量：辉光效果开关
-    
-    @classmethod
-    def set_glow_enabled(cls, enabled):
-        """设置辉光效果开关（类方法）"""
-        cls._enable_glow = enabled
-    
-    _enable_size_sort = True  # 类变量：面积排序开关
-    
-    @classmethod
-    def set_size_sort_enabled(cls, enabled):
-        """设置面积排序显示开关（类方法）"""
-        cls._enable_size_sort = enabled
-    
-    _enable_brightness_sort = True  # 类变量：亮度排序开关
-    
-    @classmethod
-    def set_brightness_sort_enabled(cls, enabled):
-        """设置按连接数排序节点亮度开关（类方法）"""
-        cls._enable_brightness_sort = enabled
-    
-    _custom_rules = []
-    
-    @classmethod
-    def set_custom_rules(cls, rules):
-        """设置自定义规则列表"""
-        cls._custom_rules = rules if rules else []
-        cls.invalidate_glow_cache()
-    
-    @classmethod
-    def load_custom_rules(cls, rules):
-        """加载自定义规则列表（set_custom_rules的别名）"""
-        cls.set_custom_rules(rules)
-    
-    @classmethod
-    def get_custom_rules(cls):
-        return cls._custom_rules
-    
-    @classmethod
-    def evaluate_rule_for_node(cls, conn_count):
+
+    @staticmethod
+    def evaluate_rule_for_node(style, conn_count):
         """
         根据自定义规则评估节点的亮度和大小
         返回: (brightness_factor, size_px) 或 None(无匹配用默认)
         brightness_factor: 0.0~1.0 (用于计算亮度)
         size_px: 像素值 (直接使用的大小)
         """
-        for rule in cls._custom_rules:
+        for rule in style.custom_rules:
             rtype = rule.get('type', 'range')
             matched = False
             if rtype == 'range':
@@ -173,12 +124,12 @@ class SciFiNodeItem(QGraphicsItem):
                 matched = conn_count >= threshold
             if matched:
                 bf = rule.get('brightness_factor', 1.0)
-                
+
                 # 优先用绝对像素值，如果没有用默认的factor
                 apply_size = rule.get('apply_size', False)
                 if apply_size:
-                    min_size = rule.get('size_min_px', cls._config_min_size)
-                    max_size = rule.get('size_max_px', cls._config_max_size)
+                    min_size = rule.get('size_min_px', style.min_size)
+                    max_size = rule.get('size_max_px', style.max_size)
                     # 计算在区间内的比例
                     max_conn_rule = rule.get('max_conn', 1)
                     min_conn_rule = rule.get('min_conn', 0)
@@ -190,26 +141,11 @@ class SciFiNodeItem(QGraphicsItem):
                 else:
                     # 如果没有size，默认用原来的factor
                     sf = rule.get('size_factor', 1.0)
-                    size_range = cls._config_max_size - cls._config_min_size
-                    size_px = int(cls._config_min_size + sf * size_range)
-                
+                    size_range = style.max_size - style.min_size
+                    size_px = int(style.min_size + sf * size_range)
+
                 return (bf, size_px)
         return None
-    
-    @classmethod
-    def serialize_rules_to_config(cls):
-        import json
-        return json.dumps(cls._custom_rules, ensure_ascii=False)
-    
-    @classmethod
-    def deserialize_rules_from_config(cls, json_str):
-        import json
-        try:
-            rules = json.loads(json_str)
-            if isinstance(rules, list):
-                cls._custom_rules = rules
-        except Exception:
-            pass
     
     _glow_pixmap_cache = {}
     _glow_exp_lut = None
@@ -226,8 +162,9 @@ class SciFiNodeItem(QGraphicsItem):
         cls._glow_exp_lut = None
     
     
-    def __init__(self, name, node_type, color, x, y, parent=None):
+    def __init__(self, name, node_type, color, x, y, style=None, parent=None):
         super().__init__(parent)
+        self._style = style or default_graph_style
         self.node_name = name
         self.node_type = node_type
         self.base_color = QColor(color)
@@ -243,14 +180,14 @@ class SciFiNodeItem(QGraphicsItem):
         self._is_dragging = False
         self._heat_factor = 0
         
-        self._name_font = QFont('Microsoft YaHei', SciFiNodeItem.GRAPH_FONT_SIZE, QFont.Bold)
+        self._name_font = QFont('Microsoft YaHei', self._style.font_size, QFont.Bold)
         fm = QFontMetrics(self._name_font)
         self._text_w = fm.horizontalAdvance(name)
         
         max_w = 160
         if self._text_w > max_w:
-            smaller_size = SciFiNodeItem.GRAPH_FONT_SIZE
-            while smaller_size > max(8, SciFiNodeItem.GRAPH_FONT_SIZE - 6):
+            smaller_size = self._style.font_size
+            while smaller_size > max(8, self._style.font_size - 6):
                 smaller_size -= 1
                 test_font = QFont('Microsoft YaHei', smaller_size, QFont.Bold)
                 test_fm = QFontMetrics(test_font)
@@ -279,23 +216,23 @@ class SciFiNodeItem(QGraphicsItem):
         # 文字宽度有合理上限，防止极端情况
         text_based = min(text_based, 160)
         
-        base = max(SciFiNodeItem._config_min_size, text_based)
+        base = max(self._style.min_size, text_based)
         
         if self.node_type == 'character':
             base = max(base, 85)  # 人物节点稍大
         
-        if SciFiNodeItem._custom_rules:
-            rule_result = SciFiNodeItem.evaluate_rule_for_node(self._connection_count)
+        if self._style.custom_rules:
+            rule_result = SciFiNodeItem.evaluate_rule_for_node(self._style, self._connection_count)
             if rule_result is not None:
                 _, size_px = rule_result
                 return max(base, size_px)
         
         # 默认逻辑：基于连接数动态增长
-        max_conn = SciFiNodeItem._global_max_connections
+        max_conn = self._style.max_connections
         if max_conn > 0:
             normalized = self._connection_count / max_conn
-            size_range = SciFiNodeItem._config_max_size - SciFiNodeItem._config_min_size
-            dynamic_size = int(SciFiNodeItem._config_min_size + normalized * size_range)
+            size_range = self._style.max_size - self._style.min_size
+            dynamic_size = int(self._style.min_size + normalized * size_range)
             return max(base, dynamic_size)
         
         return int(base)
@@ -394,15 +331,15 @@ class SciFiNodeItem(QGraphicsItem):
         dim_factor = 1.0
         
         # 优先使用自定义规则，规则更融洽地结合亮度和大小
-        if SciFiNodeItem._custom_rules:
-            rule_result = SciFiNodeItem.evaluate_rule_for_node(self._connection_count)
+        if self._style.custom_rules:
+            rule_result = SciFiNodeItem.evaluate_rule_for_node(self._style, self._connection_count)
             if rule_result is not None:
                 dim_factor, _ = rule_result
                 # 从 dim_factor 推导出辉光强度（dim>=0.4开始有光，0.4→0, 1.0→1）
                 conn_glow_intensity = max(0.0, min(1.0, (dim_factor - 0.4) / 0.6))
             else:
                 # 没有规则，回退到默认
-                max_conn = SciFiNodeItem._global_max_connections
+                max_conn = self._style.max_connections
                 if max_conn > 0:
                     ratio = self._connection_count / max_conn
                     if ratio < 0.33:
@@ -416,7 +353,7 @@ class SciFiNodeItem(QGraphicsItem):
                         conn_glow_intensity = (ratio - 0.5) / 0.5
         else:
             # 默认模式
-            max_conn = SciFiNodeItem._global_max_connections
+            max_conn = self._style.max_connections
             if max_conn > 0:
                 ratio = self._connection_count / max_conn
                 if ratio < 0.33:
@@ -441,7 +378,7 @@ class SciFiNodeItem(QGraphicsItem):
         is_dark_background = (bg_luminance < 128)
         
         glow_intensity = max(self._heat_factor, conn_glow_intensity)
-        if SciFiNodeItem._enable_glow and glow_intensity > 0.05:
+        if self._style.enable_glow and glow_intensity > 0.05:
             painter.save()
             painter.setPen(Qt.NoPen)
             
@@ -552,18 +489,18 @@ class SciFiNodeItem(QGraphicsItem):
         painter.setPen(pen)
         grad = QRadialGradient(QPointF(0, 0), r)
         
-        if SciFiNodeItem._enable_brightness_sort:
-            max_conn = SciFiNodeItem._global_max_connections
+        if self._style.enable_brightness_sort:
+            max_conn = self._style.max_connections
             if max_conn > 0:
                 normalized = self._connection_count / max_conn
             else:
                 normalized = 0
-            brightness_range = SciFiNodeItem._config_max_brightness - SciFiNodeItem._config_min_brightness
-            brightness_pct = SciFiNodeItem._config_min_brightness + normalized * brightness_range
+            brightness_range = self._style.max_brightness - self._style.min_brightness
+            brightness_pct = self._style.min_brightness + normalized * brightness_range
             brightness = int((brightness_pct / 100.0) * 255 * max(dim_factor, 0.05))
             brightness = min(255, max(0, brightness))
         else:
-            brightness = int((SciFiNodeItem._config_max_brightness / 100.0) * 255 * max(dim_factor, 0.05))
+            brightness = int((self._style.max_brightness / 100.0) * 255 * max(dim_factor, 0.05))
         
         center_c = self._blend_color(c, dim_factor)
         
@@ -1489,8 +1426,11 @@ class NodeIndexOverlay(QWidget):
 
 
 class NetworkGraphView(QGraphicsView):
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, style=None, data_source=None, store=None):
         super().__init__(parent)
+        self._style = style or default_graph_style
+        self._data_source = data_source
+        self._store = store or MemoryGraphStore()
         
         self.scene = QGraphicsScene(self)
         self.setScene(self.scene)
@@ -1532,14 +1472,12 @@ class NetworkGraphView(QGraphicsView):
         
         self._legend_overlay = LegendOverlay(self)
         self._index_overlay = None  # 由外围容器通过 set_index_overlay() 设置
-        self._legend_pos = ConfigManager.get('UI', 'overlay_position', fallback='bottom-right')
+        self._legend_pos = self._store.get_overlay_position()
         self.set_right_click_callback(self._on_node_right_click)
         self.set_edge_right_click_callback(self._on_edge_right_click)
 
-        legend_visible = ConfigManager.get_int('UI', 'legend_visible', fallback=1) == 1
-        legend_font = ConfigManager.get('UI', 'legend_font', fallback='Microsoft YaHei')
-        legend_size = ConfigManager.get_int('UI', 'legend_font_size', fallback=16)
-        self.update_legend_config(legend_visible, legend_font, legend_size)
+        legend = self._store.get_legend_settings()
+        self.update_legend_config(legend['visible'], legend['font'], legend['font_size'])
         
         self._drag_edge_update_timer = QTimer(self)
         self._drag_edge_update_timer.setInterval(16)
@@ -1612,7 +1550,7 @@ class NetworkGraphView(QGraphicsView):
     
     def set_overlay_position(self, pos):
         self._legend_pos = pos
-        ConfigManager.set('UI', 'overlay_position', pos)
+        self._store.set_overlay_position(pos)
         self._pin_overlays()
 
     def update_legend_config(self, visible, font_name, font_size):
@@ -1623,21 +1561,21 @@ class NetworkGraphView(QGraphicsView):
     
     
     def update_glow_enabled(self, enabled):
-        SciFiNodeItem.set_glow_enabled(enabled)
+        self._style.enable_glow = enabled
         SciFiNodeItem.invalidate_glow_cache()
         for data in self.node_items.values():
             data['item'].update()
         self.scene.update()
     
     def update_size_sort_enabled(self, enabled):
-        SciFiNodeItem.set_size_sort_enabled(enabled)
+        self._style.enable_size_sort = enabled
         SciFiNodeItem.invalidate_glow_cache()
         if hasattr(self, 'node_items') and self.node_items:
             max_conn = max(
                 len(data['item']._edges) 
                 for data in self.node_items.values()
             ) or 1
-            SciFiNodeItem.set_global_max_connections(max_conn)
+            self._style.max_connections = max_conn
         
         for data in self.node_items.values():
             data['item']._update_cache_mode()
@@ -1645,7 +1583,7 @@ class NetworkGraphView(QGraphicsView):
         self.scene.update()
     
     def update_brightness_sort_enabled(self, enabled):
-        SciFiNodeItem.set_brightness_sort_enabled(enabled)
+        self._style.enable_brightness_sort = enabled
         SciFiNodeItem.invalidate_glow_cache()
         for data in self.node_items.values():
             data['item']._update_cache_mode()
@@ -1694,7 +1632,7 @@ class NetworkGraphView(QGraphicsView):
         from_item.add_edge_ref(edge)
         to_item.add_edge_ref(edge)
         max_conn = self._calculate_max_connections()
-        SciFiNodeItem.set_global_max_connections(max_conn)
+        self._style.max_connections = max_conn
         from_item.update_connection_count()
         to_item.update_connection_count()
         for data in self.node_items.values():
@@ -1724,7 +1662,7 @@ class NetworkGraphView(QGraphicsView):
             edge.remove_from_scene()
             self.edge_items.pop(idx)
             max_conn = self._calculate_max_connections()
-            SciFiNodeItem.set_global_max_connections(max_conn)
+            self._style.max_connections = max_conn
             for data in self.node_items.values():
                 data['item'].update()
             if self._index_overlay:
@@ -1733,7 +1671,7 @@ class NetworkGraphView(QGraphicsView):
     def save_node_positions(self):
         for name, data in self.node_items.items():
             pos = data['item'].pos()
-            ConfigManager.set('Graph', f'node_pos_{name}', f"{pos.x():.1f},{pos.y():.1f}")
+            self._store.set_node_position(name, pos.x(), pos.y())
 
     def _flush_drag_edge_updates(self):
         dirty = self._dirty_drag_nodes.copy()
@@ -1760,13 +1698,9 @@ class NetworkGraphView(QGraphicsView):
     def load_node_positions(self):
         positions = {}
         for name in list(self.node_items.keys()):
-            pos_str = ConfigManager.get('Graph', f'node_pos_{name}', fallback=None)
-            if pos_str:
-                try:
-                    x, y = pos_str.split(',')
-                    positions[name] = (float(x), float(y))
-                except:
-                    pass
+            pos = self._store.get_node_position(name)
+            if pos:
+                positions[name] = pos
         return positions
 
     def _get_type_colors(self):
@@ -1798,11 +1732,9 @@ class NetworkGraphView(QGraphicsView):
     LAYOUT_CENTER_GRAVITY = 0.005
     LAYOUT_DAMPING = 0.92
     LAYOUT_ITERATIONS = 150  # 增加迭代次数让布局更稳定
-    GRAPH_FONT_SIZE = 14
 
     def set_graph_font_size(self, size):
-        self.GRAPH_FONT_SIZE = size
-        SciFiNodeItem.GRAPH_FONT_SIZE = size
+        self._style.font_size = size
 
     def set_double_click_callback(self, callback):
         self._on_node_double_click = callback
@@ -2021,11 +1953,13 @@ class NetworkGraphView(QGraphicsView):
         menu.exec_(QCursor.pos())
     
     def _create_node(self, node_type):
+        if not self._data_source:
+            return
         name, ok = QInputDialog.getText(self, language_manager.tr("net_add_node"), language_manager.tr("net_node_name"))
         if not ok or not name.strip():
             return
         name = name.strip()
-        keywords = keyword_manager.load_keywords()
+        keywords = self._data_source.load_keywords()
         existing = any(kw.get('name') == name for kw in keywords)
         if existing:
             from PyQt5.QtWidgets import QMessageBox
@@ -2039,7 +1973,7 @@ class NetworkGraphView(QGraphicsView):
             'relationships': []
         }
         keywords.append(new_kw)
-        keyword_manager.save_keywords(keywords)
+        self._data_source.save_keywords(keywords)
         self._add_node_to_graph(new_kw, pos.x(), pos.y())
 
     def _add_node_to_graph(self, kw, x, y):
@@ -2052,13 +1986,13 @@ class NetworkGraphView(QGraphicsView):
             'time_point': '#ffd700'
         }
         color = type_colors.get(t, '#88aacc')
-        node = SciFiNodeItem(name, t, color, x, y)
+        node = SciFiNodeItem(name, t, color, x, y, style=self._style)
         node._on_double_click = self._on_node_double_click
         node._on_right_click = self._on_node_right_click
         self.scene.addItem(node)
         self.node_items[name] = {'item': node, 'keyword': kw}
         max_conn = self._calculate_max_connections()
-        SciFiNodeItem.set_global_max_connections(max_conn)
+        self._style.max_connections = max_conn
         for data in self.node_items.values():
             data['item'].update()
         self._index_overlay.refresh()
@@ -2093,6 +2027,8 @@ class NetworkGraphView(QGraphicsView):
         self.clear_drag_highlight()
 
     def _show_relation_select_menu(self, from_name, to_name):
+        if not self._data_source:
+            return
         sorted_types = sorted(RELATION_CATEGORIES.items(), key=lambda x: _relation_label(x[0]))
         menu = QMenu(self)
         # 统一的黑客帝国风格菜单样式
@@ -2124,7 +2060,7 @@ class NetworkGraphView(QGraphicsView):
         chosen = menu.exec_(QCursor.pos())
         if chosen:
             rel_type = chosen.data()
-            keyword_manager.add_relationship(from_name, to_name, rel_type, '')
+            self._data_source.add_relationship(from_name, to_name, rel_type, '')
             self.add_edge_incremental(from_name, to_name, rel_type)
 
     def _on_node_right_click(self, node_name, screen_pos, scene_pos):
@@ -2204,12 +2140,14 @@ class NetworkGraphView(QGraphicsView):
         menu.exec_(screen_pos)
 
     def _change_node_type(self, node_name, new_type):
+        if not self._data_source:
+            return
         info = self.node_items.get(node_name, {})
         kw = info.get('keyword', {}) if info else {}
         current_desc = kw.get('description', '')
         current_color = kw.get('color', '')
         
-        keyword_manager.update_keyword(node_name, new_type, current_desc, current_color or None)
+        self._data_source.update_keyword(node_name, new_type, current_desc, current_color or None)
         if node_name in self.node_items:
             data = self.node_items[node_name]
             kw = data.get('keyword', {})
@@ -2226,6 +2164,8 @@ class NetworkGraphView(QGraphicsView):
         self._legend_overlay.refresh(self._get_type_colors(), self._group_keywords_by_type())
 
     def _change_node_description(self, node_name):
+        if not self._data_source:
+            return
         info = self.node_items.get(node_name, {})
         kw = info.get('keyword', {}) if info else {}
         current_desc = kw.get('description', '')
@@ -2235,9 +2175,11 @@ class NetworkGraphView(QGraphicsView):
             current_desc
         )
         if ok:
-            keyword_manager.update_keyword(node_name, None, new_desc, None)
+            self._data_source.update_keyword(node_name, None, new_desc, None)
 
     def _delete_node(self, node_name):
+        if not self._data_source:
+            return
         from PyQt5.QtWidgets import QMessageBox
         reply = QMessageBox.question(
             self, language_manager.tr("confirm_delete"),
@@ -2247,11 +2189,11 @@ class NetworkGraphView(QGraphicsView):
         )
         if reply != QMessageBox.Yes:
             return
-        keyword_manager.delete_keyword(node_name)
+        self._data_source.delete_keyword(node_name)
         self.remove_node(node_name)
         if self.node_items:
             max_conn = self._calculate_max_connections()
-            SciFiNodeItem.set_global_max_connections(max_conn)
+            self._style.max_connections = max_conn
             for data in self.node_items.values():
                 data['item'].update()
         self._index_overlay.refresh()
@@ -2327,6 +2269,8 @@ class NetworkGraphView(QGraphicsView):
         menu.exec_(screen_pos)
 
     def _change_edge_relation(self, from_name, old_rel_type, new_rel_type):
+        if not self._data_source:
+            return
         info = self.node_items.get(from_name, {})
         kw = info.get('keyword', {}) if info else {}
         target_name = None
@@ -2334,13 +2278,15 @@ class NetworkGraphView(QGraphicsView):
             if rel.get('type') == old_rel_type:
                 target_name = rel.get('target')
                 break
-        keyword_manager.remove_relationship(from_name, old_rel_type)
-        keyword_manager.add_relationship(from_name, new_rel_type, '')
+        self._data_source.remove_relationship(from_name, old_rel_type)
+        self._data_source.add_relationship(from_name, new_rel_type, '')
         self.remove_edge_incremental(from_name, target_name or '', old_rel_type)
         if target_name:
             self.add_edge_incremental(from_name, target_name, new_rel_type)
 
     def _change_edge_description(self, from_name, to_name, rel_type):
+        if not self._data_source:
+            return
         info = self.node_items.get(from_name, {})
         kw = info.get('keyword', {}) if info else {}
         current_desc = ''
@@ -2356,8 +2302,8 @@ class NetworkGraphView(QGraphicsView):
             current_desc
         )
         if ok:
-            keyword_manager.remove_relationship(from_name, to_name, rel_type)
-            keyword_manager.add_relationship(from_name, to_name, rel_type, new_desc)
+            self._data_source.remove_relationship(from_name, to_name, rel_type)
+            self._data_source.add_relationship(from_name, to_name, rel_type, new_desc)
 
     def _select_node(self, node_item=None):
         # 取消之前选中的节点
@@ -2371,6 +2317,8 @@ class NetworkGraphView(QGraphicsView):
             node_item.update()
     
     def _delete_edge_relation(self, from_name, to_name, rel_type):
+        if not self._data_source:
+            return
         from PyQt5.QtWidgets import QMessageBox
         reply = QMessageBox.question(
             self, language_manager.tr("confirm_delete"),
@@ -2380,7 +2328,7 @@ class NetworkGraphView(QGraphicsView):
             QMessageBox.No
         )
         if reply == QMessageBox.Yes:
-            keyword_manager.remove_relationship(from_name, to_name, rel_type)
+            self._data_source.remove_relationship(from_name, to_name, rel_type)
             self.remove_edge_incremental(from_name, to_name, rel_type)
     
     def mousePressEvent(self, event):
@@ -2735,7 +2683,7 @@ class NetworkGraphView(QGraphicsView):
         node_positions = {}
         node_sizes = {}
         
-        test_font = QFont('Microsoft YaHei', self.GRAPH_FONT_SIZE, QFont.Bold)
+        test_font = QFont('Microsoft YaHei', self._style.font_size, QFont.Bold)
         fm = QFontMetrics(test_font)
         
         for kw in keywords:
@@ -2931,7 +2879,7 @@ class NetworkGraphView(QGraphicsView):
             t = kw.get('type', 'custom')
             color = type_colors.get(t, '#88aacc')
             x, y = node_positions.get(name, (0, 0))
-            node = SciFiNodeItem(name, t, color, x, y)
+            node = SciFiNodeItem(name, t, color, x, y, style=self._style)
             node._on_double_click = self._on_node_double_click
             node._on_right_click = self._on_node_right_click
             if freq_data and name in freq_words:
@@ -2949,7 +2897,7 @@ class NetworkGraphView(QGraphicsView):
         
         # 先计算全局最大连接数并设置，再更新节点大小（避免默认值1导致的放大）
         max_conn = self._calculate_max_connections()
-        SciFiNodeItem.set_global_max_connections(max_conn)
+        self._style.max_connections = max_conn
         
         for name, data in self.node_items.items():
             data['item'].update_connection_count()
