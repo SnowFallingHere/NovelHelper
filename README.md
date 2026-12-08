@@ -140,29 +140,30 @@ pyinstaller NovelHelper.spec
 | 参数 | 说明 | 默认值 |
 |------|------|--------|
 | `base_font_size` | 基础字号 | 14 |
+| `base_title_size` | 标题字号 | 16 |
+| `graph_font_size` | 网络图字号 | 12 |
+| `line_height` | 行高 | 1.5 |
 | `theme` | 主题（fluent / matrix） | fluent |
 | `enable_animations` | 开启动效 | 1 |
-| `enable_acrylic` | 亚克力效果 | 1 |
-| `bg_color` | 背景色 | #F8F9FA |
-| `accent_color` | 强调色 | #0078D4 |
 
 ### 网络图配置
 
 | 参数 | 说明 | 默认值 |
 |------|------|--------|
-| `node_limit` | 最大节点数 | 200 |
-| `node_min_size` / `node_max_size` | 节点大小范围 | 60 ~ 160 |
 | `enable_glow` | 发光效果 | 1 |
 | `enable_size_sort` | 按连接数排序大小 | 1 |
-| `layout_ideal_length` | 力导向布局理想边长 | 200 |
+| `enable_brightness_sort` | 按连接数排序亮度 | 1 |
+| `graph_bg_color` | 图谱背景色 | #F8F9FA |
+| `graph_bg_follow_theme` | 背景跟随主题 | 1 |
 
 ### 监控配置
 
 | 参数 | 说明 | 默认值 |
 |------|------|--------|
 | `check_interval` | 检查间隔（秒） | 15 |
+| `max_ahead_chapters` | 预生成章节数 | 2 |
+| `min_word_count` | 触发增章的字数 | 20 |
 | `novel_dir` | 小说目录路径 | （必填） |
-| `min_word_count` | 最小有效字数 | 20 |
 
 ### 格式配置（高级）
 
@@ -199,25 +200,19 @@ NovelHelper/
 │   ├── theme_manager.py        # 主题管理（JSON 热加载）
 │   ├── language_manager.py     # i18n 多语言
 │   ├── file_manager.py         # 文件操作 + 安全备份
-│   ├── font_manager.py         # 字体回退链
-│   ├── animation_manager.py    # 动画效果
+│   ├── animation_manager.py    # 悬停动效
 │   ├── log_manager.py          # 日志轮转
 │   ├── chapter_index_cache.py  # 章节索引缓存
-│   ├── frequency_data_cache.py # 词频数据缓存
-│   ├── graph_layout_cache.py   # 图布局缓存
-│   └── windows_dwm.py          # Windows 窗口效果
+│   └── frequency_data_cache.py # 词频数据缓存
 │
 ├── models/                     # 数据模型
 │   ├── keyword_manager.py      # 关键词 CRUD + 词频扫描
-│   ├── novel_model.py          # Book / Chapter 数据模型
-│   ├── summary_generator.py    # 摘要生成
+│   ├── summary_generator.py    # 章节合并线程
 │   ├── suggestion_extractor.py # 扫描建议抽取（纯规则）
 │   └── suggestion_applier.py   # 扫描建议事务写入
 │
 ├── services/                   # 业务服务
-│   ├── chapter_service.py      # 章节管理
-│   ├── export_service.py       # 多格式导出
-│   └── monitor_service.py      # 文件监控
+│   └── chapter_service.py      # 章节管理
 │
 ├── controllers/                # 控制器
 │   └── monitor_controller.py   # MonitorThread / MonitorController
@@ -234,20 +229,14 @@ NovelHelper/
 │
 ├── ui/                         # UI 组件
 │   ├── network_graph.py        # 神经网络图核心
-│   ├── chapter_creator.py      # 章节创建器
-│   ├── faction_editor.py       # 势力架构编辑器（弹窗）
+│   ├── faction_editor.py       # 势力架构编辑器
 │   ├── faction_canvas_window.py# 势力架构画布编辑大窗口
-│   ├── faction_list_view.py    # 势力列表
 │   ├── faction_detail_view.py  # 势力详情
 │   ├── family_tree_view.py     # 家族树图形视图
 │   ├── style_theme.py          # 全局样式表生成
-│   ├── theme.py                # 主题常量
 │   └── widget_factory.py       # 控件工厂函数
 │
 ├── widgets/                    # 独立 Widget
-│   ├── acrylic_window.py       # 亚克力窗口
-│   ├── title_bar.py            # 自定义标题栏
-│   ├── writing_assistant.py    # 写作助理浮窗（番茄钟 + 字数目标）
 │   ├── writing_dashboard.py    # 写作数据仪表板 + 趋势图
 │   ├── timeline_view.py        # 大纲时间线视图
 │   ├── faction_canvas.py       # 组织架构画布核心
@@ -255,17 +244,6 @@ NovelHelper/
 │   ├── faction_connections.py  # 画布动态连线
 │   ├── faction_tools.py        # 工具系统与撤销/重做命令栈
 │   └── scan_suggestion_dialog.py # 扫描建议弹窗
-│
-├── utils/                      # 通用工具
-│   └── writing_assistant.py    # 写作助理逻辑
-│
-├── workers/                    # 后台线程（QThread）
-│   ├── base_worker.py          # BaseWorker 基类
-│   ├── file_scanner_worker.py  # 文件扫描线程
-│   ├── frequency_worker.py     # 词频分析线程
-│   ├── layout_worker.py        # 图布局计算线程
-│   ├── multi_thread_integration.py # 多线程集成
-│   └── task_scheduler.py       # 任务调度器
 │
 ├── translations/               # i18n 翻译文件
 │   ├── zh_CN.json
@@ -319,7 +297,6 @@ ConfigTab.config_applied
 | `ConfigManager` | 类方法单例 | INI 配置读写（线程锁 + 缓存） |
 | `theme_manager` | `__new__` 单例 | 主题颜色/值读取 |
 | `language_manager` | 模块级实例 | 多语言翻译 |
-| `font_manager` | 模块级实例 | 字体回退链 |
 | `keyword_manager` | 模块级实例 | 关键词数据管理 |
 | `file_manager` | 模块级实例 | 文件操作封装 |
 
