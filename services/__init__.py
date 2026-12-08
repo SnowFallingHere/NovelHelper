@@ -4,7 +4,9 @@
 """
 
 from .chapter_service import ChapterService
+from .project_service import ProjectService
 
 __all__ = [
     'ChapterService',
+    'ProjectService',
 ]

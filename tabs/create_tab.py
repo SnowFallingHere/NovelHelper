@@ -4,7 +4,6 @@
 """
 
 import os
-import json
 from PyQt5.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
     QLineEdit, QTextEdit, QGroupBox, QFormLayout, QSpinBox,
@@ -17,6 +16,7 @@ from .base_tab import BaseTab
 from ..core.config_manager import ConfigManager
 from ..core.language_manager import language_manager
 from ..core.file_manager import get_novel_dir, get_base_dir, check_novel_initialized
+from ..services.project_service import ProjectService
 
 import logging
 logger = logging.getLogger(__name__)
@@ -344,21 +344,15 @@ class CreateTab(BaseTab):
             format_config = ConfigManager.get('Format', 'volume_folder_format',
                                                fallback='{cn.low.Volume}{title}')
             formatted_name = self._format_volume_name(title_only, volume_number, format_config)
-            volume_dir = os.path.join(novel_dir, formatted_name)
+            project = ProjectService(novel_dir)
+            volume_dir, is_new_volume = project.ensure_volume_dir(formatted_name)
 
-            # 创建卷目录
-            is_new_volume = not os.path.exists(volume_dir)
             if is_new_volume:
-                os.makedirs(volume_dir)
                 self._log(language_manager.tr("create_log_create_volume_dir").format(name=formatted_name))
 
             # 创建章节文件
             safe_name = self._sanitize_filename(chapter_name)
-            chapter_path = os.path.join(volume_dir, f"{safe_name}.txt")
-
-            with open(chapter_path, 'w', encoding='utf-8') as f:
-                if content:
-                    f.write(content)
+            chapter_path = project.create_chapter_file(volume_dir, f"{safe_name}.txt", content)
 
             self._log(language_manager.tr("create_log_create_chapter").format(name=f"{formatted_name} / {chapter_name}"))
             self.chapter_created.emit(chapter_path)
@@ -427,11 +421,8 @@ class CreateTab(BaseTab):
         novel_dir = get_novel_dir()
         
         # 确保 output/ 目录存在
-        output_dir = os.path.join(novel_dir, 'output')
-        all_volume_dir = os.path.join(output_dir, 'all_volume')
-        volume_divide_dir = os.path.join(output_dir, 'volume_divide')
-        os.makedirs(all_volume_dir, exist_ok=True)
-        os.makedirs(volume_divide_dir, exist_ok=True)
+        project = ProjectService(novel_dir)
+        all_volume_dir, volume_divide_dir = project.ensure_output_dirs()
         
         target_path = os.path.join(all_volume_dir, target_filename)
         
@@ -785,25 +776,15 @@ class CreateTab(BaseTab):
                 if not os.path.isdir(other_dir) or other_dir == volume_dir:
                     continue
                 other_json = os.path.join(other_dir, 'get_Volume_update.json')
-                if os.path.exists(other_json):
-                    try:
-                        with open(other_json, 'r', encoding='utf-8') as f:
-                            data = json.load(f)
-                        data['is_old'] = True
-                        with open(other_json, 'w', encoding='utf-8') as f:
-                            json.dump(data, f, ensure_ascii=False, indent=2)
-                    except Exception:
-                        pass
+                data = ProjectService.read_json(other_json, None)
+                if isinstance(data, dict):
+                    data['is_old'] = True
+                    ProjectService.write_json(other_json, data)
 
         # 构建/更新本卷的 JSON
         vol_json_path = os.path.join(volume_dir, 'get_Volume_update.json')
-        if os.path.exists(vol_json_path):
-            try:
-                with open(vol_json_path, 'r', encoding='utf-8') as f:
-                    data = json.load(f)
-            except Exception:
-                data = {}
-        else:
+        data = ProjectService.read_json(vol_json_path, {})
+        if not isinstance(data, dict):
             data = {}
 
         # 统计卷内章节
@@ -844,8 +825,7 @@ class CreateTab(BaseTab):
         data['recent_modifications'] = recent
 
         try:
-            with open(vol_json_path, 'w', encoding='utf-8') as f:
-                json.dump(data, f, ensure_ascii=False, indent=2)
+            ProjectService.write_json(vol_json_path, data)
         except Exception as e:
             logger.warning(f"写入 get_Volume_update.json 失败: {e}")
 
@@ -875,75 +855,22 @@ class CreateTab(BaseTab):
     
     def _create_project_structure(self, base_dir: str):
         """创建项目目录结构"""
-        config_dir = os.path.join(base_dir, '.novel_structure')
-        os.makedirs(config_dir, exist_ok=True)
+        project = ProjectService(base_dir)
+        project.ensure_project_dirs()
         self._log(language_manager.tr("create_log_create_config_dir").format(path=".novel_structure/"))
-        
-        output_dir = os.path.join(base_dir, 'output')
-        os.makedirs(os.path.join(output_dir, 'volume_divide'), exist_ok=True)
-        os.makedirs(os.path.join(output_dir, 'all_volume'), exist_ok=True)
         self._log(language_manager.tr("create_log_create_output_dir").format(path="output/volume_divide/"))
         self._log(language_manager.tr("create_log_create_output_dir").format(path="output/all_volume/"))
     
     def _create_json_templates(self, base_dir: str):
-        """在 .novel_structure/ 下创建8个JSON模板文件"""
-        config_dir = os.path.join(base_dir, '.novel_structure')
-        os.makedirs(config_dir, exist_ok=True)
-        
-        templates = {
-            'entities.json': [
-                {"name": "示例人物", "type": "character", "description": "这是一个示例人物", "personality": "勇敢、正直", "relationships": [{"target": "示例势力", "type": "belongs_to", "description": "成员"}]},
-                {"name": "示例技能", "type": "skill", "description": "这是一个示例技能"},
-                {"name": "示例地点", "type": "location", "description": "这是一个示例地点", "region": "东部大陆"},
-                {"name": "示例物品", "type": "item", "description": "这是一个示例物品"}
-            ],
-            'factions.json': [
-                {"name": "示例势力", "type": "faction", "description": "这是一个势力描述", "leader": "族长名字", "members": ["示例人物"], "headquarters": "示例地点"}
-            ],
-            'relationships.json': [
-                {"name": "示例关系", "type": "relationship", "description": "这是一个关系描述", "source": "示例人物", "target": "示例势力", "relation_type": "belongs_to"}
-            ],
-            'workspace.json': {
-                "notes": [],
-                "foreshadowing": [],
-                "adventure": [],
-                "custom": [],
-                "time_point": [],
-                "timeline": []
-            },
-            'user_stopwords.json': {
-                "stopwords": [],
-                "regex_patterns": []
-            },
-            '.frequency.json': {
-                "frequencies": {},
-                "is_replace": {},
-                "last_scan": ""
-            },
-            '.chapter_index_cache.json': {
-                "version": "1.0",
-                "last_update": "",
-                "novel_tags": ["奇怪", "神人"],
-                "volumes": {},
-                "stats": {
-                    "total_volumes": 0,
-                    "total_chapters": 0,
-                    "total_words": 0,
-                    "scan_time": 0
-                }
-            }
-        }
-        
-        for filename, content in templates.items():
-            filepath = os.path.join(config_dir, filename)
-            try:
-                with open(filepath, 'w', encoding='utf-8') as f:
-                    json.dump(content, f, ensure_ascii=False, indent=2)
-                self._log(language_manager.tr("create_log_created_file").format(filename=filename))
-            except Exception as e:
-                self._log(language_manager.tr("create_log_create_file_failed").format(
-                    filename=filename, error=e
-                ))
+        """在 .novel_structure/ 下创建默认 JSON 模板文件"""
+        project = ProjectService(base_dir)
+        created, errors = project.create_default_templates()
+        for filename in created:
+            self._log(language_manager.tr("create_log_created_file").format(filename=filename))
+        for filename, error in errors:
+            self._log(language_manager.tr("create_log_create_file_failed").format(
+                filename=filename, error=error
+            ))
     
     def _create_initial_volume(self, base_dir: str):
         """创建首卷及10个空白章节"""
@@ -951,17 +878,15 @@ class CreateTab(BaseTab):
         format_config = ConfigManager.get('Format', 'volume_folder_format',
                                            fallback='{cn.low.Volume}{title}')
         formatted_name = self._format_volume_name('', volume_number, format_config)
-        volume_dir = os.path.join(base_dir, formatted_name)
-        os.makedirs(volume_dir, exist_ok=True)
+        project = ProjectService(base_dir)
+        volume_dir, _ = project.ensure_volume_dir(formatted_name)
         self._log(language_manager.tr("create_log_create_first_volume").format(name=formatted_name))
         
         # 创建10个章节（1第一章 ~ 10第十章）
         chapter_names = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十']
         for i, ch_name in enumerate(chapter_names, start=1):
             chapter_file = f"{i}第{ch_name}章.txt"
-            chapter_path = os.path.join(volume_dir, chapter_file)
-            with open(chapter_path, 'w', encoding='utf-8') as f:
-                f.write("")
+            project.create_chapter_file(volume_dir, chapter_file)
             self._log(language_manager.tr("create_log_create_chapter").format(name=chapter_file))
         
         # 创建 get_Volume_update.json
@@ -989,15 +914,11 @@ class CreateTab(BaseTab):
     def _load_tags_from_cache(self) -> list:
         """从 .chapter_index_cache.json 的 novel_tags 读取标签"""
         cache_path = self._get_cache_tags_path()
-        if not cache_path or not os.path.exists(cache_path):
+        if not cache_path:
             return []
-        try:
-            with open(cache_path, 'r', encoding='utf-8') as f:
-                data = json.load(f)
-            tags = data.get('novel_tags', [])
-            return tags if isinstance(tags, list) else []
-        except Exception:
-            return []
+        data = ProjectService.read_json(cache_path, {})
+        tags = data.get('novel_tags', []) if isinstance(data, dict) else []
+        return tags if isinstance(tags, list) else []
 
     def _save_tags_to_cache(self, tags: list):
         """将标签保存到 .chapter_index_cache.json 的 novel_tags"""
@@ -1005,14 +926,11 @@ class CreateTab(BaseTab):
         if not cache_path:
             return
         try:
-            if os.path.exists(cache_path):
-                with open(cache_path, 'r', encoding='utf-8') as f:
-                    data = json.load(f)
-            else:
+            data = ProjectService.read_json(cache_path, {})
+            if not isinstance(data, dict):
                 data = {}
             data['novel_tags'] = tags
-            with open(cache_path, 'w', encoding='utf-8') as f:
-                json.dump(data, f, ensure_ascii=False, indent=2)
+            ProjectService.write_json(cache_path, data)
         except Exception as e:
             self._log(language_manager.tr("create_log_save_tags_failed").format(error=e))
 
