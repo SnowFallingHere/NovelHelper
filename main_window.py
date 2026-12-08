@@ -7,7 +7,7 @@ from PyQt5.QtWidgets import (
     QApplication, QWidget, QVBoxLayout, QHBoxLayout,
     QTabWidget, QTabBar, QLabel, QPushButton, QMessageBox
 )
-from PyQt5.QtCore import Qt, QTimer, QSettings, QSize
+from PyQt5.QtCore import Qt, QTimer, QSettings, QSize, QPoint, QRect
 from PyQt5.QtGui import QFont
 
 from qframelesswindow import AcrylicWindow
@@ -49,6 +49,11 @@ class NovelHelper(AcrylicWindow):
         super().__init__()
 
         self.setMinimumSize(self.min_width, self.min_height)
+
+        self._geom_save_timer = QTimer(self)
+        self._geom_save_timer.setSingleShot(True)
+        self._geom_save_timer.setInterval(300)
+        self._geom_save_timer.timeout.connect(self._save_window_geometry_now)
 
         self._tab_instances = {}
         self._tabs_created = set()
@@ -354,17 +359,93 @@ class NovelHelper(AcrylicWindow):
             y = (ag.height() - self.initial_height) // 2
             self.setGeometry(x, y, self.initial_width, self.initial_height)
 
+    # ---------- 窗口几何持久化 ----------
+
+    def _saved_int(self, key):
+        try:
+            value = self.settings.value(f"window/{key}")
+            return int(value) if value is not None else None
+        except (TypeError, ValueError):
+            return None
+
     def load_settings(self):
-        geometry = self.settings.value("geometry")
-        if geometry:
-            self.restoreGeometry(geometry)
+        """恢复窗口尺寸、位置与最大化状态。"""
+        width = self._saved_int('width')
+        height = self._saved_int('height')
+        if width and height:
+            x = self._saved_int('x')
+            y = self._saved_int('y')
+            if x is None or y is None:
+                x, y = self._default_center(width, height)
+            x, y, width, height = self._sanitize_geometry(x, y, width, height)
+            self.setGeometry(x, y, width, height)
+            if self.settings.value('window/maximized') in (True, 'true', '1', 1):
+                self.setWindowState(self.windowState() | Qt.WindowMaximized)
             self._geometry_restored = True
+
+    def _default_center(self, width, height):
+        screen = QApplication.primaryScreen()
+        if not screen:
+            return 0, 0
+        ag = screen.availableGeometry()
+        return (ag.x() + max(0, (ag.width() - width) // 2),
+                ag.y() + max(0, (ag.height() - height) // 2))
+
+    def _sanitize_geometry(self, x, y, width, height):
+        """把恢复的几何限制在当前屏幕内，避免分辨率变化后窗口跑到屏幕外。"""
+        screens = QApplication.screens()
+        if not screens:
+            return x, y, max(self.min_width, width), max(self.min_height, height)
+
+        primary = QApplication.primaryScreen() or screens[0]
+        target = QApplication.screenAt(QPoint(x + width // 2, y + height // 2))
+        if target is None:
+            rect = QRect(x, y, width, height)
+            intersecting = [s for s in screens if rect.intersects(s.availableGeometry())]
+            if not intersecting:
+                x, y = self._default_center(width, height)
+                target = primary
+            else:
+                target = max(
+                    intersecting,
+                    key=lambda s: rect.intersected(s.availableGeometry()).width()
+                    * rect.intersected(s.availableGeometry()).height())
+
+        ag = target.availableGeometry()
+        width = max(self.min_width, min(width, ag.width()))
+        height = max(self.min_height, min(height, ag.height()))
+        x = min(max(x, ag.x()), ag.right() - 79)
+        y = min(max(y, ag.y()), ag.bottom() - 79)
+        return x, y, width, height
+
+    def _schedule_geometry_save(self):
+        if self.isVisible() and not self.isMinimized():
+            self._geom_save_timer.start()
+
+    def _save_window_geometry_now(self):
+        if not self.isVisible() or self.isMinimized():
+            return
+        rect = self.normalGeometry() if self.isMaximized() else self.geometry()
+        self.settings.setValue("window/width", rect.width())
+        self.settings.setValue("window/height", rect.height())
+        self.settings.setValue("window/x", rect.x())
+        self.settings.setValue("window/y", rect.y())
+        self.settings.setValue("window/maximized", self.isMaximized())
+        self.settings.sync()
+
+    def _flush_geometry_save(self):
+        self._geom_save_timer.stop()
+        self._save_window_geometry_now()
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
         if self.isVisible():
-            self.settings.setValue("geometry", self.saveGeometry())
+            self._schedule_geometry_save()
             self._enforce_window_visible()
+
+    def moveEvent(self, event):
+        super().moveEvent(event)
+        self._schedule_geometry_save()
 
     def _enforce_window_visible(self):
         """确保窗口至少标题栏区域始终可见"""
@@ -397,7 +478,7 @@ class NovelHelper(AcrylicWindow):
             QMessageBox.Yes | QMessageBox.No, QMessageBox.No
         )
         if reply == QMessageBox.Yes:
-            self.settings.setValue("geometry", self.saveGeometry())
+            self._flush_geometry_save()
             self._cleanup_resources()
             QApplication.quit()
 
@@ -412,6 +493,6 @@ class NovelHelper(AcrylicWindow):
                     logger.warning(f"清理标签页 [{tab_name}] 时出错: {e}")
 
     def closeEvent(self, event):
-        self.settings.setValue("geometry", self.saveGeometry())
+        self._flush_geometry_save()
         self._cleanup_resources()
         event.accept()
