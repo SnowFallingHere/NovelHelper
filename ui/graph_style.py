@@ -37,7 +37,3 @@ class GraphStyle:
                 self.custom_rules = rules
         except Exception:
             pass
-
-
-# 兼容旧调用：配置页在 K3 前仍通过这个默认样式写入规则。
-default_graph_style = GraphStyle()

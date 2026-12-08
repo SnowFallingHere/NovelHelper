@@ -20,7 +20,7 @@ from PyQt5.QtCore import Qt, QTimer, QRectF, QPointF, QLineF, QPropertyAnimation
 from PyQt5.QtGui import (QFont, QColor, QPen, QBrush, QPainter, QPainterPath,
                           QLinearGradient, QFontMetrics, QRadialGradient, QPolygonF,
                           QImage, QCursor, QPixmap, QSurfaceFormat, QTransform)
-from .graph_style import GraphStyle, default_graph_style
+from .graph_style import GraphStyle
 from ..core.graph_store import MemoryGraphStore
 
 logger = logging.getLogger(__name__)
@@ -164,7 +164,7 @@ class SciFiNodeItem(QGraphicsItem):
     
     def __init__(self, name, node_type, color, x, y, style=None, parent=None):
         super().__init__(parent)
-        self._style = style or default_graph_style
+        self._style = style or GraphStyle()
         self.node_name = name
         self.node_type = node_type
         self.base_color = QColor(color)
@@ -1428,7 +1428,7 @@ class NodeIndexOverlay(QWidget):
 class NetworkGraphView(QGraphicsView):
     def __init__(self, parent=None, style=None, data_source=None, store=None):
         super().__init__(parent)
-        self._style = style or default_graph_style
+        self._style = style or GraphStyle()
         self._data_source = data_source
         self._store = store or MemoryGraphStore()
         
@@ -1588,6 +1588,13 @@ class NetworkGraphView(QGraphicsView):
         for data in self.node_items.values():
             data['item']._update_cache_mode()
             data['item'].update()
+        self.scene.update()
+    
+    def set_custom_rules(self, rules):
+        self._style.set_custom_rules(rules)
+        SciFiNodeItem.invalidate_glow_cache()
+        for data in self.node_items.values():
+            data['item'].update_connection_count()
         self.scene.update()
     
     def highlight_drag_start(self, start_node):

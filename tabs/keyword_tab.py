@@ -499,6 +499,7 @@ class KeywordTab(BaseTab):
             data_source=keyword_manager,
             store=ConfigGraphStore(),
         )
+        self.network_graph_view.set_custom_rules(self._load_graph_rules())
         self.network_graph_view.set_faction_detail_callback(self._export_faction_structure)
         follow = ConfigManager.get('Theme', 'graph_bg_follow_theme', fallback='1') == '1'
         if follow:
@@ -3556,8 +3557,18 @@ class KeywordTab(BaseTab):
         self._load_config()
         self._sync_keyword_browser_font()
         self._sync_faction_card_font()
+        if hasattr(self, 'network_graph_view'):
+            self.network_graph_view.set_custom_rules(self._load_graph_rules())
         if hasattr(self, 'keyword_view_combo'):
             self.refresh_keywords()
+    
+    def _load_graph_rules(self):
+        try:
+            rules_str = ConfigManager.get('Graph', 'custom_rules', fallback='[]')
+            rules = json.loads(rules_str)
+            return rules if isinstance(rules, list) else []
+        except Exception:
+            return []
     
     def update_legend_config(self, visible, font_name, font_size):
         """更新图例配置"""

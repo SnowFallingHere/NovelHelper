@@ -1523,10 +1523,6 @@ QGroupBox::title {{
             import json
             ConfigManager.set('Graph', 'custom_rules', json.dumps(rules))
             
-            # 更新网络图组件的规则
-            from ..ui.graph_style import default_graph_style
-            default_graph_style.set_custom_rules(rules)
-            
             # 发出信号通知重新渲染
             self.config_applied.emit()
             
@@ -1549,10 +1545,6 @@ QGroupBox::title {{
                     item = QListWidgetItem(display_text)
                     item.setData(Qt.UserRole, rule)
                     self.rule_list_widget.addItem(item)
-                
-                # 同时加载到共享图谱样式
-                from ..ui.graph_style import default_graph_style
-                default_graph_style.set_custom_rules(rules)
                 
                 logger.info(f"从配置加载了 {len(rules)} 条自定义规则")
                 
