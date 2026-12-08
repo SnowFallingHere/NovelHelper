@@ -1,312 +1,86 @@
-import os
+"""关键词管理器（Facade）。
+
+对外保持既有静态/实例 API；持久化交给 KeywordRepository，扫描交给 KeywordScanner。
+"""
+
 import json
-import re
 import logging
-from collections import defaultdict
-from ..core.config_manager import ConfigManager
-from ..core.file_manager import file_manager, get_novel_dir, get_novel_config_dir, ensure_novel_config_dir, get_base_dir, get_resource_dir
-try:
-    import jieba
-except ImportError:
-    jieba = None
+import os
+
+from ..core.file_manager import get_novel_config_dir, get_resource_dir
+from .keyword_repository import KeywordRepository, keyword_repository
+from .keyword_scanner import KeywordScanner, keyword_scanner
 
 logger = logging.getLogger(__name__)
 
-class KeywordManager:
-    """关键词管理器 - 支持拆分存储"""
-    
-    KEYWORD_TYPES = {
-        'foreshadowing': {'color': '#ff6b6b', 'label': '伏笔'},
-        'character': {'color': '#4ecdc4', 'label': '人物'},
-        'skill': {'color': '#ffe66d', 'label': '技能'},
-        'location': {'color': '#95e1d3', 'label': '地点'},
-        'item': {'color': '#dda0dd', 'label': '物品'},
-        'relationship': {'color': '#87ceeb', 'label': '关系'},
-        'custom': {'color': '#c0c0c0', 'label': '自定义'}
-    }
 
-    ENTITY_TYPES = {'character', 'skill', 'location', 'item'}
-    FACTION_FIELDS = {'structure', 'template', 'roles'}
+class KeywordManager:
+    """关键词管理器 - 兼容旧入口，内部委托 Repository / Scanner。"""
+
+    KEYWORD_TYPES = KeywordRepository.KEYWORD_TYPES
+    ENTITY_TYPES = KeywordRepository.ENTITY_TYPES
+    FACTION_FIELDS = KeywordRepository.FACTION_FIELDS
+
+    # ---------- 持久化（委托 Repository）----------
 
     @staticmethod
     def _get_data_dir():
-        ensure_novel_config_dir()
-        return get_novel_config_dir()
+        return keyword_repository._get_data_dir()
 
     @staticmethod
     def _get_split_paths():
-        d = KeywordManager._get_data_dir()
-        return {
-            'entities':       os.path.join(d, 'entities.json'),
-            'relationships':  os.path.join(d, 'relationships.json'),
-            'factions':       os.path.join(d, 'factions.json'),
-            'workspace':      os.path.join(d, 'workspace.json'),
-        }
+        return keyword_repository._get_split_paths()
 
     @staticmethod
     def _has_split_files():
-        paths = KeywordManager._get_split_paths()
-        return os.path.exists(paths['entities'])
+        return keyword_repository._has_split_files()
 
     @staticmethod
     def _load_from_split():
-        paths = KeywordManager._get_split_paths()
-        entities = []
-        relationships = []
-        import json
-        try:
-            if os.path.exists(paths['entities']):
-                with open(paths['entities'], 'r', encoding='utf-8') as f:
-                    entities = json.load(f)
-            if os.path.exists(paths['relationships']):
-                with open(paths['relationships'], 'r', encoding='utf-8') as f:
-                    relationships = json.load(f)
-            if os.path.exists(paths['factions']):
-                with open(paths['factions'], 'r', encoding='utf-8') as f:
-                    factions = json.load(f)
-                    entities.extend(factions)
-            if os.path.exists(paths['workspace']):
-                with open(paths['workspace'], 'r', encoding='utf-8') as f:
-                    workspace = json.load(f)
-                    if isinstance(workspace, list):
-                        entities.extend(workspace)
-                    elif isinstance(workspace, dict) and 'keywords' in workspace:
-                        entities.extend(workspace['keywords'])
-            for kw in entities:
-                if 'related' in kw and 'relationships' not in kw:
-                    kw['relationships'] = [
-                        {'target': t, 'type': 'related_to', 'description': ''}
-                        for t in kw.pop('related')
-                    ]
-            return entities
-        except Exception as e:
-            logger.error(f"从拆分文件加载失败: {e}")
-            return []
+        return keyword_repository._load_from_split()
 
     @staticmethod
     def build_split_payload(keywords):
-        """把关键词列表拆成四个文件的内容，返回 {路径: 数据}。
-
-        只做纯数据组装，不写盘，供 _save_split 与扫描建议事务写入共用。
-        """
-        paths = KeywordManager._get_split_paths()
-        entities = []
-        relationships = []
-        factions = []
-        workspace = []
-
-        for kw in keywords:
-            kw_type = kw.get('type', 'custom')
-            if kw_type in KeywordManager.ENTITY_TYPES:
-                entities.append(kw)
-            elif kw_type == 'faction':
-                factions.append(kw)
-            else:
-                workspace.append(kw)
-
-        for kw in keywords:
-            for rel in kw.get('relationships', []):
-                if isinstance(rel, dict):
-                    relationships.append({
-                        'source': kw.get('name', ''),
-                        'source_type': kw.get('type', ''),
-                        'target': rel.get('target', ''),
-                        'type': rel.get('type', ''),
-                        'description': rel.get('description', '')
-                    })
-
-        return {
-            paths['entities']: entities,
-            paths['relationships']: relationships,
-            paths['factions']: factions,
-            paths['workspace']: workspace,
-        }
+        return keyword_repository.build_split_payload(keywords)
 
     @staticmethod
     def _save_split(keywords):
-        import json
-        ok = True
-        for path, data in KeywordManager.build_split_payload(keywords).items():
-            try:
-                with open(path, 'w', encoding='utf-8') as f:
-                    json.dump(data, f, ensure_ascii=False, indent=2)
-            except Exception as e:
-                logger.error(f"保存 {os.path.basename(path)} 失败: {e}")
-                ok = False
-        return ok
+        return keyword_repository._save_split(keywords)
 
     @staticmethod
     def load_keywords():
         """从拆分文件加载关键词"""
-        if KeywordManager._has_split_files():
-            return KeywordManager._load_from_split()
-        return []
-    
-    @staticmethod
-    def scan_novel_for_keyword(keyword_name):
-        """扫描小说目录，找到关键词出现的章节"""
-        novel_dir = get_novel_dir()
-        if not os.path.exists(novel_dir):
-            return []
-        
-        result = []
-        try:
-            # 遍历小说目录
-            for root, dirs, files in os.walk(novel_dir):
-                # 优先找符合卷名格式的目录
-                for file in sorted(files):
-                    if file.endswith('.txt') and not file.startswith('.'):
-                        file_path = os.path.join(root, file)
-                        try:
-                            with open(file_path, 'r', encoding='utf-8') as f:
-                                content = f.read()
-                                if keyword_name in content:
-                                    # 统计出现次数
-                                    count = content.count(keyword_name)
-                                    result.append({
-                                        'file': file,
-                                        'path': file_path,
-                                        'count': count,
-                                        'dir': os.path.basename(root),
-                                        'chapter_num': file_manager.get_chapter_number(file)
-                                    })
-                        except Exception as e:
-                            logger.debug(f"读取文件 {file_path} 失败: {e}")
-                            continue
-        except Exception as e:
-            logger.error(f"扫描小说失败: {e}")
-        return result
-    
-    _chapter_index_cache = None
-    _chapter_index_mtime = None
-    
-    @staticmethod
-    def _build_chapter_index():
-        """构建倒排索引：关键词→章节列表，带缓存"""
-        novel_dir = get_novel_dir()
-        if not os.path.exists(novel_dir):
-            return {}
-        
-        index = {}
-        for vol in sorted(os.listdir(novel_dir)):
-            vol_path = os.path.join(novel_dir, vol)
-            if not os.path.isdir(vol_path):
-                continue
-            for fname in sorted(os.listdir(vol_path)):
-                fpath = os.path.join(vol_path, fname)
-                if not os.path.isfile(fpath) or not fname.endswith('.txt'):
-                    continue
-                try:
-                    with open(fpath, 'r', encoding='utf-8', errors='ignore') as f:
-                        content = f.read()
-                    for kw in KeywordManager.load_keywords():
-                        kw_name = kw.get('name')
-                        if kw_name and kw_name in content:
-                            if kw_name not in index:
-                                index[kw_name] = []
-                            index[kw_name].append({
-                                'dir': vol, 'file': fname, 'path': fpath,
-                                'count': content.count(kw_name)
-                            })
-                except Exception:
-                    pass
-        return index
-    
-    @staticmethod
-    def scan_chapters_for_adventure(adventure_name, keywords):
-        chapters = {}
-        cache = KeywordManager._build_chapter_index()
-        for kw in keywords:
-            kw_name = kw.get('name')
-            if not kw_name:
-                continue
-            kw_adventures = kw.get('adventures', [])
-            if adventure_name in kw_adventures or adventure_name in kw_name:
-                if kw_name in cache:
-                    for r in cache[kw_name]:
-                        chapter_key = f"{r['dir']}/{r['file']}"
-                        if chapter_key not in chapters:
-                            chapters[chapter_key] = {'file': r['file'], 'dir': r['dir'], 'path': r['path'], 'count': 0}
-                        chapters[chapter_key]['count'] += r['count']
-        return sorted(chapters.values(), key=lambda x: x['count'], reverse=True)
-    
+        return keyword_repository.load_keywords()
+
     @staticmethod
     def save_keywords(keywords):
         """保存关键词配置到拆分文件"""
-        return KeywordManager._save_split(keywords)
+        return keyword_repository.save_keywords(keywords)
 
-    # ---------- 组织架构 v2（schema: faction_structure/v2）----------
+    # ---------- 势力架构（委托 Repository + 领域查询）----------
 
     @staticmethod
     def _structure_dir():
-        d = os.path.join(KeywordManager._get_data_dir(), 'structures')
-        os.makedirs(d, exist_ok=True)
-        return d
+        return keyword_repository.structure_dir()
 
     @staticmethod
     def _structure_path(faction_name):
-        safe = "".join(c for c in str(faction_name) if c not in '/\\:*?"<>|').strip() or 'faction'
-        return os.path.join(KeywordManager._structure_dir(), f"{safe}.json")
+        return keyword_repository.structure_path(faction_name)
 
     @staticmethod
     def load_faction_structure(faction_name):
         """读取 v2 架构实例（structures/<名>.json）；不存在返回 {}，势力不存在返回 None"""
-        try:
-            keywords = KeywordManager.load_keywords()
-            faction_kw = next(
-                (kw for kw in keywords if kw.get('type') == 'faction' and kw.get('name') == faction_name),
-                None
-            )
-            if faction_kw is None:
-                logger.warning(f"未找到组织: {faction_name}")
-                return None
-            path = KeywordManager._structure_path(faction_name)
-            if not os.path.exists(path):
-                return {}
-            with open(path, 'r', encoding='utf-8') as f:
-                data = json.load(f)
-            if not isinstance(data, dict) or data.get('schema') != 'faction_structure/v2':
-                logger.error(f"架构文件 schema 异常 [{faction_name}]")
-                return {}
-            return data
-        except Exception as e:
-            logger.error(f"加载组织架构失败 [{faction_name}]: {e}")
-            return {}
+        return keyword_repository.load_faction_structure(faction_name)
 
     @staticmethod
     def save_faction_structure(faction_name, structure):
-        """写入 v2 架构实例到 structures/<名>.json，并同步 factions.json 的 members 摘要"""
-        try:
-            from datetime import datetime
-            structure = dict(structure)
-            structure.setdefault('schema', 'faction_structure/v2')
-            structure['faction'] = faction_name
-            structure['updated_at'] = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
-            ok, errors = KeywordManager._validate_faction_structure(structure)
-            if not ok:
-                logger.error(f"架构校验未通过 [{faction_name}]: {errors}")
-                return False
-            path = KeywordManager._structure_path(faction_name)
-            with open(path, 'w', encoding='utf-8') as f:
-                json.dump(structure, f, ensure_ascii=False, indent=2)
+        """写入 v2 架构实例，并同步 factions.json 的 members 摘要"""
+        return keyword_repository.save_faction_structure(faction_name, structure)
 
-            members = []
-            for node in structure.get('nodes', {}).values():
-                if node.get('kind') == 'office' and node.get('holder'):
-                    members.append(node['holder'])
-                for m in node.get('members') or []:
-                    members.append(m)
-            keywords = KeywordManager.load_keywords()
-            for kw in keywords:
-                if kw.get('type') == 'faction' and kw.get('name') == faction_name:
-                    kw['members'] = members
-                    kw.pop('structure', None)  # v2 起架构不再存 factions.json
-                    break
-            KeywordManager.save_keywords(keywords)
-            return True
-        except Exception as e:
-            logger.error(f"保存组织架构失败 [{faction_name}]: {e}")
-            return False
+    @staticmethod
+    def _validate_faction_structure(structure):
+        """v2 架构校验，返回 (is_valid, errors)"""
+        return keyword_repository.validate_faction_structure(structure)
 
     @staticmethod
     def _node_depth(nodes, nid):
@@ -425,23 +199,14 @@ class KeywordManager:
     def build_family_tree(root_name, faction_name=None, depth_limit=5, visited=None):
         """
         基于family关系构建多叉树字典
-        
+
         Args:
             root_name: 根节点人物名称
             faction_name: 可选，限定特定组织内的成员
             depth_limit: 最大递归深度，防止无限循环
-        
+
         Returns:
-            dict: {
-                'name': str,
-                'gender': 'male'|'female'|'unknown',  # 从keywords获取或默认unknown
-                'spouse': None|dict,  # 配偶节点（递归调用）
-                'children': [dict],   # 子女列表（递归调用）
-                'parents': [dict],     # 父母列表
-                'generation': int,     # 代际（根=0）
-                'metadata': {...}      # 其他信息
-            }
-            或 None（如果root_name不存在）
+            dict 或 None（如果root_name不存在）
         """
         if visited is None:
             visited = set()
@@ -492,7 +257,7 @@ class KeywordManager:
                     )
                     if child_node:
                         children_nodes.append(child_node)
-            tree_node = {
+            return {
                 'name': root_name,
                 'gender': gender,
                 'spouse': spouse_node,
@@ -504,262 +269,38 @@ class KeywordManager:
                     'personality': root_kw.get('personality', '')
                 }
             }
-            return tree_node
         except Exception as e:
             logger.error(f"构建族谱树失败 [{root_name}]: {e}")
             return None
 
-    @staticmethod
-    def _validate_faction_structure(structure):
-        """
-        v2 架构校验。
-        Returns:
-            tuple: (is_valid: bool, errors: list[str])  # "警告:" 前缀不视为致命
-        """
-        errors = []
-        if not isinstance(structure, dict):
-            return False, ['structure 必须为字典类型']
-        nodes = structure.get('nodes', {})
-        if not isinstance(nodes, dict) or not nodes:
-            return False, ['nodes 必须为非空字典']
-
-        valid_kinds = {'faction', 'org', 'office', 'body', 'person'}
-
-        roots = [nid for nid, n in nodes.items() if n.get('kind') == 'faction']
-        if len(roots) != 1:
-            errors.append(f"应有且仅有 1 个 faction 根节点，实际 {len(roots)}")
-
-        for nid, node in nodes.items():
-            kind = node.get('kind')
-            if kind not in valid_kinds:
-                errors.append(f"节点 '{nid}' kind 非法: {kind}")
-            for c in node.get('children') or []:
-                if c not in nodes:
-                    errors.append(f"'{nid}' 引用不存在的子节点: {c}")
-            if kind == 'office':
-                h = node.get('holder')
-                if h is not None and not isinstance(h, str):
-                    errors.append(f"office '{nid}' holder 必须为字符串或 null")
-            if kind == 'body':
-                ms = node.get('members')
-                if ms is not None and not isinstance(ms, list):
-                    errors.append(f"body '{nid}' members 必须为列表或 null")
-
-        # 环检测 + 根可达性
-        if roots:
-            visited = set()
-            stack = [(roots[0], [roots[0]])]
-            while stack:
-                nid, path = stack.pop()
-                if nid in path[:-1]:
-                    errors.append(f"检测到循环引用: {' → '.join(path[path.index(nid):] + [nid])}")
-                    continue
-                if nid in visited:
-                    continue
-                visited.add(nid)
-                for c in nodes[nid].get('children') or []:
-                    if c in nodes:
-                        stack.append((c, path + [c]))
-            orphans = set(nodes.keys()) - visited
-            for o in sorted(orphans):
-                errors.append(f"警告: 节点 '{o}' 不从根可达（悬空）")
-
-        for i, link in enumerate(structure.get('cross_links') or []):
-            if link.get('from') not in nodes:
-                errors.append(f"cross_links[{i}] from 不存在: {link.get('from')}")
-            if link.get('to') not in nodes:
-                errors.append(f"cross_links[{i}] to 不存在: {link.get('to')}")
-
-        is_valid = len([e for e in errors if not e.startswith('警告')]) == 0
-        return is_valid, errors
+    # ---------- 架构模板（委托 Repository）----------
 
     @staticmethod
     def get_templates_file_path():
-        """
-        获取架构模板文件的路径
-        
-        Returns:
-            str: faction_templates.json的完整路径
-        """
-        import os
-        return os.path.join(get_base_dir(), 'data', 'faction_templates.json')
+        """获取架构模板文件的路径"""
+        return keyword_repository.templates_file_path()
 
     @staticmethod
     def load_faction_templates():
-        """
-        加载所有架构模板（预设 + 用户自定义）
-        
-        Returns:
-            dict: 模板字典 {template_id: template_data}
-                  若文件不存在则返回仅包含预设模板的默认字典
-        """
-        templates_path = KeywordManager.get_templates_file_path()
-        default_templates = {
-            "sect": {
-                "id": "sect",
-                "name": "宗门架构",
-                "name_en": "Sect Structure",
-                "supports_genealogy": False,
-                "levels": [
-                    {"id": "leader", "label": "宗主/掌门", "max": 1, "required": True},
-                    {"id": "elder", "label": "长老", "max": None, "required": False},
-                    {"id": "core_disciple", "label": "核心弟子", "max": 10, "required": False},
-                    {"id": "disciple", "label": "弟子", "max": None, "required": False},
-                    {"id": "outer_disciple", "label": "外门弟子", "max": None, "required": False}
-                ]
-            },
-            "family": {
-                "id": "family",
-                "name": "家族架构",
-                "name_en": "Family Structure",
-                "supports_genealogy": True,
-                "levels": [
-                    {"id": "patriarch", "label": "族长", "max": 1, "required": True},
-                    {"id": "matriarch", "label": "主母/族母", "max": 1, "required": False},
-                    {"id": "elder", "label": "宗老", "max": None, "required": False},
-                    {"id": "core_member", "label": "核心成员", "max": 20, "required": False},
-                    {"id": "member", "label": "族人", "max": None, "required": False}
-                ]
-            },
-            "western_council": {
-                "id": "western_council",
-                "name": "西方宪议",
-                "name_en": "Western Council",
-                "supports_genealogy": False,
-                "levels": [
-                    {"id": "chairman", "label": "议长/首长", "max": 1, "required": True},
-                    {"id": "senator", "label": "议员", "max": None, "required": False},
-                    {"id": "advisor", "label": "顾问", "max": 20, "required": False},
-                    {"id": "staff", "label": "职员", "max": None, "required": False}
-                ]
-            },
-            "campus": {
-                "id": "campus",
-                "name": "校园架构",
-                "name_en": "Campus Structure",
-                "supports_genealogy": False,
-                "levels": [
-                    {"id": "principal", "label": "院长/校长", "max": 1, "required": True},
-                    {"id": "vice_principal", "label": "副院长/副校长", "max": 3, "required": False},
-                    {"id": "dean", "label": "主任/系主任", "max": 10, "required": False},
-                    {"id": "teacher", "label": "教师", "max": None, "required": False},
-                    {"id": "student", "label": "学生", "max": None, "required": False}
-                ]
-            },
-            "bandit": {
-                "id": "bandit",
-                "name": "山寨架构",
-                "name_en": "Bandit Gang",
-                "supports_genealogy": False,
-                "levels": [
-                    {"id": "chief", "label": "大当家", "max": 1, "required": True},
-                    {"id": "second_chief", "label": "二当家", "max": 2, "required": False},
-                    {"id": "elite", "label": "精英", "max": 20, "required": False},
-                    {"id": "follower", "label": "喽啰", "max": None, "required": False}
-                ]
-            }
-        }
-        
-        if not os.path.exists(templates_path):
-            # 打包运行时首次启动，用户目录尚无模板文件，回退读取随包资源
-            bundled_path = os.path.join(get_resource_dir(), 'data', 'faction_templates.json')
-            if os.path.exists(bundled_path):
-                templates_path = bundled_path
-            else:
-                logger.warning(f"模板文件不存在，使用内置默认模板: {templates_path}")
-                return default_templates
-        
-        try:
-            with open(templates_path, 'r', encoding='utf-8') as f:
-                data = json.load(f)
-            templates = data.get('templates', {})
-            if not templates:
-                logger.warning(f"模板文件为空，使用内置默认模板")
-                return default_templates
-            logger.info(f"成功加载 {len(templates)} 个架构模板")
-            return templates
-        except Exception as e:
-            logger.error(f"加载架构模板失败: {e}，使用内置默认模板")
-            return default_templates
+        """加载所有架构模板（预设 + 用户自定义）"""
+        return keyword_repository.load_faction_templates()
 
     @staticmethod
     def save_faction_templates(templates):
-        """
-        保存架构模板（包含用户新增的自定义模板）
-        
-        Args:
-            templates: 完整的模板字典 {template_id: template_data}
-    
-        Returns:
-            bool: 是否成功保存
-        """
-        try:
-            templates_path = KeywordManager.get_templates_file_path()
-            data = {
-                "_meta": {
-                    "version": "1.0",
-                    "description": "组织职能架构模板定义",
-                    "created_at": "2026-01-15"
-                },
-                "templates": templates
-            }
-            
-            import os
-            dir_path = os.path.dirname(templates_path)
-            if not os.path.exists(dir_path):
-                os.makedirs(dir_path, exist_ok=True)
-            
-            with open(templates_path, 'w', encoding='utf-8') as f:
-                json.dump(data, f, ensure_ascii=False, indent=2)
-            
-            logger.info(f"架构模板已保存到 {templates_path}，共 {len(templates)} 个模板")
-            return True
-        except Exception as e:
-            logger.error(f"保存架构模板失败: {e}")
-            return False
+        """保存架构模板（包含用户新增的自定义模板）"""
+        return keyword_repository.save_faction_templates(templates)
 
     @staticmethod
     def get_template_by_id(template_id):
-        """
-        获取单个模板定义
-
-        Args:
-            template_id: 模板ID（如'sect', 'family'等）
-
-        Returns:
-            dict: 模板数据，若不存在返回None
-        """
-        try:
-            templates = KeywordManager.load_faction_templates()
-            return templates.get(template_id)
-        except Exception as e:
-            logger.error(f"获取模板失败 [{template_id}]: {e}")
-            return None
-
+        """获取单个模板定义，若不存在返回 None"""
+        return keyword_repository.get_template_by_id(template_id)
 
     @staticmethod
     def get_factions_without_structure():
-        """
-        获取所有缺少structure字段的faction词条列表（只读，不修改数据）
-
-        用于：
-        - UI上显示"有X个组织需要初始化架构"的提示
-        - 让用户决定是否执行迁移
-
-        Returns:
-            list: [
-                {
-                    'name': str,       # 组织名称
-                    'description': str # 组织描述（如果有）
-                },
-                ...
-            ]
-            若所有组织都有structure则返回空列表[]
-        """
+        """获取所有缺少 structure 字段的 faction 词条列表（只读）"""
         try:
             keywords = KeywordManager.load_keywords()
             factions_without_structure = []
-            
             for kw in keywords:
                 if kw.get('type') == 'faction':
                     if not kw.get('structure'):
@@ -767,13 +308,13 @@ class KeywordManager:
                             'name': kw.get('name', '未知组织'),
                             'description': kw.get('description', '')
                         })
-            
             logger.info(f"查询到 {len(factions_without_structure)} 个组织缺少structure字段")
             return factions_without_structure
-            
         except Exception as e:
             logger.error(f"查询缺少structure的组织失败: {e}")
             return []
+
+    # ---------- 关键词 CRUD ----------
 
     @staticmethod
     def add_relationship(from_name, to_name, rel_type, description):
@@ -798,7 +339,7 @@ class KeywordManager:
             'description': description
         })
         return KeywordManager.save_keywords(keywords)
-    
+
     @staticmethod
     def remove_relationship(from_name, to_name, rel_type):
         keywords = KeywordManager.load_keywords()
@@ -807,7 +348,7 @@ class KeywordManager:
             return False
         from_kw['relationships'] = [r for r in from_kw['relationships'] if not (r.get('target') == to_name and r.get('type') == rel_type)]
         return KeywordManager.save_keywords(keywords)
-    
+
     @staticmethod
     def delete_keyword(name):
         keywords = KeywordManager.load_keywords()
@@ -816,7 +357,7 @@ class KeywordManager:
             if 'relationships' in kw:
                 kw['relationships'] = [r for r in kw['relationships'] if r.get('target') != name]
         return KeywordManager.save_keywords(keywords)
-    
+
     @staticmethod
     def rename_keyword(old_name, new_name):
         """重命名关键词，并同步别名映射与势力架构中的人物引用。"""
@@ -850,41 +391,15 @@ class KeywordManager:
             logger.error(f"同步别名映射失败: {e}")
 
         try:
-            KeywordManager._rename_in_structures(old_name, new_name)
+            keyword_repository.rename_in_structures(old_name, new_name)
         except Exception as e:
             logger.error(f"同步势力架构改名失败: {e}")
         return ok
 
     @staticmethod
     def _rename_in_structures(old_name, new_name):
-        from ..core.file_manager import SafeFileOperation
-        directory = KeywordManager._structure_dir()
-        for filename in os.listdir(directory):
-            if not filename.endswith('.json'):
-                continue
-            path = os.path.join(directory, filename)
-            try:
-                with open(path, 'r', encoding='utf-8') as f:
-                    data = json.load(f)
-            except Exception:
-                continue
-            changed = False
-            for node in (data.get('nodes') or {}).values():
-                if node.get('holder') == old_name:
-                    node['holder'] = new_name
-                    changed = True
-                members = node.get('members')
-                if isinstance(members, list) and old_name in members:
-                    node['members'] = list(dict.fromkeys(
-                        new_name if member == old_name else member for member in members))
-                    changed = True
-                if node.get('name') == old_name:
-                    node['name'] = new_name
-                    changed = True
-            if changed:
-                SafeFileOperation.safe_write(
-                    path, json.dumps(data, ensure_ascii=False, indent=2), backup=True)
-    
+        keyword_repository.rename_in_structures(old_name, new_name)
+
     @staticmethod
     def update_keyword(name, kw_type, description, color):
         keywords = KeywordManager.load_keywords()
@@ -898,290 +413,38 @@ class KeywordManager:
                     kw['color'] = color
                 break
         return KeywordManager.save_keywords(keywords)
-    
-    
+
+    # ---------- 扫描（委托 Scanner）----------
+
+    @staticmethod
+    def scan_novel_for_keyword(keyword_name):
+        return keyword_scanner.scan_novel_for_keyword(keyword_name)
+
+    @staticmethod
+    def _build_chapter_index():
+        return keyword_scanner.build_chapter_index()
+
+    @staticmethod
+    def scan_chapters_for_adventure(adventure_name, keywords):
+        return keyword_scanner.scan_chapters_for_adventure(adventure_name, keywords)
+
     @staticmethod
     def _load_stopwords():
-        stopwords_path = os.path.join(get_resource_dir(), 'res', 'stopwords.json')
-        try:
-            with open(stopwords_path, 'r', encoding='utf-8') as f:
-                return set(json.load(f))
-        except Exception:
-            logger.warning(f"停用词文件加载失败: {stopwords_path}")
-            return set()
-    
+        return keyword_scanner.load_stopwords()
+
     @staticmethod
     def _detect_stale_words(freq, stale_ratio=3.0, stale_gap=3):
-        total_ch = freq.get("total_chapters", 0)
-        if total_ch < 5:
-            return
-        words = freq.get("words", {})
-        split_idx = max(1, total_ch // 3)
-        min_occ = ConfigManager.get_int('Frequency', 'min_occurrences', fallback=3)
-        for w, info in words.items():
-            dist = info.get("chapter_distribution", [])
-            if not dist or len(dist) < 3:
-                continue
-            front_count = sum(dist[:split_idx])
-            back_count = sum(dist[split_idx:])
-            is_stale = False
-            if front_count >= min_occ and back_count <= 1 and front_count / max(1, back_count) >= stale_ratio:
-                is_stale = True
-            if len(dist) >= stale_gap and all(v == 0 for v in dist[-stale_gap:]) and info.get("total_occurrences", 0) >= min_occ:
-                is_stale = True
-            info["is_stale"] = is_stale
-    
+        keyword_scanner.detect_stale_words(freq, stale_ratio, stale_gap)
+
     @staticmethod
     def suggest_keyword_type(name):
-        """按后缀规则给出关键词类型建议（势力/地点/物品/技能消歧）。
-
-        避免把"藏宝阁"等建筑误加为势力：建筑后缀优先判为地点。
-        """
-        if not name:
-            return 'character'
-        n = name.strip()
-        faction_suffixes = ('宗', '门', '派', '教', '盟', '会', '帮', '庭')
-        location_suffixes = ('山', '峰', '涧', '谷', '城', '村', '镇', '湖', '海', '河',
-                             '江', '洞', '府', '阁', '楼', '塔', '库', '堂', '院', '岛',
-                             '林', '原', '渊', '崖', '台', '斋', '轩', '居', '坊', '馆',
-                             '庄', '殿', '秘境', '禁地')
-        item_suffixes = ('剑', '刀', '枪', '戟', '鼎', '丹', '珠', '镜', '琴', '书',
-                         '卷', '图', '符', '玉', '甲', '弓', '戒', '镯', '瓶', '炉',
-                         '匣', '盒', '链', '环', '钗', '簪', '袍', '甲胄')
-        skill_suffixes = ('诀', '功', '法', '术', '式', '步', '掌', '拳', '指', '阵',
-                          '剑法', '身法', '心法', '剑诀', '刀法', '指法')
-        if n.endswith(faction_suffixes):
-            return 'faction'
-        if n.endswith(location_suffixes):
-            return 'location'
-        if n.endswith(skill_suffixes):
-            return 'skill'
-        if n.endswith(item_suffixes):
-            return 'item'
-        return 'character'
+        return keyword_scanner.suggest_keyword_type(name)
 
     @staticmethod
     def scan_frequency(novel_dir, min_len=2, min_occ=3, with_suggestions=True):
-        from datetime import datetime
-        ensure_novel_config_dir()
-        freq_file_path = os.path.join(get_novel_config_dir(), ".frequency.json")
-        existing = {}
-        if os.path.exists(freq_file_path):
-            try:
-                with open(freq_file_path, 'r', encoding='utf-8') as f:
-                    existing = json.load(f)
-            except Exception:
-                pass
-        
-        freq = {"scan_time": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "total_chapters": 0, "words": {}}
-        
-        use_stopwords = ConfigManager.get_int('Frequency', 'filter_stopwords', fallback=1) == 1
-        use_keywords_only = ConfigManager.get_int('Frequency', 'keywords_only', fallback=0) == 1
-        stopwords = set()
-        if use_stopwords:
-            stopwords = KeywordManager._load_stopwords()
-            user_sw_path = os.path.join(get_novel_config_dir(), "user_stopwords.json")
-            if os.path.exists(user_sw_path):
-                try:
-                    with open(user_sw_path, 'r', encoding='utf-8') as f:
-                        user_words = json.load(f)
-                    # 兼容 dict 格式 {"stopwords": [...]} 与旧版纯 list 格式
-                    if isinstance(user_words, dict):
-                        stopwords.update(user_words.get("stopwords", []))
-                    elif isinstance(user_words, list):
-                        stopwords.update(user_words)
-                except Exception:
-                    pass
-        
-        keywords_list = KeywordManager.load_keywords()
-        kw_name_set = None
-        if use_keywords_only:
-            kw_name_set = set(kw.get('name', '') for kw in keywords_list)
+        return keyword_scanner.scan_frequency(
+            novel_dir, min_len=min_len, min_occ=min_occ,
+            with_suggestions=with_suggestions)
 
-        # ---- 扫描建议抽取器：纯规则，在逐章读正文时同步累计，避免重复 IO ----
-        extractor = None
-        if with_suggestions:
-            try:
-                from .suggestion_extractor import SuggestionExtractor
-                known_chars = set()
-                known_factions = set()
-                known_others = set()
-                for kw in keywords_list:
-                    kw_type = kw.get('type', '')
-                    kw_name = kw.get('name', '')
-                    if not kw_name:
-                        continue
-                    if kw_type == 'character':
-                        known_chars.add(kw_name)
-                        known_chars.update(kw.get('aliases') or [])
-                    elif kw_type == 'faction':
-                        known_factions.add(kw_name)
-                    elif kw_type in ('location', 'item', 'skill', 'relationship', 'custom'):
-                        known_others.add(kw_name)
-                known_chars.update((existing.get('is_replace') or {}).keys())
-                extractor = SuggestionExtractor(
-                    known_chars=known_chars,
-                    known_factions=known_factions,
-                    known_others=known_others,
-                    alias_map=existing.get('is_replace') or {},
-                    rejected=existing.get('rejected_words') or [],
-                    dismissed=existing.get('dismissed_suggestions') or [],
-                )
-            except Exception as e:
-                logger.error(f"初始化扫描建议抽取器失败: {e}")
-                extractor = None
-        if jieba:
-            # 实体名/别名注册进 jieba 自定义词典，保证"石主角""林晚晴"等专名整体切分，
-            # 使词频统计与神经图实体一一对应
-            for kw in keywords_list:
-                kw_name = (kw.get('name') or '').strip()
-                if kw_name and len(kw_name) >= min_len:
-                    jieba.add_word(kw_name, freq=10 ** 7)
-            for alias in (existing.get('is_replace') or {}):
-                alias_name = (alias or '').strip()
-                if alias_name and len(alias_name) >= min_len:
-                    jieba.add_word(alias_name, freq=10 ** 7)
-        
-        volumes = sorted([f for f in os.listdir(novel_dir) if os.path.isdir(os.path.join(novel_dir, f)) and file_manager.is_numeric_volume_folder(f)])
-        ch_idx = 0
-        for vol in volumes:
-            vol_path = os.path.join(novel_dir, vol)
-            chapters = sorted([f for f in os.listdir(vol_path) if f.endswith('.txt')])
-            for ch in chapters:
-                ch_idx += 1
-                ch_path = os.path.join(vol_path, ch)
-                try:
-                    with open(ch_path, 'r', encoding='utf-8') as f:
-                        content = f.read()
-                    if extractor is not None:
-                        extractor.feed(ch_idx, content, ch)
-                    if jieba:
-                        words = [w.strip() for w in jieba.cut(content) if len(w.strip()) >= min_len]
-                    else:
-                        words = re.findall(r'[\u4e00-\u9fff\w]{%d,}' % min_len, content)
-                    
-                    filtered = []
-                    for w in words:
-                        w = w.strip()
-                        if not w or w.isdigit() or re.match(r'^[\W_]+$', w):
-                            continue
-                        if use_stopwords and w in stopwords:
-                            continue
-                        if use_keywords_only and kw_name_set and w not in kw_name_set:
-                            continue
-                        filtered.append(w)
-                    
-                    wc = {}
-                    for w in filtered:
-                        wc[w] = wc.get(w, 0) + 1
-                    for w, c in wc.items():
-                        if w not in freq["words"]:
-                            freq["words"][w] = {"chapters": {}, "total_occurrences": 0, "type": "?", "status": "active", "chapter_distribution": [], "is_stale": False}
-                        if "chapter_distribution" not in freq["words"][w]:
-                            freq["words"][w]["chapter_distribution"] = []
-                        freq["words"][w]["chapters"][str(ch_idx)] = c
-                        freq["words"][w]["total_occurrences"] += c
-                except Exception:
-                    pass
-
-        freq["total_chapters"] = ch_idx
-
-        # 全书阈值过滤：min_occ 为全书总出现次数（而非单章）。
-        # 修复"每章仅出现1-2次的势力名被整词丢弃，导致统计与神经图对不上"的问题
-        freq["words"] = {w: info for w, info in freq["words"].items()
-                         if info.get("total_occurrences", 0) >= min_occ}
-
-        for w in freq["words"]:
-            dist = freq["words"][w].get("chapter_distribution", [])
-            if not dist:
-                total_chapters = freq["total_chapters"]
-                dist = [0] * total_chapters
-                chapters_dict = freq["words"][w].get("chapters", {})
-                for ch_str, count in chapters_dict.items():
-                    try:
-                        ci = int(ch_str)
-                        if 0 <= ci - 1 < total_chapters:
-                            dist[ci - 1] = count
-                    except ValueError:
-                        pass
-                freq["words"][w]["chapter_distribution"] = dist
-        
-        if keywords_list:
-            kw_name_map = {kw.get('name', ''): kw.get('type', '?') for kw in keywords_list}
-            for w, info in freq["words"].items():
-                if w in kw_name_map:
-                    info["type"] = kw_name_map[w]
-        
-        stale_ratio = ConfigManager.get_float('Frequency', 'stale_ratio', fallback=3.0)
-        stale_gap = ConfigManager.get_int('Frequency', 'stale_gap', fallback=3)
-        KeywordManager._detect_stale_words(freq, stale_ratio, stale_gap)
-
-        # ---- 增量合并：日期历史 / 回收桶保留 / 消失词断点询问 ----
-        today = datetime.now().strftime("%Y-%m-%d")
-        old_words = existing.get("words", {})
-
-        # 1) 回收桶跨扫描保留
-        freq["rejected_words"] = existing.get("rejected_words", [])
-
-        # 2) 每个词条累积 {日期: 累计出现次数} 历史，并检测日期断点（骤降）
-        for w, info in freq["words"].items():
-            old_info = old_words.get(w, {})
-            hist = dict(old_info.get("history", {})) if isinstance(old_info.get("history"), dict) else {}
-            hist[today] = hist.get(today, 0) + info.get("total_occurrences", 0)
-            info["history"] = hist
-            prev_dates = sorted(d for d in hist if d != today)
-            if prev_dates:
-                prev_total = hist[prev_dates[-1]]
-                cur = info.get("total_occurrences", 0)
-                if prev_total >= max(min_occ * 2, 4) and cur <= max(1, int(prev_total * 0.3)):
-                    info["forgotten_candidate"] = True
-
-        # 3) 此前有统计、本次消失（低于阈值或不再出现）的词 → 标记 faded，供"是否遗忘"询问
-        for w, old_info in old_words.items():
-            if w in freq["words"]:
-                continue
-            if not isinstance(old_info, dict) or old_info.get("total_occurrences", 0) < max(min_occ, 3):
-                continue
-            faded = dict(old_info)
-            hist = dict(old_info.get("history", {})) if isinstance(old_info.get("history"), dict) else {}
-            hist[today] = hist.get(today, 0)
-            faded["history"] = hist
-            faded["status"] = "faded"
-            faded["is_stale"] = True
-            faded["forgotten_candidate"] = True
-            dist = faded.get("chapter_distribution", [])
-            if isinstance(dist, list) and len(dist) < freq["total_chapters"]:
-                faded["chapter_distribution"] = dist + [0] * (freq["total_chapters"] - len(dist))
-            freq["words"][w] = faded
-
-        # 4) 扫描历史（供日期维度统计查看，保留最近 50 次）
-        scan_history = existing.get("scan_history", [])
-        scan_history.append({
-            "date": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-            "total_chapters": freq["total_chapters"],
-            "word_count": len(freq["words"]),
-            "total_occurrences": sum(i.get("total_occurrences", 0) for i in freq["words"].values() if isinstance(i, dict)),
-        })
-        freq["scan_history"] = scan_history[-50:]
-
-        freq["is_replace"] = existing.get("is_replace", {})
-        freq["dismissed_suggestions"] = existing.get("dismissed_suggestions", [])
-
-        # ---- 扫描建议：新人物 / 势力归属 / 职位 / 真名揭示 / 关系 / 遗忘提醒 ----
-        freq["suggestions"] = []
-        freq["reminder_updates"] = {"clear": []}
-        if extractor is not None:
-            try:
-                stale_gap = ConfigManager.get_int('Frequency', 'stale_gap', fallback=3)
-                suggest_min_occ = ConfigManager.get_int('Frequency', 'min_occurrences', fallback=min_occ)
-                freq["suggestions"] = extractor.finalize(
-                    freq, keywords_list, stale_gap=stale_gap, min_occ=suggest_min_occ)
-                freq["reminder_updates"] = {"clear": list(extractor.reminder_clear)}
-                logger.info(f"扫描建议生成: {len(freq['suggestions'])} 条")
-            except Exception as e:
-                logger.error(f"扫描建议生成失败: {e}")
-
-        logger.info(f"频度扫描完成: {ch_idx}章, {len(freq['words'])}词条")
-        return freq
 
 keyword_manager = KeywordManager()

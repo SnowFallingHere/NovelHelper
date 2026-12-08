@@ -692,10 +692,9 @@ class SuggestionApplier:
         result = {'ok': True, 'backup_dir': None, 'rolled_back': False, 'errors': []}
         targets = {}
 
-        # 关键词拆分文件与旧格式
+        # 关键词拆分文件
         for path, data in KeywordManager.build_split_payload(keywords).items():
             targets[path] = data
-        targets[KeywordManager.get_config_path()] = {'keywords': keywords}
 
         # 架构文件
         for name in touched:
