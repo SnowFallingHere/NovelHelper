@@ -3,7 +3,7 @@ from PyQt5.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel,
                              QTextBrowser, QSplitter)
 from PyQt5.QtCore import Qt, pyqtSignal
 import logging
-from ..models.keyword_manager import KeywordManager
+from ..services.faction_service import faction_service
 from ..core.theme_manager import theme_manager
 from ..core.language_manager import language_manager
 
@@ -138,8 +138,8 @@ class FactionDetailView(QWidget):
 
     def _load_data(self):
         try:
-            self.structure = KeywordManager.load_faction_structure(self.faction_name)
-            self.members = KeywordManager.get_faction_members(self.faction_name)
+            self.structure = faction_service.load_structure(self.faction_name)
+            self.members = faction_service.get_members(self.faction_name)
             self._render_structure()
             self._render_members()
         except Exception as e:

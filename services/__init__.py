@@ -5,8 +5,10 @@
 
 from .chapter_service import ChapterService
 from .project_service import ProjectService
+from .faction_service import FactionService
 
 __all__ = [
     'ChapterService',
     'ProjectService',
+    'FactionService',
 ]

@@ -55,7 +55,7 @@ from PyQt5.QtWidgets import (
 from PyQt5.QtCore import Qt, pyqtSignal, QRectF, QPointF, QTimer
 from PyQt5.QtGui import QFont, QFontMetrics, QPainter, QColor, QPen, QBrush, QPainterPath
 import logging
-from ..models.keyword_manager import KeywordManager
+from ..services.faction_service import faction_service
 from ..core.theme_manager import ThemeManager
 from ..core.language_manager import language_manager
 from ..core.file_manager import get_novel_config_dir
@@ -1082,7 +1082,7 @@ class FactionEditorDialog(QDialog):
 
     def _load_data(self):
         try:
-            self.original_structure = KeywordManager.load_faction_structure(self.faction_name) or {}
+            self.original_structure = faction_service.load_structure(self.faction_name) or {}
             if self.original_structure:
                 self.current_structure = copy.deepcopy(self.original_structure)
             else:
@@ -1093,7 +1093,7 @@ class FactionEditorDialog(QDialog):
             # v2 → 卡片视图 seed（office.holder / body.members 派生 roles 视图，仅内存中转）
             self._v2_seed_roles = self._derive_roles_view(self.current_structure)
 
-            keywords = KeywordManager.load_keywords()
+            keywords = faction_service.load_keywords()
             for kw in keywords:
                 if kw.get('type') == 'character':
                     self._gender_map[kw.get('name', '')] = kw.get('gender', 'unknown')
@@ -1155,7 +1155,7 @@ class FactionEditorDialog(QDialog):
     def _populate_member_list(self):
         self._all_members_list.clear()
         try:
-            keywords = KeywordManager.load_keywords()
+            keywords = faction_service.load_keywords()
             role_map = self._member_role_map()
             assigned = set(role_map.keys())
             sort_mode = self._member_sort_combo.currentIndex() if hasattr(self, '_member_sort_combo') else 0
@@ -1603,7 +1603,7 @@ class FactionEditorDialog(QDialog):
         """画布窗口关闭：重读画布缓存 + 结构 JSON，刷新文本/画布预览"""
         self._reload_canvas_preview()
         try:
-            st = KeywordManager.load_faction_structure(self.faction_name)
+            st = faction_service.load_structure(self.faction_name)
             if st:
                 self.current_structure = st
         except Exception as e:
@@ -2415,7 +2415,7 @@ class FactionEditorDialog(QDialog):
         self.current_structure.pop('roles', None)
         self.current_structure.pop('template', None)
 
-        success = KeywordManager.save_faction_structure(
+        success = faction_service.save_structure(
             self.faction_name, self.current_structure
         )
         if success:
@@ -2474,18 +2474,18 @@ class FactionEditorDialog(QDialog):
                     'level': e['sequence'] - 1
                 })
 
-        templates = KeywordManager.load_faction_templates()
+        templates = faction_service.load_templates()
         templates[tid] = {
             'id': tid, 'name': tname, 'name_en': tname,
             'supports_genealogy': False, 'levels': levels
         }
-        if KeywordManager.save_faction_templates(templates):
+        if faction_service.save_templates(templates):
             QMessageBox.information(self, _tr("success"), f"{_tr('template_saved')}: '{tname}'")
         else:
             QMessageBox.critical(self, _tr("error"), _tr("template_save_failed"))
 
     def _import_from_template(self):
-        templates = KeywordManager.load_faction_templates()
+        templates = faction_service.load_templates()
         if not templates:
             QMessageBox.information(self, _tr("prompt"), _tr("no_templates_available"))
             return

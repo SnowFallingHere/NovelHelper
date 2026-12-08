@@ -23,7 +23,7 @@ from ..widgets.faction_nodes import (
 from ..widgets.faction_tools import EditorTool
 from ..core.file_manager import get_novel_config_dir
 from ..core.language_manager import language_manager
-from ..models.keyword_manager import KeywordManager
+from ..services.faction_service import faction_service
 
 logger = logging.getLogger(__name__)
 
@@ -539,7 +539,7 @@ class FactionCanvasWindow(QDialog):
                     changed = True
         if changed:
             try:
-                KeywordManager.save_faction_structure(self.faction_name, st)
+                faction_service.save_structure(self.faction_name, st)
             except Exception as e:
                 logger.error(f"回写架构失败 [{self.faction_name}]: {e}")
                 return False

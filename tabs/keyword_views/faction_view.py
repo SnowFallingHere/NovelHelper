@@ -1,5 +1,7 @@
 """关键词势力视图。"""
 
+import logging
+
 from PyQt5.QtWidgets import (
     QMessageBox, QFileDialog, QInputDialog, QWidget, QVBoxLayout, QHBoxLayout, QLabel
 )
@@ -9,8 +11,11 @@ from PyQt5.QtGui import QColor, QFont
 from ...core.config_manager import ConfigManager
 from ...core.language_manager import language_manager
 from ...core.theme_manager import theme_manager
-from ...models.keyword_manager import keyword_manager
+from ...services.faction_service import faction_service
 from ...widgets.faction_canvas import FactionCanvas
+from .view_mode import ViewMode
+
+logger = logging.getLogger(__name__)
 
 
 class KeywordFactionViewMixin:
@@ -63,7 +68,7 @@ class KeywordFactionViewMixin:
         """显示所有组织的卡片列表"""
         lm = language_manager.tr
         try:
-            keywords = keyword_manager.load_keywords()
+            keywords = faction_service.load_keywords()
             factions = [kw for kw in keywords if kw.get('type') == 'faction']
         except Exception as e:
             logger.error(f"加载组织列表失败: {e}")
@@ -180,7 +185,7 @@ class KeywordFactionViewMixin:
         if not hasattr(self, '_faction_canvas_preview'):
             return
         try:
-            from ..ui.faction_canvas_window import load_or_create_tree
+            from ...ui.faction_canvas_window import load_or_create_tree
             data = load_or_create_tree(faction_name, structure)
             self._faction_canvas_view_dirty = False
             self._faction_canvas_preview.load_faction_tree_data(data)
@@ -224,7 +229,7 @@ class KeywordFactionViewMixin:
             return empty_block
 
         # --- 基本信息 ---
-        keywords = keyword_manager.load_keywords()
+        keywords = faction_service.load_keywords()
         gender_map = {
             kw['name']: kw.get('gender', 'unknown')
             for kw in keywords
@@ -418,7 +423,7 @@ class KeywordFactionViewMixin:
     def _faction_header_html(self, faction_name):
         """组织卡标题区：返回链接 + 势力标题卡"""
         accent = self._t('accent_color', '#0078D4')
-        keywords = keyword_manager.load_keywords()
+        keywords = faction_service.load_keywords()
         faction_data = next(
             (kw for kw in keywords
              if kw.get('name') == faction_name and kw.get('type') == 'faction'),
@@ -448,9 +453,8 @@ class KeywordFactionViewMixin:
         self._current_faction_name = faction_name
 
         try:
-            from ..models.keyword_manager import KeywordManager
-            structure = KeywordManager.load_faction_structure(faction_name)
-            members = KeywordManager.get_faction_members(faction_name)
+            structure = faction_service.load_structure(faction_name)
+            members = faction_service.get_members(faction_name)
         except Exception as e:
             logger.error(f"加载组织数据失败 [{faction_name}]: {e}")
             structure = {'template': '未知'}
@@ -506,7 +510,7 @@ class KeywordFactionViewMixin:
         """显示组织架构详情视图"""
         try:
             from PyQt5.QtWidgets import QDialog, QVBoxLayout
-            from ..ui.faction_detail_view import FactionDetailView
+            from ...ui.faction_detail_view import FactionDetailView
             
             # 创建字体配置
             font_config = {
@@ -562,7 +566,7 @@ class KeywordFactionViewMixin:
     def _edit_faction_structure(self, faction_name):
         """打开组织架构编辑器"""
         try:
-            from ..ui.faction_editor import FactionEditorDialog
+            from ...ui.faction_editor import FactionEditorDialog
             dialog = FactionEditorDialog(faction_name, self)
             
             def on_saved(fname, structure):
