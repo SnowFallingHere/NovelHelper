@@ -13,6 +13,9 @@ class GraphStore:
     def set_node_position(self, name, x, y):
         pass
 
+    def clear_node_positions(self):
+        pass
+
     def get_overlay_position(self):
         return 'bottom-right'
 
@@ -41,6 +44,9 @@ class MemoryGraphStore(GraphStore):
     def set_node_position(self, name, x, y):
         self._positions[name] = (x, y)
 
+    def clear_node_positions(self):
+        self._positions.clear()
+
     def get_overlay_position(self):
         return self._overlay_position
 
@@ -63,6 +69,14 @@ class ConfigGraphStore(GraphStore):
 
     def set_node_position(self, name, x, y):
         ConfigManager.set('Graph', f'node_pos_{name}', f"{x:.1f},{y:.1f}")
+
+    def clear_node_positions(self):
+        config = ConfigManager.load_config()
+        if not config.has_section('Graph'):
+            return
+        for key in list(config.options('Graph')):
+            if key.startswith('node_pos_'):
+                ConfigManager.remove_option('Graph', key)
 
     def get_overlay_position(self):
         return ConfigManager.get('UI', 'overlay_position', fallback='bottom-right')

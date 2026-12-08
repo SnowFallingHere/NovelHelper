@@ -1673,6 +1673,9 @@ class NetworkGraphView(QGraphicsView):
             pos = data['item'].pos()
             self._store.set_node_position(name, pos.x(), pos.y())
 
+    def clear_saved_positions(self):
+        self._store.clear_node_positions()
+
     def _flush_drag_edge_updates(self):
         dirty = self._dirty_drag_nodes.copy()
         self._dirty_drag_nodes.clear()
@@ -2694,6 +2697,15 @@ class NetworkGraphView(QGraphicsView):
             node_sizes[name] = (w, h)
             node_positions[name] = (random.uniform(-300, 300), random.uniform(-300, 300))
         
+        saved_positions = {}
+        for name in node_positions:
+            saved = self._store.get_node_position(name)
+            if saved:
+                saved_positions[name] = saved
+        if saved_positions:
+            node_positions.update(saved_positions)
+        all_saved = len(saved_positions) == len(node_positions)
+        
         edges_list = []
         for kw in keywords:
             name = kw.get('name')
@@ -2759,7 +2771,7 @@ class NetworkGraphView(QGraphicsView):
         except ImportError:
             has_numpy = False
         
-        if has_numpy and len(node_positions) > 2:
+        if has_numpy and len(node_positions) > 2 and not all_saved:
             names = list(node_positions.keys())
             n = len(names)
             ni = {name: i for i, name in enumerate(names)}
@@ -2812,7 +2824,7 @@ class NetworkGraphView(QGraphicsView):
                 pos += vel
             
             node_positions = {names[i]: (float(pos[i, 0]), float(pos[i, 1])) for i in range(n)}
-        else:
+        elif not all_saved:
             velocities = {name: [0.0, 0.0] for name in node_positions}
             # 计算非 NumPy 版本的中心引力权重
             gravity_weights_numpy = {}
@@ -2873,6 +2885,9 @@ class NetworkGraphView(QGraphicsView):
                         node_positions[name][0] + velocities[name][0],
                         node_positions[name][1] + velocities[name][1]
                     )
+        
+        if saved_positions and not all_saved:
+            node_positions.update(saved_positions)
         
         for kw in keywords:
             name = kw.get('name', '?')

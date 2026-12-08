@@ -2787,6 +2787,7 @@ class KeywordTab(BaseTab):
         path = self._get_graph_layout_path()
         if os.path.exists(path):
             os.remove(path)
+        self.network_graph_view.clear_saved_positions()
         keywords = keyword_manager.load_keywords()
         self.network_graph_view.build_graph(keywords)
         logger.info("[OK] 布局已重置，重新计算力导向位置")
