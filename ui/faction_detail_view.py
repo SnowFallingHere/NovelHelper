@@ -9,7 +9,7 @@ from ..core.language_manager import language_manager
 
 logger = logging.getLogger(__name__)
 
-_t = lambda k, d='': theme_manager.get(k, d)
+_t = lambda k, d=None: theme_manager.get(k, d)
 
 
 class FactionDetailView(QWidget):

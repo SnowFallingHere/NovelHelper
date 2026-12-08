@@ -28,7 +28,7 @@ logger = logging.getLogger(__name__)
 from ..core.theme_manager import theme_manager
 from ..core.language_manager import language_manager
 
-def _theme(key, fallback=''):
+def _theme(key, fallback=None):
     return theme_manager.get(key, fallback)
 
 def calculate_luminance(color: QColor) -> float:

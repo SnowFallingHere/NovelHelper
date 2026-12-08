@@ -63,7 +63,7 @@ class KeywordTab(KeywordListViewMixin, KeywordCardViewMixin, KeywordFrequencyVie
         self._freq_data = None
         self._selected_rejected_words = set()
         self._selected_freq_words = set()
-        self._rejected_confirm_disabled = ConfigManager.get('Frequency', 'reject_confirm_disabled', fallback='0') == '1'
+        self._rejected_confirm_disabled = ConfigManager.get_bool('Frequency', 'reject_confirm_disabled', fallback=False)
 
         # 视图管理（组织卡&族谱图）
         self._current_view_mode = ViewMode.LIST
@@ -93,8 +93,8 @@ class KeywordTab(KeywordListViewMixin, KeywordCardViewMixin, KeywordFrequencyVie
         self.kw_body_color = ConfigManager.get('UI', 'kw_body_color', fallback='#212529')
         
         # 链接样式
-        self.link_bold = ConfigManager.get('UI', 'link_bold', fallback='0') == '1'
-        self.link_italic = ConfigManager.get('UI', 'link_italic', fallback='1') == '1'
+        self.link_bold = ConfigManager.get_bool('UI', 'link_bold', fallback=False)
+        self.link_italic = ConfigManager.get_bool('UI', 'link_italic', fallback=True)
         
         # 图标字体
         self.graph_font_size = int(ConfigManager.get('UI', 'graph_font_size', fallback='14'))
@@ -335,7 +335,7 @@ class KeywordTab(KeywordListViewMixin, KeywordCardViewMixin, KeywordFrequencyVie
         )
         self.network_graph_view.set_custom_rules(self._load_graph_rules())
         self.network_graph_view.set_faction_detail_callback(self._export_faction_structure)
-        follow = ConfigManager.get('Theme', 'graph_bg_follow_theme', fallback='1') == '1'
+        follow = ConfigManager.get_bool('Theme', 'graph_bg_follow_theme', fallback=True)
         if follow:
             bg = theme_manager.get('graph_bg', '#F8F9FA')
         else:
@@ -544,13 +544,13 @@ class KeywordTab(KeywordListViewMixin, KeywordCardViewMixin, KeywordFrequencyVie
         """缩放尺寸（保留接口）"""
         return size
 
-    def _t(self, key, fallback=''):
+    def _t(self, key, fallback=None):
         """获取当前主题颜色"""
         return theme_manager.get(key, fallback)
 
     def _is_dark(self):
         """判断当前是否为暗色主题"""
-        bg = self._t('bg_color', '#F8F9FA')
+        bg = self._t('bg_color')
         if bg.startswith('#') and len(bg) >= 7:
             r, g, b = int(bg[1:3], 16), int(bg[3:5], 16), int(bg[5:7], 16)
             return (r + g + b) < 384

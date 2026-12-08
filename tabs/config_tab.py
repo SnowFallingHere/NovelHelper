@@ -67,12 +67,12 @@ class ConfigTab(BaseTab):
         self.kw_link_color = ConfigManager.get('UI', 'kw_link_color', fallback='#0078D4')
         
         # 链接样式
-        self.link_italic = ConfigManager.get('UI', 'link_italic', fallback='1') == '1'
-        self.link_bold = ConfigManager.get('UI', 'link_bold', fallback='0') == '1'
+        self.link_italic = ConfigManager.get_bool('UI', 'link_italic', fallback=True)
+        self.link_bold = ConfigManager.get_bool('UI', 'link_bold', fallback=False)
         
         # 网络图配置
         self.graph_bg = ConfigManager.get('Theme', 'graph_bg_color', fallback='#F8F9FA')
-        self.graph_bg_follow_theme = ConfigManager.get('Theme', 'graph_bg_follow_theme', fallback='1') == '1'
+        self.graph_bg_follow_theme = ConfigManager.get_bool('Theme', 'graph_bg_follow_theme', fallback=True)
         
         # 节点视觉效果差异化配置
         self.enable_glow = ConfigManager.get_int('Graph', 'enable_glow', fallback=1) == 1
@@ -88,8 +88,8 @@ class ConfigTab(BaseTab):
         # 词频配置
         self.freq_min_len = int(ConfigManager.get('Frequency', 'min_word_length', fallback='2'))
         self.freq_min_occ = int(ConfigManager.get('Frequency', 'min_occurrences', fallback='3'))
-        self.freq_stopwords = ConfigManager.get('Frequency', 'filter_stopwords', fallback='1') == '1'
-        self.freq_keywords_only = ConfigManager.get('Frequency', 'keywords_only', fallback='0') == '1'
+        self.freq_stopwords = ConfigManager.get_bool('Frequency', 'filter_stopwords', fallback=True)
+        self.freq_keywords_only = ConfigManager.get_bool('Frequency', 'keywords_only', fallback=False)
         self.freq_stale_ratio = int(float(ConfigManager.get('Frequency', 'stale_ratio', fallback='3.0')))
         self.freq_stale_gap = int(ConfigManager.get('Frequency', 'stale_gap', fallback='3'))
         

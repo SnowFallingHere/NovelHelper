@@ -156,6 +156,13 @@ class ConfigManager:
             return float(cls.get(section, key, fallback))
         except (ValueError, TypeError):
             return fallback
+
+    @classmethod
+    def get_bool(cls, section, key, fallback=False):
+        value = cls.get(section, key, None)
+        if value is None:
+            return fallback
+        return str(value).strip().lower() in ('1', 'true', 'yes', 'on')
     
     @classmethod
     def set(cls, section, key, value):

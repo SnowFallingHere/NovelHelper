@@ -10,6 +10,7 @@ from PyQt5.QtGui import QColor
 from typing import Dict, Any, Optional
 
 from .file_manager import get_resource_dir
+from .theme_tokens import DEFAULT_THEME_TOKENS
 
 logger = logging.getLogger(__name__)
 
@@ -85,7 +86,12 @@ class ThemeManager:
     def get(self, key: str, fallback: Any = None) -> Any:
         if key in self._runtime:
             return self._runtime[key]
-        return self.get_current_theme().get(key, fallback)
+        theme = self.get_current_theme()
+        if key in theme:
+            return theme[key]
+        if key in DEFAULT_THEME_TOKENS:
+            return DEFAULT_THEME_TOKENS[key]
+        return fallback
 
     def set(self, key: str, value: Any):
         self._runtime[key] = value
@@ -99,11 +105,10 @@ class ThemeManager:
 
     def theme_css(self) -> str:
         """生成内联CSS字符串，用于QTextBrowser等HTML内容"""
-        t = self.get_current_theme()
-        bg = t.get('bg_color', '#F8F9FA')
-        fg = t.get('fg_color', '#212529')
-        accent = t.get('accent_color', '#0078D4')
-        font = t.get('font_family', "'Segoe UI', 'Microsoft YaHei', sans-serif")
+        bg = self.get('bg_color')
+        fg = self.get('fg_color')
+        accent = self.get('accent_color')
+        font = self.get('font_family')
         return f"body{{background-color:{bg};color:{fg};font-family:{font};}}a{{color:{accent};text-decoration:none;}}a:hover{{color:{accent};text-decoration:underline;}}"
 
 theme_manager = ThemeManager()

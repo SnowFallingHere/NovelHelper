@@ -269,7 +269,7 @@ class NovelHelper(AcrylicWindow):
         if 'keyword' in self._tab_instances:
             view = getattr(self._tab_instances['keyword'], 'network_graph_view', None)
             if view:
-                follow = ConfigManager.get('Theme', 'graph_bg_follow_theme', fallback='1') == '1'
+                follow = ConfigManager.get_bool('Theme', 'graph_bg_follow_theme', fallback=True)
                 if follow:
                     bg = theme_manager.get('graph_bg', '#F8F9FA')
                 else:

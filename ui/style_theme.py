@@ -6,33 +6,33 @@
 from ..core.theme_manager import theme_manager
 
 
-def _t(key, fallback=''):
+def _t(key, fallback=None):
     return theme_manager.get(key, fallback)
 
 
 def _is_dark():
-    bg = _t('bg_color', '#F8F9FA')
+    bg = _t('bg_color')
     r, g, b = int(bg[1:3], 16), int(bg[3:5], 16), int(bg[5:7], 16)
     return (r + g + b) < 384
 
 
 # ── 全局变量（向后兼容） ──
-BG_COLOR = _t('bg_color', '#F8F9FA')
-FG_COLOR = _t('fg_color', '#212529')
-ACCENT_COLOR = _t('accent_color', '#0078D4')
-ACCENT_DIM = _t('accent_dim', '#0078D420')
-BORDER_COLOR = _t('border_color', '#DEE2E6')
-ERROR_COLOR = _t('error_color', '#D13438')
-WARN_COLOR = _t('warn_color', '#FF8C00')
-CARD_BG = _t('card_bg', '#FFFFFF')
-CARD_BORDER = _t('card_border', '#E5E5E5')
-NODE_COLORS = _t('node_colors', {})
-GRAPH_BG = _t('graph_bg', '#F8F9FA')
-GRAPH_GRID = _t('graph_grid', '#E9ECEF')
-GRAPH_ACCENT = _t('graph_accent', '#0078D4')
-MATRIX_GRADIENT = _t('matrix_gradient', 'none')
-MATRIX_DIM = _t('matrix_dim', 'transparent')
-RELATION_COLORS = _t('relation_colors', {})
+BG_COLOR = _t('bg_color')
+FG_COLOR = _t('fg_color')
+ACCENT_COLOR = _t('accent_color')
+ACCENT_DIM = _t('accent_dim')
+BORDER_COLOR = _t('border_color')
+ERROR_COLOR = _t('error_color')
+WARN_COLOR = _t('warn_color')
+CARD_BG = _t('card_bg')
+CARD_BORDER = _t('card_border')
+NODE_COLORS = _t('node_colors')
+GRAPH_BG = _t('graph_bg')
+GRAPH_GRID = _t('graph_grid')
+GRAPH_ACCENT = _t('graph_accent')
+MATRIX_GRADIENT = _t('matrix_gradient')
+MATRIX_DIM = _t('matrix_dim')
+RELATION_COLORS = _t('relation_colors')
 
 
 # ── 通用样式函数（从当前主题 JSON 取值） ──
