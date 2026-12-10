@@ -16,6 +16,25 @@ logger = logging.getLogger(__name__)
 
 _THEMES_DIR = os.path.join(get_resource_dir(), 'themes')
 
+# 旧主题名 → 当前主题名（配置里可能仍存着历史值）
+LEGACY_THEME_ALIASES = {'matrix': 'navy'}
+
+
+def normalize_theme_name(name: str) -> str:
+    """把历史主题名映射到现行主题名。"""
+    return LEGACY_THEME_ALIASES.get(name, name)
+
+
+def _luminance(hex_color: str) -> float:
+    h = (hex_color or '').lstrip('#')
+    if len(h) != 6:
+        return 1.0
+    try:
+        r, g, b = int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+    except ValueError:
+        return 1.0
+    return (0.299 * r + 0.587 * g + 0.114 * b) / 255.0
+
 
 def _load_theme_from_json(path: str) -> Optional[dict]:
     try:
@@ -76,12 +95,25 @@ class ThemeManager:
 
     # ── 读写 ──
     def set_theme(self, theme_name: str) -> bool:
+        theme_name = normalize_theme_name(theme_name)
         if theme_name in _ALL_THEMES:
             self._current = theme_name
             logger.info(f"主题切换为: {theme_name}")
             return True
         logger.warning(f"未知主题: {theme_name}，可用: {list(_ALL_THEMES.keys())}")
         return False
+
+    @property
+    def is_dark(self) -> bool:
+        """主题是否为暗色。优先读 JSON 的 is_dark，缺失时按背景亮度推断。"""
+        value = self._runtime.get('is_dark')
+        if value is None:
+            value = self.get_current_theme().get('is_dark')
+        if isinstance(value, bool):
+            return value
+        if isinstance(value, str):
+            return value.strip().lower() in ('1', 'true', 'yes')
+        return _luminance(self.get('bg_color', '#FFFFFF')) < 0.5
 
     def get(self, key: str, fallback: Any = None) -> Any:
         if key in self._runtime:

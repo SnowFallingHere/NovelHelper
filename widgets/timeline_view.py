@@ -366,9 +366,11 @@ class TimelineView(QWidget):
         self._chapter_items.clear()
 
         if not self._data:
+            from ..core.theme_manager import theme_manager as _tm_empty
             empty_text = QGraphicsTextItem(language_manager.tr("timeline_no_data"))
-            empty_text.setDefaultTextColor(QColor('#556655'))
-            empty_text.setFont(QFont('Microsoft YaHei', 14))
+            empty_text.setDefaultTextColor(
+                QColor(_tm_empty.get('text_secondary', '#6C757D')))
+            empty_text.setFont(QFont(_tm_empty.get('font_family', 'Microsoft YaHei'), 14))
             self.scene.addItem(empty_text)
             return
 

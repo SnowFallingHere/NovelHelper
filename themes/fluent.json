@@ -1,10 +1,20 @@
 {
     "name": "fluent",
     "display_name": "现代流畅 (Fluent)",
+    "is_dark": false,
     "bg_color": "#F8F9FA",
+    "surface": "#F8F9FA",
+    "surface_raised": "#FFFFFF",
+    "surface_sunken": "#FFFFFF",
     "fg_color": "#212529",
+    "text_secondary": "#6C757D",
     "border_color": "#DEE2E6",
+    "border_width": "1px",
+    "hover_bg": "#E8E8E8",
+    "hover_alpha": 0.06,
     "accent_color": "#0078D4",
+    "on_accent": "#FFFFFF",
+    "accent_dim": "rgba(0,120,212,0.18)",
     "error_color": "#D13438",
     "warn_color": "#FF8C00",
     "success_color": "#107C10",
@@ -67,7 +77,5 @@
         "conflicts_with": "#D13438",
         "replaces": "#FF8C00",
         "merges_with": "#00B7C3"
-    },
-    "matrix_gradient": "none",
-    "matrix_dim": "transparent"
+    }
 }

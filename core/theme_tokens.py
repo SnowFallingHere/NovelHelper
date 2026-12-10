@@ -9,12 +9,19 @@ class ThemeToken:
     BG = 'bg_color'
     FG = 'fg_color'
     BORDER = 'border_color'
+    BORDER_WIDTH = 'border_width'
     ACCENT = 'accent_color'
     ACCENT_DIM = 'accent_dim'
+    ON_ACCENT = 'on_accent'
     ERROR = 'error_color'
     WARN = 'warn_color'
     SUCCESS = 'success_color'
     INFO = 'info_color'
+    IS_DARK = 'is_dark'
+    SURFACE = 'surface'
+    SURFACE_RAISED = 'surface_raised'
+    SURFACE_SUNKEN = 'surface_sunken'
+    HOVER_ALPHA = 'hover_alpha'
     BTN_BG = 'btn_bg_color'
     BTN_HOVER = 'btn_hover_color'
     INPUT_BG = 'input_bg_color'
@@ -42,20 +49,25 @@ class ThemeToken:
     GRAPH_ACCENT = 'graph_accent'
     NODE_COLORS = 'node_colors'
     RELATION_COLORS = 'relation_colors'
-    MATRIX_GRADIENT = 'matrix_gradient'
-    MATRIX_DIM = 'matrix_dim'
 
 
 DEFAULT_THEME_TOKENS = {
     ThemeToken.BG: '#F8F9FA',
     ThemeToken.FG: '#212529',
     ThemeToken.BORDER: '#DEE2E6',
+    ThemeToken.BORDER_WIDTH: '1px',
     ThemeToken.ACCENT: '#0078D4',
-    ThemeToken.ACCENT_DIM: '#0078D420',
+    ThemeToken.ACCENT_DIM: 'rgba(0,120,212,0.18)',
+    ThemeToken.ON_ACCENT: '#FFFFFF',
     ThemeToken.ERROR: '#D13438',
     ThemeToken.WARN: '#FF8C00',
     ThemeToken.SUCCESS: '#107C10',
     ThemeToken.INFO: '#0078D4',
+    ThemeToken.IS_DARK: False,
+    ThemeToken.SURFACE: '#F8F9FA',
+    ThemeToken.SURFACE_RAISED: '#FFFFFF',
+    ThemeToken.SURFACE_SUNKEN: '#FFFFFF',
+    ThemeToken.HOVER_ALPHA: 0.08,
     ThemeToken.BTN_BG: '#0078D4',
     ThemeToken.BTN_HOVER: '#106EBE',
     ThemeToken.INPUT_BG: '#FFFFFF',
@@ -83,6 +95,4 @@ DEFAULT_THEME_TOKENS = {
     ThemeToken.GRAPH_ACCENT: '#0078D4',
     ThemeToken.NODE_COLORS: {},
     ThemeToken.RELATION_COLORS: {},
-    ThemeToken.MATRIX_GRADIENT: 'none',
-    ThemeToken.MATRIX_DIM: 'transparent',
 }

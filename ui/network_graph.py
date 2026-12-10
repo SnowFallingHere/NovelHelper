@@ -22,6 +22,7 @@ from PyQt5.QtGui import (QFont, QColor, QPen, QBrush, QPainter, QPainterPath,
                           QImage, QCursor, QPixmap, QSurfaceFormat, QTransform)
 from .graph_style import GraphStyle
 from ..core.graph_store import MemoryGraphStore
+from .style_theme import menu_style
 
 logger = logging.getLogger(__name__)
 
@@ -30,6 +31,25 @@ from ..core.language_manager import language_manager
 
 def _theme(key, fallback=None):
     return theme_manager.get(key, fallback)
+
+
+# 主题缺失 node_colors 时的中性回退色
+_DEFAULT_TYPE_COLORS = {
+    'character': '#4C9AFF', 'skill': '#F87171', 'location': '#22D3EE',
+    'item': '#FBBF24', 'foreshadowing': '#FB923C', 'relationship': '#C084FC',
+    'custom': '#94A3B8', 'adventure': '#F472B6', 'faction': '#A78BFA',
+    'time_point': '#FACC15',
+}
+
+
+def _type_colors():
+    """节点类型色：主题 node_colors 优先，缺失项用中性回退。"""
+    colors = dict(_DEFAULT_TYPE_COLORS)
+    custom = theme_manager.get('node_colors')
+    if isinstance(custom, dict):
+        colors.update({k: v for k, v in custom.items() if v})
+    return colors
+
 
 def calculate_luminance(color: QColor) -> float:
     """
@@ -716,7 +736,7 @@ class SciFiNodeItem(QGraphicsItem):
     
     def _draw_label(self, painter, c, r):
         label = _node_label(self.node_type)
-        painter.setFont(QFont('Consolas', 8))
+        painter.setFont(QFont(theme_manager.get('font_family', 'Microsoft YaHei'), 8))
         painter.setPen(QColor(c.red(), c.green(), c.blue(), 180))
         if self.node_type == 'character':
             painter.drawText(QPointF(-r + 2, -r - 8), label)
@@ -960,7 +980,7 @@ class SciFiEdge:
         elif self.arrow_type == 'question':
             txt = QGraphicsTextItem('?')
             txt.setDefaultTextColor(mid_color)
-            txt.setFont(QFont('Consolas', 12, QFont.Bold))
+            txt.setFont(QFont(theme_manager.get('font_family', 'Microsoft YaHei'), 12, QFont.Bold))
             txt.setPos(-txt.boundingRect().width() / 2, -txt.boundingRect().height() / 2)
             self.scene.addItem(txt)
             self._arrow_item = txt
@@ -968,7 +988,7 @@ class SciFiEdge:
         elif self.arrow_type == 'plus':
             txt = QGraphicsTextItem('+')
             txt.setDefaultTextColor(mid_color)
-            txt.setFont(QFont('Consolas', 14, QFont.Bold))
+            txt.setFont(QFont(theme_manager.get('font_family', 'Microsoft YaHei'), 14, QFont.Bold))
             txt.setPos(-txt.boundingRect().width() / 2, -txt.boundingRect().height() / 2)
             self.scene.addItem(txt)
             self._arrow_item = txt
@@ -1714,12 +1734,7 @@ class NetworkGraphView(QGraphicsView):
         return positions
 
     def _get_type_colors(self):
-        return {
-            'character': '#00ff88', 'skill': '#ff4466', 'location': '#00ccff',
-            'item': '#ffcc00', 'foreshadowing': '#ff8c42', 'relationship': '#cc66ff',
-            'custom': '#88aacc', 'adventure': '#ff8c42', 'faction': '#9933ff',
-            'time_point': '#ffd700'
-        }
+        return _type_colors()
     
     def scrollContentsBy(self, dx, dy):
         super().scrollContentsBy(dx, dy)
@@ -1989,13 +2004,8 @@ class NetworkGraphView(QGraphicsView):
     def _add_node_to_graph(self, kw, x, y):
         name = kw.get('name', '?')
         t = kw.get('type', 'custom')
-        type_colors = {
-            'character': '#00ff88', 'skill': '#ff4466', 'location': '#00ccff',
-            'item': '#ffcc00', 'foreshadowing': '#ff8c42', 'relationship': '#cc66ff',
-            'custom': '#88aacc', 'adventure': '#ff8c42', 'faction': '#9933ff',
-            'time_point': '#ffd700'
-        }
-        color = type_colors.get(t, '#88aacc')
+        type_colors = _type_colors()
+        color = kw.get('color') or type_colors.get(t, '#94A3B8')
         node = SciFiNodeItem(name, t, color, x, y, style=self._style)
         node._on_double_click = self._on_node_double_click
         node._on_right_click = self._on_node_right_click
@@ -2041,28 +2051,7 @@ class NetworkGraphView(QGraphicsView):
             return
         sorted_types = sorted(RELATION_CATEGORIES.items(), key=lambda x: _relation_label(x[0]))
         menu = QMenu(self)
-        # 统一的黑客帝国风格菜单样式
-        menu.setStyleSheet("""
-            QMenu {
-                background-color: #0a0f14;
-                color: #00ff41;
-                border: 2px solid #00AA30;
-                border-radius: 6px;
-                padding: 6px;
-                font-family: 'Microsoft YaHei', 'Consolas', monospace;
-                font-size: 13px;
-            }
-            QMenu::item {
-                padding: 8px 24px;
-                border-radius: 4px;
-                margin: 2px 4px;
-            }
-            QMenu::item:selected {
-                background-color: #002a10;
-                color: #00ff88;
-                border: 1px solid #00AA3050;
-            }
-        """)
+        menu.setStyleSheet(menu_style())
         for rel_key, rel_info in sorted_types:
             action = menu.addAction(_relation_label(rel_key))
             action.setData(rel_key)
@@ -2075,40 +2064,8 @@ class NetworkGraphView(QGraphicsView):
 
     def _on_node_right_click(self, node_name, screen_pos, scene_pos):
         menu = QMenu(self)
-        # 统一的黑客帝国风格菜单样式
-        menu.setStyleSheet("""
-            QMenu {
-                background-color: #0a0f14;
-                color: #00ff41;
-                border: 2px solid #00AA30;
-                border-radius: 6px;
-                padding: 6px;
-                font-family: 'Microsoft YaHei', 'Consolas', monospace;
-                font-size: 13px;
-            }
-            QMenu::item {
-                padding: 8px 24px;
-                border-radius: 4px;
-                margin: 2px 4px;
-            }
-            QMenu::item:selected {
-                background-color: #002a10;
-                color: #00ff88;
-                border: 1px solid #00AA3050;
-            }
-            QMenu::item:disabled {
-                color: #556655;
-            }
-            QMenu::separator {
-                height: 2px;
-                background-color: #00AA3030;
-                margin: 6px 12px;
-            }
-            QMenu::indicator {
-                width: 16px;
-                height: 16px;
-            }
-        """)
+        # 统一主题菜单样式
+        menu.setStyleSheet(menu_style())
         
         info = self.node_items.get(node_name, {})
         kw = info.get('keyword', {}) if info else {}
@@ -2163,13 +2120,8 @@ class NetworkGraphView(QGraphicsView):
             kw = data.get('keyword', {})
             kw['type'] = new_type
             data['item'].node_type = new_type
-            type_colors = {
-                'character': '#00ff88', 'skill': '#ff4466', 'location': '#00ccff',
-                'item': '#ffcc00', 'foreshadowing': '#ff8c42', 'relationship': '#cc66ff',
-                'custom': '#88aacc', 'adventure': '#ff8c42', 'faction': '#9933ff',
-                'time_point': '#ffd700'
-            }
-            data['item'].base_color = QColor(type_colors.get(new_type, '#88aacc'))
+            type_colors = _type_colors()
+            data['item'].base_color = QColor(type_colors.get(new_type, '#94A3B8'))
             data['item'].update()
         self._legend_overlay.refresh(self._get_type_colors(), self._group_keywords_by_type())
 
@@ -2223,40 +2175,8 @@ class NetworkGraphView(QGraphicsView):
 
         rel_label = _relation_label(edge.rel_type)
         menu = QMenu(self)
-        # 统一的黑客帝国风格菜单样式
-        menu.setStyleSheet("""
-            QMenu {
-                background-color: #0a0f14;
-                color: #00ff41;
-                border: 2px solid #00AA30;
-                border-radius: 6px;
-                padding: 6px;
-                font-family: 'Microsoft YaHei', 'Consolas', monospace;
-                font-size: 13px;
-            }
-            QMenu::item {
-                padding: 8px 24px;
-                border-radius: 4px;
-                margin: 2px 4px;
-            }
-            QMenu::item:selected {
-                background-color: #002a10;
-                color: #00ff88;
-                border: 1px solid #00AA3050;
-            }
-            QMenu::item:disabled {
-                color: #556655;
-            }
-            QMenu::separator {
-                height: 2px;
-                background-color: #00AA3030;
-                margin: 6px 12px;
-            }
-            QMenu::indicator {
-                width: 16px;
-                height: 16px;
-            }
-        """)
+        # 统一主题菜单样式
+        menu.setStyleSheet(menu_style())
 
         title = menu.addAction(f"{from_name} -> {to_name} [{rel_label}]")
         title.setEnabled(False)
@@ -2569,7 +2489,7 @@ class NetworkGraphView(QGraphicsView):
         self._connect_dragging = True
 
         self._connect_line = QGraphicsPathItem()
-        pen = QPen(QColor(_theme('accent_color', '#00ff88')))
+        pen = QPen(QColor(_theme('accent_color', '#0078D4')))
         pen.setStyle(Qt.DashLine)
         pen.setWidth(2)
         self._connect_line.setPen(pen)
@@ -2665,19 +2585,8 @@ class NetworkGraphView(QGraphicsView):
         from math import log1p
         log_max = log1p(max_freq)
         
-        type_colors = _theme('node_colors', {
-            'character': '#00ff88',
-            'skill': '#ff4466',
-            'location': '#00ccff',
-            'item': '#ffcc00',
-            'foreshadowing': '#ff8c42',
-            'relationship': '#cc66ff',
-            'custom': '#88aacc',
-            'adventure': '#ff8c42',
-            'faction': '#9933ff',
-            'time_point': '#ffd700'
-        })
-        
+        type_colors = _type_colors()
+
         type_order = ['character', 'skill', 'item', 'location',
                       'foreshadowing', 'relationship', 'custom',
                       'adventure', 'faction', 'time_point']

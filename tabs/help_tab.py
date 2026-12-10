@@ -255,7 +255,7 @@ class HelpTab(BaseTab):
 
         <hr>
 
-        <p style='text-align:center; color:#556655; font-size:{int(fs*0.85)}px;'>
+        <p style='text-align:center; color:{t.get("text_secondary", "#6C757D")}; font-size:{int(fs*0.85)}px;'>
         {language_manager.tr('app_title')} — 祝您写作顺利
         </p>
         """

@@ -109,12 +109,16 @@ def main():
 
         config_module = import_module(f'{_package_name}.core.config_manager')
         ConfigManager = config_module.ConfigManager
+        theme_module = import_module(f'{_package_name}.core.theme_manager')
+        theme_manager = theme_module.theme_manager
 
         theme_name = ConfigManager.get('UI', 'theme', fallback='fluent')
-        if theme_name == 'matrix':
-            setTheme(Theme.DARK)
-        else:
-            setTheme(Theme.LIGHT)
+        normalized = theme_module.normalize_theme_name(theme_name)
+        if normalized != theme_name:
+            # 历史主题名迁移（matrix → navy）
+            ConfigManager.set('UI', 'theme', normalized)
+        theme_manager.set_theme(normalized)
+        setTheme(Theme.DARK if theme_manager.is_dark else Theme.LIGHT)
 
         main_window_module = import_module(f'{_package_name}.main_window')
         MainWindow = main_window_module.NovelHelper

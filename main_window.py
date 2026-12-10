@@ -15,7 +15,7 @@ from qfluentwidgets import (
 from .core.config_manager import ConfigManager
 from .core.language_manager import language_manager
 from .core.file_manager import file_manager
-from .core.theme_manager import theme_manager
+from .core.theme_manager import theme_manager, normalize_theme_name
 
 from .tabs.base_tab import BaseTab, initialize_tab_if_needed
 from .tabs.create_tab import CreateTab
@@ -43,7 +43,10 @@ class NovelHelper(FluentWindow):
         self._geometry_restored = False
 
         theme_name = ConfigManager.get('UI', 'theme', fallback='fluent')
-        theme_manager.set_theme(theme_name)
+        normalized = normalize_theme_name(theme_name)
+        if normalized != theme_name:
+            ConfigManager.set('UI', 'theme', normalized)
+        theme_manager.set_theme(normalized)
 
         super().__init__()
 
@@ -259,7 +262,7 @@ class NovelHelper(FluentWindow):
 
     def _on_config_applied(self):
         theme_name = ConfigManager.get('UI', 'theme', fallback='fluent')
-        theme_manager.set_theme(theme_name)
+        theme_manager.set_theme(normalize_theme_name(theme_name))
         self._sync_qfluent_theme()
         self.load_config_values()
         apply_global_stylesheet()

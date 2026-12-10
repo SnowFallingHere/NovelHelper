@@ -11,9 +11,43 @@ def _t(key, fallback=None):
 
 
 def _is_dark():
-    bg = _t('bg_color')
-    r, g, b = int(bg[1:3], 16), int(bg[3:5], 16), int(bg[5:7], 16)
-    return (r + g + b) < 384
+    """当前是否暗色主题（由主题 token 决定，而非猜测）。"""
+    return theme_manager.is_dark
+
+
+def _border_width():
+    return theme_manager.get('border_width', '1px')
+
+
+def _hex_to_rgb(hex_color, default=(0, 0, 0)):
+    h = (hex_color or '').lstrip('#')
+    if len(h) == 3:
+        h = ''.join(c * 2 for c in h)
+    if len(h) != 6:
+        return default
+    try:
+        return int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+    except ValueError:
+        return default
+
+
+def _mix_hex(base, top, alpha):
+    """把 top 按 alpha 混到 base 上，返回实色。
+
+    QSS 里半透明叠加会透出父控件，颜色不可控；先算成实色更稳定。
+    """
+    br, bg, bb = _hex_to_rgb(base, (255, 255, 255))
+    tr, tg, tb = _hex_to_rgb(top, (0, 0, 0))
+    r = int(round(tr * alpha + br * (1 - alpha)))
+    g = int(round(tg * alpha + bg * (1 - alpha)))
+    b = int(round(tb * alpha + bb * (1 - alpha)))
+    return '#%02X%02X%02X' % (min(255, r), min(255, g), min(255, b))
+
+
+def _on_color(hex_color):
+    """实色底上的文字色：亮底用深色字，暗底用浅色字。"""
+    r, g, b = _hex_to_rgb(hex_color, (255, 255, 255))
+    return '#0B1220' if (0.299 * r + 0.587 * g + 0.114 * b) / 255.0 > 0.62 else '#FFFFFF'
 
 
 def _qss_rgba(hex_color, alpha):
@@ -46,40 +80,143 @@ NODE_COLORS = _t('node_colors')
 GRAPH_BG = _t('graph_bg')
 GRAPH_GRID = _t('graph_grid')
 GRAPH_ACCENT = _t('graph_accent')
-MATRIX_GRADIENT = _t('matrix_gradient')
-MATRIX_DIM = _t('matrix_dim')
 RELATION_COLORS = _t('relation_colors')
+
+
+# ── 语义化按钮样式（按角色，而不是按主题明暗） ──
+
+def button_qss(kind='secondary', color=None, padding='7px 18px'):
+    """返回按钮 QSS。
+
+    kind:
+      primary   主操作 —— accent 实色底 + 自动对比文字
+      danger    危险操作 —— error 色实色底
+      warning   警示操作 —— warn 色实色底
+      ghost     轻量操作 —— 透明底 + accent 文字
+      secondary 默认 —— 抬升表面 + 细边框
+    """
+    t = theme_manager.get_current_theme()
+    accent = color or t.get('accent_color', '#0078D4')
+    fg = t.get('fg_color', '#212529')
+    surface = t.get('surface_raised') or t.get('card_bg', '#FFFFFF')
+    border = t.get('border_color', '#DEE2E6')
+    bw = _border_width()
+    radius = t.get('button_radius', '6px')
+    ff = t.get('font_family', "'Segoe UI', sans-serif")
+    alpha = float(t.get('hover_alpha', 0.08))
+    disabled_fg = _qss_rgba(fg, 0.38)
+    disabled_bg = _mix_hex(surface, fg, alpha * 0.4)
+
+    if kind == 'ghost':
+        return f"""
+        QPushButton {{
+            background-color: transparent;
+            color: {accent};
+            border: none;
+            border-radius: {radius};
+            padding: {padding};
+            font-weight: 500;
+            font-family: {ff};
+        }}
+        QPushButton:hover {{ background-color: {_qss_rgba(accent, 0.10)}; }}
+        QPushButton:pressed {{ background-color: {_qss_rgba(accent, 0.18)}; }}
+        QPushButton:disabled {{ color: {disabled_fg}; background-color: transparent; }}
+        """
+
+    if kind in ('primary', 'danger', 'warning'):
+        base = {'primary': accent,
+                'danger': t.get('error_color', '#D13438'),
+                'warning': t.get('warn_color', '#FF8C00')}[kind]
+        hover = _mix_hex(base, '#FFFFFF' if _is_dark() else '#000000', 0.12)
+        pressed = _mix_hex(base, '#000000', 0.14)
+        return f"""
+        QPushButton {{
+            background-color: {base};
+            color: {_on_color(base)};
+            border: none;
+            border-radius: {radius};
+            padding: {padding};
+            font-weight: 600;
+            font-family: {ff};
+        }}
+        QPushButton:hover {{ background-color: {hover}; }}
+        QPushButton:pressed {{ background-color: {pressed}; }}
+        QPushButton:disabled {{ background-color: {disabled_bg}; color: {disabled_fg}; }}
+        """
+
+    hover = _mix_hex(surface, fg, alpha)
+    pressed = _mix_hex(surface, fg, alpha * 1.8)
+    return f"""
+    QPushButton {{
+        background-color: {surface};
+        color: {fg};
+        border: {bw} solid {border};
+        border-radius: {radius};
+        padding: {padding};
+        font-weight: 500;
+        font-family: {ff};
+    }}
+    QPushButton:hover {{ background-color: {hover}; }}
+    QPushButton:pressed {{ background-color: {pressed}; }}
+    QPushButton:disabled {{ background-color: {disabled_bg}; color: {disabled_fg}; }}
+    """
+
+
+def menu_style():
+    """统一菜单样式（全部取自主题 token）。"""
+    t = theme_manager.get_current_theme()
+    fg = t.get('fg_color', '#212529')
+    accent = t.get('accent_color', '#0078D4')
+    card_bg = t.get('card_bg', '#FFFFFF')
+    border = t.get('border_color', '#DEE2E6')
+    radius = t.get('widget_radius', '6px')
+    ff = t.get('font_family', "'Segoe UI', sans-serif")
+    return f"""
+    QMenu {{
+        background-color: {card_bg};
+        color: {fg};
+        border: 1px solid {border};
+        border-radius: {radius};
+        padding: 4px;
+        font-family: {ff};
+        font-size: 13px;
+    }}
+    QMenu::item {{
+        padding: 7px 22px;
+        border-radius: 4px;
+        margin: 1px 3px;
+    }}
+    QMenu::item:selected {{
+        background-color: {_qss_rgba(accent, 0.16)};
+        color: {accent};
+    }}
+    QMenu::item:disabled {{
+        color: {_qss_rgba(fg, 0.38)};
+    }}
+    QMenu::separator {{
+        height: 1px;
+        background-color: {border};
+        margin: 5px 10px;
+    }}
+    """
 
 
 # ── 通用样式函数（从当前主题 JSON 取值） ──
 
 def button_style():
-    t = theme_manager.get_current_theme()
-    return f"""
-    QPushButton {{
-        background-color: {t.get('btn_bg_color', '#0078D4')};
-        color: {'#FFFFFF' if not _is_dark() else t.get('fg_color','#00FF41')};
-        border: {f"2px solid {t.get('border_color','#00AA30')}" if _is_dark() else 'none'};
-        border-radius: {t.get('button_radius','6px')};
-        padding: 10px 24px;
-        font-weight: {'bold' if _is_dark() else '500'};
-        font-family: {t.get('font_family', "'Segoe UI',sans-serif")};
-        font-size: 14px;
-    }}
-    QPushButton:hover {{ background-color: {t.get('btn_hover_color','#106EBE')}; }}
-    QPushButton:pressed {{ background-color: {t.get('btn_bg_color','#0078D4')}; }}
-    """
+    """全局默认按钮样式（次要按钮语义，主操作由 widget_factory 指定）。"""
+    return button_qss('secondary', padding='9px 20px')
 
 
 def input_style():
     t = theme_manager.get_current_theme()
     return f"""
     QLineEdit, QTextEdit, QTextBrowser {{
-        background-color: {t.get('input_bg_color','#FFFFFF')};
+        background-color: {t.get('surface_sunken') or t.get('input_bg_color','#FFFFFF')};
         color: {t.get('fg_color','#212529')};
-        border: {'2px' if _is_dark() else '1px'} solid {t.get('border_color','#DEE2E6')};
+        border: {_border_width()} solid {t.get('border_color','#DEE2E6')};
         border-radius: {t.get('input_radius','6px')};
-        padding: {'8px' if _is_dark() else '10px 12px'};
+        padding: 8px 10px;
         font-family: {t.get('font_family', "'Segoe UI',sans-serif")};
         font-size: 14px;
     }}
@@ -91,25 +228,24 @@ def input_style():
 
 def group_box_style():
     t = theme_manager.get_current_theme()
-    dark = _is_dark()
+    fg = t.get('fg_color', '#212529')
     return f"""
     QGroupBox {{
-        {f"background-color: {t.get('card_bg','#FFFFFF')};" if not dark else ''}
-        border: {'2px' if dark else '1px'} solid {t.get('border_color','#DEE2E6')};
+        background-color: {t.get('surface_raised') or t.get('card_bg','#FFFFFF')};
+        border: {_border_width()} solid {t.get('border_color','#DEE2E6')};
         border-radius: {t.get('card_radius','12px')};
         padding: 28px 16px 16px 16px;
-         {'padding-top: 20px;' if dark else ''}
-        color: {t.get('accent_color' if dark else 'fg_color','#212529')};
-        font-weight: {'bold' if dark else '600'};
+        color: {fg};
+        font-weight: 600;
         font-family: {t.get('font_family', "'Segoe UI',sans-serif")};
         font-size: 14px;
     }}
     QGroupBox::title {{
         subcontrol-origin: padding;
-        left: {'15px' if dark else '16px'};
-        top: {'4px' if dark else '8px'};
+        left: 16px;
+        top: 8px;
         padding: 0 8px;
-        color: {t.get('accent_color' if dark else 'fg_color','#212529')};
+        color: {fg};
     }}
     """
 
@@ -121,10 +257,9 @@ def scrollbar_qss(selector='QScrollBar'):
     card_bg / border_color / accent_color 推导，保证新主题也能正常显示。
     """
     t = theme_manager.get_current_theme()
-    dark = _is_dark()
 
     width = t.get('scroll_width', 12)
-    radius = t.get('scroll_radius', '2px' if dark else '5px')
+    radius = t.get('scroll_radius', '5px')
     track = t.get('scroll_track') or t.get('bg_color', '#F8F9FA')
     track_hover = t.get('scroll_track_hover') or track
     handle = t.get('scroll_handle') or t.get('border_color', '#DEE2E6')
@@ -205,7 +340,7 @@ def checkbox_style():
     QCheckBox::indicator {{
         width: 20px; height: 20px;
         border: 2px solid {t.get('accent_color','#0078D4')};
-        border-radius: {'2px' if _is_dark() else '4px'};
+        border-radius: 4px;
     }}
     QCheckBox::indicator:checked {{ background-color: {t.get('accent_color','#0078D4')}; }}
     """
@@ -219,9 +354,9 @@ def combo_box_style():
     QComboBox {{
         background-color: {t.get('input_bg_color','#FFFFFF')};
         color: {fg};
-        border: {'2px' if _is_dark() else '1px'} solid {t.get('border_color','#DEE2E6')};
+        border: {_border_width()} solid {t.get('border_color','#DEE2E6')};
         border-radius: {t.get('input_radius','6px')};
-        padding: {'6px 12px' if _is_dark() else '8px 14px'};
+        padding: 8px 14px;
         font-family: {t.get('font_family', "'Segoe UI',sans-serif")};
         font-size: 14px;
     }}
@@ -274,19 +409,20 @@ def combo_box_style():
 
 def tab_style():
     t = theme_manager.get_current_theme()
-    dark = _is_dark()
     return f"""
     QTabWidget::pane {{
-        {f"border: 2px solid {t.get('border_color','#00AA30')};" if dark else 'border: none;'}
+        border: none;
         background-color: transparent;
     }}
     QTabBar::tab {{
-        color: {t.get('fg_color','#212529')};
-        font-weight: {'bold' if dark else '500'};
+        color: {t.get('text_secondary','#6C757D')};
+        font-weight: 500;
         border-bottom: 2px solid transparent;
         padding: 8px 16px;
         margin-right: 4px;
-        {f"border: 2px solid {t.get('border_color','#00AA30')}; border-bottom: none;" if dark else ''}
+    }}
+    QTabBar::tab:hover {{
+        color: {t.get('fg_color','#212529')};
     }}
     QTabBar::tab:selected {{
         color: {t.get('accent_color','#0078D4')};
@@ -308,7 +444,6 @@ def apply_global_stylesheet(app=None):
         return
 
     t = theme_manager.get_current_theme()
-    dark = _is_dark()
 
     stylesheet = f"""
     /* ===== 全局基础样式 ===== */
@@ -345,7 +480,7 @@ def apply_global_stylesheet(app=None):
     /* ===== 进度条样式 ===== */
     QProgressBar {{
         background-color: {t.get('input_bg_color', '#FFFFFF')};
-        border: {'2px' if dark else '1px'} solid {t.get('border_color', '#DEE2E6')};
+        border: {_border_width()} solid {t.get('border_color', '#DEE2E6')};
         border-radius: {t.get('widget_radius', '6px')};
         text-align: center;
         color: {t.get('fg_color', '#212529')};
@@ -386,7 +521,7 @@ def apply_global_stylesheet(app=None):
         padding: 4px;
     }}
     QMenu::item:selected {{
-        background-color: {t.get('accent_color', '#0078D4')}30;
+        background-color: {_qss_rgba(t.get('accent_color', '#0078D4'), 0.16)};
         color: {t.get('accent_color', '#0078D4')};
     }}
 
@@ -403,17 +538,6 @@ def apply_global_stylesheet(app=None):
     }}
     QScrollArea > QWidget > QWidget {{
         background-color: transparent;
-    }}
-
-    /* ===== 底部操作栏样式 ===== */
-    #bottomBar {{
-        background-color: {t.get('card_bg', '#FFFFFF')};
-        border-top: 1px solid {t.get('border_color', '#DEE2E6')};
-    }}
-    #saveExitBtn {{
-        padding: 4px 16px;
-        font-size: 13px;
-        min-width: 100px;
     }}
     """
 
