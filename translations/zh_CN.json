@@ -70,6 +70,7 @@
         "follow_theme": "跟随主题默认",
         "font_family_label": "字体名称",
         "font_label": "字体",
+        "font_preview_sample": "预览：正文示例 Aa Bb 123 中文排版效果",
         "font_size_label": "字号:",
         "format_config": "格式配置",
         "format_error_text": "格式错误",

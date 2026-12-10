@@ -107,6 +107,30 @@ class ConfigTab(BaseTab):
         self.preview_font_size = int(ConfigManager.get('Format', 'preview_font_size', fallback='23'))
         self.format_help_font_size = int(ConfigManager.get('Format', 'format_help_font_size', fallback='20'))
     
+    def _update_font_preview(self):
+        """字体预览：按当前输入的字号/行高实时渲染示例文本（并随主题刷新）。"""
+        if not hasattr(self, '_font_preview'):
+            return
+
+        def _qss():
+            size = self.config_base_font.value()
+            lh = self.config_line_height.value()
+            fg = theme_manager.get('fg_color', '#212529')
+            secondary = theme_manager.get('text_secondary', '#6C757D')
+            border = theme_manager.get('border_color', '#DEE2E6')
+            card_bg = theme_manager.get('card_bg', '#FFFFFF')
+            family = theme_manager.get(
+                'font_family', "'Segoe UI', 'Microsoft YaHei UI', sans-serif")
+            return (f"QLabel {{ color: {fg}; background: {card_bg};"
+                    f" border: 1px dashed {border}; border-radius: 6px;"
+                    f" padding: 6px 10px; font-size: {size}px;"
+                    f" line-height: {lh}; font-family: {family}; }}"
+                    f" QLabel::before {{ color: {secondary}; }}")
+
+        self._font_preview.setText(language_manager.tr("font_preview_sample"))
+        self._font_preview.setStyleSheet(_qss())
+        theme_manager.bind_style(self._font_preview, _qss)
+
     def _style_groupbox(self, group):
         """统一 QGroupBox 样式（绑定主题 token，切换主题自动刷新）"""
         h2_size = max(10, self.base_title_size - 2)
@@ -219,6 +243,15 @@ QGroupBox::title {{
         self.config_line_height.setSingleStep(0.05)
         self.config_line_height.setValue(self.line_height)
         self._ui_form.addRow(language_manager.tr("line_height_label"), self.config_line_height)
+
+        # 字号/行高实时预览：改数字立刻看到效果，不用先保存
+        self._font_preview = QLabel()
+        self._font_preview.setWordWrap(True)
+        self._font_preview.setMinimumHeight(34)
+        self._ui_form.addRow("", self._font_preview)
+        self.config_base_font.valueChanged.connect(self._update_font_preview)
+        self.config_line_height.valueChanged.connect(self._update_font_preview)
+        self._update_font_preview()
         
         self.config_initial_width = QSpinBox()
         self.config_initial_width.setRange(400, 2000)
@@ -1139,6 +1172,7 @@ QGroupBox::title {{
         self.config_log_font.setValue(self.log_font_size)
         self.config_graph_font.setValue(self.graph_font_size)
         self.config_line_height.setValue(self.line_height)
+        self._update_font_preview()
         self.config_initial_width.setValue(self.initial_width)
         self.config_initial_height.setValue(self.initial_height)
         self.config_kwlist_family.setText(self.kwlist_font_family)

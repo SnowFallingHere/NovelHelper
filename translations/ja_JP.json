@@ -70,6 +70,7 @@
         "follow_theme": "テーマデフォルトに従う",
         "font_family_label": "フォント名",
         "font_label": "フォント",
+        "font_preview_sample": "プレビュー：本文サンプル Aa 123 日本語組版",
         "font_size_label": "フォントサイズ:",
         "format_config": "フォーマット設定",
         "format_error_text": "形式エラー",

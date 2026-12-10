@@ -123,6 +123,8 @@ class SciFiNodeItem(QGraphicsItem):
     
     BASE_NODE_SIZE = 55
     SIZE_PER_CONNECTION = 7  # 增加每连接的大小步长，让大节点更突出
+    # 细节层级开关：缩放较小时由视图关闭类型标签与辉光，减少视觉噪音与绘制开销
+    _lod_detail = True
 
     @staticmethod
     def evaluate_rule_for_node(style, conn_count):
@@ -398,7 +400,7 @@ class SciFiNodeItem(QGraphicsItem):
         is_dark_background = (bg_luminance < 128)
         
         glow_intensity = max(self._heat_factor, conn_glow_intensity)
-        if self._style.enable_glow and glow_intensity > 0.05:
+        if self._style.enable_glow and glow_intensity > 0.05 and SciFiNodeItem._lod_detail:
             painter.save()
             painter.setPen(Qt.NoPen)
             
@@ -443,7 +445,9 @@ class SciFiNodeItem(QGraphicsItem):
         else:
             self._draw_rounded_rect(painter, c, half, outer_pen, dim_factor)
         
-        self._draw_label(painter, c, half)
+        # 缩放较小时只保留节点形状与名称，避免类型标签糊成一片
+        if SciFiNodeItem._lod_detail:
+            self._draw_label(painter, c, half)
         self._draw_name(painter, half)
         
         if self._selected:
@@ -2705,7 +2709,15 @@ class NetworkGraphView(QGraphicsView):
         factor = 1.15 if event.angleDelta().y() > 0 else 0.87
         self.zoom *= factor
         self.scale(factor, factor)
+        self._update_lod()
         self._pin_overlays()
+
+    def _update_lod(self):
+        """按当前缩放切换细节层级（<0.6 关闭类型标签与辉光）。"""
+        detail = self.transform().m11() >= 0.6
+        if detail != SciFiNodeItem._lod_detail:
+            SciFiNodeItem._lod_detail = detail
+            self.scene.update()
     
     def clear_graph(self):
         self.scene.clear()
@@ -3001,6 +3013,7 @@ class NetworkGraphView(QGraphicsView):
         r.adjust(-60, -60, 60, 60)
         if r.isValid() and not r.isEmpty():
             self.fitInView(r, Qt.KeepAspectRatio)
+            self._update_lod()
     
     def _determine_and_add_edge(self, from_name, to_name, rel_type='related_to'):
         from_item = self.node_items[from_name]['item']
