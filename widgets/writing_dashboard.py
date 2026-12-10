@@ -68,14 +68,14 @@ class StatCard(QFrame):
         
         self.value_label = QLabel(value)
         self.value_label.setStyleSheet(
-            f"color: {color}; font-size: 28px; font-weight: bold; border: none;"
+            f"color: {color}; font-size: 22px; font-weight: bold; border: none;"
         )
         self.value_label.setMinimumHeight(34)
         layout.addWidget(self.value_label)
         
         if subtitle:
             sub_label = QLabel(subtitle)
-            sub_label.setStyleSheet(f"color: {fg_color}; font-size: 12px; border: none;")
+            sub_label.setStyleSheet(f"color: {fg_color}; font-size: 13px; border: none;")
             layout.addWidget(sub_label)
         
         layout.addStretch()
@@ -205,11 +205,11 @@ class WritingDashboard(QWidget):
             QProgressBar {{
                 background-color: {t.get('border_color', '#DEE2E6')};
                 border: none;
-                border-radius: 9px;
+                border-radius: 8px;
             }}
             QProgressBar::chunk {{
                 background-color: {t.get('accent_color', '#0078D4')};
-                border-radius: 9px;
+                border-radius: 8px;
             }}
         """)
         checkin_inner.addWidget(self._today_progress)
@@ -233,7 +233,7 @@ class WritingDashboard(QWidget):
                 border: 1px solid {t.get('accent_color', '#0078D4')}40;
                 border-radius: 4px;
                 padding: 4px 14px;
-                font-size: 12px;
+                font-size: 13px;
             }}
             QPushButton:hover {{
                 background-color: {t.get('accent_color', '#0078D4')}30;
@@ -638,11 +638,11 @@ class WritingDashboard(QWidget):
                 QProgressBar {{
                     background-color: {border};
                     border: none;
-                    border-radius: 9px;
+                    border-radius: 8px;
                 }}
                 QProgressBar::chunk {{
                     background-color: {accent};
-                    border-radius: 9px;
+                    border-radius: 8px;
                 }}
             """)
         elif today_words >= daily_target:
@@ -660,11 +660,11 @@ class WritingDashboard(QWidget):
                 QProgressBar {{
                     background-color: {border};
                     border: none;
-                    border-radius: 9px;
+                    border-radius: 8px;
                 }}
                 QProgressBar::chunk {{
                     background-color: {bar_color.name()};
-                    border-radius: 9px;
+                    border-radius: 8px;
                 }}
             """)
             self._today_label.setText(
@@ -679,11 +679,11 @@ class WritingDashboard(QWidget):
                 QProgressBar {{
                     background-color: {border};
                     border: none;
-                    border-radius: 9px;
+                    border-radius: 8px;
                 }}
                 QProgressBar::chunk {{
                     background-color: {accent};
-                    border-radius: 9px;
+                    border-radius: 8px;
                 }}
             """)
             self._today_label.setText(

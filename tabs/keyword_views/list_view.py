@@ -48,13 +48,15 @@ class KeywordListCard(QFrame):
         self.setStyleSheet(self._normal_qss)
 
         row = QHBoxLayout(self)
-        row.setContentsMargins(10, 8, 10, 8)
-        row.setSpacing(10)
+        # 与 HTML 卡片共用同一套间距节奏（随正文字号自适应）
+        _m = tab._kw_metrics()
+        row.setContentsMargins(_m['pad_h'], _m['pad_v'], _m['pad_h'], _m['pad_v'])
+        row.setSpacing(_m['gap'])
 
         # 左侧类型色条
         bar = QFrame()
         bar.setFixedWidth(4)
-        bar.setStyleSheet(f"background-color: {tc}; border: none; border-radius: 2px;")
+        bar.setStyleSheet(f"background-color: {tc}; border: none; border-radius: 4px;")
         row.addWidget(bar)
 
         body = QVBoxLayout()
@@ -67,7 +69,7 @@ class KeywordListCard(QFrame):
         badge = QLabel(tl)
         badge.setStyleSheet(
             f"background-color: {tc}; color: #FFFFFF; padding: 2px 10px; "
-            f"border-radius: 9px; font-size: {fs_small}px; font-weight: bold; "
+            f"border-radius: 8px; font-size: {fs_small}px; font-weight: bold; "
             f"font-family: {ff};"
         )
         top.addWidget(badge)
@@ -90,7 +92,7 @@ class KeywordListCard(QFrame):
             remind_badge = QLabel(language_manager.tr('kw_reminder_inactive'))
             remind_badge.setStyleSheet(
                 f"background-color:{tab._t('warning_color', '#FFC107')}; color:#212529;"
-                f" padding:2px 8px; border-radius:9px; font-size:{fs_small}px;"
+                f" padding:2px 8px; border-radius:8px; font-size:{fs_small}px;"
                 f" font-weight:bold; font-family:{ff};")
             remind_badge.setToolTip(
                 language_manager.tr('kw_reminder_tooltip').format(

@@ -66,7 +66,7 @@ class StatsTab(BaseTab):
         header = QHBoxLayout()
         self._title_label = QLabel(language_manager.tr("stats_center_title"))
         self._title_label.setStyleSheet(
-            f"font-size: 20px; font-weight: bold; color: {tm.get('accent_color', '#0078D4')};"
+            f"font-size: 18px; font-weight: bold; color: {tm.get('accent_color', '#0078D4')};"
         )
         header.addWidget(self._title_label)
         header.addStretch()
@@ -146,7 +146,7 @@ class StatsTab(BaseTab):
         status.addWidget(self.status_label)
         sep = QLabel("|")
         sep.setStyleSheet(
-            f"color: {tm.get('border_color', '#DEE2E6')}; font-size: 10px; border: none;"
+            f"color: {tm.get('border_color', '#DEE2E6')}; font-size: 11px; border: none;"
         )
         status.addWidget(sep)
         self._auto_label = QLabel(language_manager.tr("stats_auto_refresh_interval"))

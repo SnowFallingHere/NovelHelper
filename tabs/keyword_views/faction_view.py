@@ -48,13 +48,15 @@ class FactionListCard(QFrame):
         self.setCursor(Qt.PointingHandCursor)
 
         row = QHBoxLayout(self)
-        row.setContentsMargins(12, 10, 12, 10)
-        row.setSpacing(12)
+        # 与 HTML 卡片共用同一套间距节奏（随正文字号自适应）
+        _m = tab._kw_metrics()
+        row.setContentsMargins(_m['pad_h'], _m['pad_v'], _m['pad_h'], _m['pad_v'])
+        row.setSpacing(_m['gap'])
 
         bar = QFrame()
         bar.setFixedWidth(4)
         bar.setStyleSheet(
-            f"background-color: {accent}; border: none; border-radius: 2px;")
+            f"background-color: {accent}; border: none; border-radius: 4px;")
         row.addWidget(bar)
 
         body = QVBoxLayout()

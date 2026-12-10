@@ -959,8 +959,8 @@ class CreateTab(BaseTab):
             chip.setStyleSheet(f"""
                 QPushButton {{
                     background-color: {accent}; color: {on};
-                    border: none; border-radius: 10px;
-                    padding: 4px 10px; font-size: 12px;
+                    border: none; border-radius: 8px;
+                    padding: 4px 10px; font-size: 13px;
                 }}
                 QPushButton:hover {{
                     background-color: {theme_manager.get('error_color', '#D13438')};

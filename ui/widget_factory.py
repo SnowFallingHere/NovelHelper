@@ -8,7 +8,9 @@ from PyQt5.QtWidgets import (QPushButton, QLineEdit, QLabel, QGroupBox,
                              QRadioButton, QSpinBox, QComboBox, QHBoxLayout)
 
 from ..core.theme_manager import theme_manager
-from .style_theme import _qss_rgba, _mix_hex, button_qss
+from .style_theme import (_qss_rgba, _mix_hex, button_qss, group_box_style,
+                          _base_font, _radius)
+from .style_spec import RADIUS_CTRL
 
 
 def _tok(key, fallback=None):
@@ -20,10 +22,8 @@ def _font_family():
 
 
 def _font_size():
-    try:
-        return int(_tok('base_font_size', 14))
-    except (TypeError, ValueError):
-        return 14
+    """正文基准字号，与全局 QSS 同源。"""
+    return _base_font()
 
 
 def _apply(widget, builder):
@@ -65,10 +65,10 @@ def create_input(placeholder="", min_height=42, read_only=False):
                 background-color: {surface};
                 color: {fg};
                 border: {_tok('border_width', '1px')} solid {border};
-                border-radius: {_tok('input_radius', '6px')};
+                border-radius: {_radius('input_radius', RADIUS_CTRL)};
                 padding: 8px 10px;
                 font-family: {_font_family()};
-                font-size: 14px;
+                font-size: {_base_font()}px;
                 selection-background-color: {_qss_rgba(accent, 0.28)};
                 selection-color: {fg};
             }}
@@ -101,32 +101,9 @@ def create_label(text, color=None, font_size=None, bold=False):
 
 
 def create_group_box(title, color=None):
+    """分组框：与全局 QSS 共用同一份样式构建器，避免两套内边距。"""
     gb = QGroupBox(title)
-
-    def _qss():
-        surface = _tok('surface_raised') or _tok('card_bg', '#FFFFFF')
-        fg = color if color is not None else _tok('fg_color', '#212529')
-        return f"""
-            QGroupBox {{
-                background-color: {surface};
-                border: {_tok('border_width', '1px')} solid {_tok('border_color', '#DEE2E6')};
-                border-radius: {_tok('card_radius', '12px')};
-                padding: 32px 20px 20px 20px;
-                color: {fg};
-                font-weight: 600;
-                font-family: {_font_family()};
-                font-size: 14px;
-            }}
-            QGroupBox::title {{
-                subcontrol-origin: padding;
-                left: 20px;
-                top: 10px;
-                padding: 0 8px;
-                color: {fg};
-            }}
-        """
-
-    _apply(gb, _qss)
+    _apply(gb, lambda: group_box_style(color=color))
     return gb
 
 
@@ -147,7 +124,7 @@ def create_radio(text, color=None, checked=False):
                 width: 18px;
                 height: 18px;
                 border: 2px solid {accent};
-                border-radius: 9px;
+                border-radius: 9px;   /* 半径 = 尺寸/2，保持正圆，不参与圆角阶 */
             }}
             QRadioButton::indicator:checked {{ background-color: {accent}; }}
         """
@@ -171,11 +148,11 @@ def create_spinbox(min_val=0, max_val=9999, default=0, color=None):
                 background-color: {surface};
                 color: {fg};
                 border: {_tok('border_width', '1px')} solid {border};
-                border-radius: {_tok('input_radius', '6px')};
+                border-radius: {_radius('input_radius', RADIUS_CTRL)};
                 padding: 5px 8px;
                 min-height: 30px;
                 font-family: {_font_family()};
-                font-size: 14px;
+                font-size: {_base_font()}px;
             }}
             QSpinBox:focus {{ border-color: {accent}; }}
             QSpinBox::up-button, QSpinBox::down-button {{
@@ -206,11 +183,11 @@ def combo_builder(color=None):
                 background-color: {surface};
                 color: {fg};
                 border: {_tok('border_width', '1px')} solid {border};
-                border-radius: {_tok('input_radius', '6px')};
+                border-radius: {_radius('input_radius', RADIUS_CTRL)};
                 padding: 7px 12px;
                 min-height: 30px;
                 font-family: {_font_family()};
-                font-size: 14px;
+                font-size: {_base_font()}px;
             }}
             QComboBox:hover {{ border-color: {_mix_hex(border, fg, 0.18)}; }}
             QComboBox:focus {{ border-color: {accent}; }}
@@ -229,7 +206,7 @@ def combo_builder(color=None):
                 border-radius: 6px;
                 padding: 4px;
                 font-family: {_font_family()};
-                font-size: 14px;
+                font-size: {_base_font()}px;
                 outline: none;
             }}
             QComboBox QAbstractItemView::item {{
@@ -252,7 +229,7 @@ def combo_builder(color=None):
             }}
             QComboBox QAbstractItemView QScrollBar::handle:vertical {{
                 background: {border};
-                border-radius: 3px; min-height: 24px;
+                border-radius: 4px; min-height: 24px;
             }}
             QComboBox QAbstractItemView QScrollBar::add-line:vertical,
             QComboBox QAbstractItemView QScrollBar::sub-line:vertical {{ height: 0; }}

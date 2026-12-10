@@ -182,14 +182,14 @@ class FactionDetailView(QWidget):
         fg = _t('fg_color', '#212529')
         dim = _t('accent_dim', '#0078D420')
         font = self._get_font_family()
-        return f"<style>body{{color:{fg};font-family:{font};font-size:20px;}}a{{color:{accent};text-decoration:none;font-weight:bold;}}</style>"
+        return f"<style>body{{color:{fg};font-family:{font};font-size:18px;}}a{{color:{accent};text-decoration:none;font-weight:bold;}}</style>"
 
     def _render_structure(self):
         from collections import defaultdict
 
         nodes = (self.structure or {}).get('nodes') if isinstance(self.structure, dict) else None
         if not nodes:
-            html = f"""<style>body{{color:{_t('fg_color','#212529')};font-family:{self._get_font_family()};font-size:20px;}}</style>
+            html = f"""<style>body{{color:{_t('fg_color','#212529')};font-family:{self._get_font_family()};font-size:18px;}}</style>
                 <div style='padding:12px;text-align:center;'>
                     <p>{language_manager.tr('factiondetail_not_configured')}</p>
                     <p style='font-size:11px;margin-top:6px;'>>>> {language_manager.tr('factiondetail_configure_hint')}</p>
@@ -242,9 +242,9 @@ class FactionDetailView(QWidget):
                 continue
             by_level[_depth(nid)].append((nid, node))
 
-        html_parts = [f"""<style>body{{color:{fg};font-family:{font};font-size:20px;}}a{{color:{accent};text-decoration:none;font-weight:bold;}}</style>
-            <div style='padding:12px;font-size:20px;'>
-                <p style='color:{accent};font-size:20px;margin:0 0 12px 0;'>{language_manager.tr('factiondetail_structure_label')}</p>"""]
+        html_parts = [f"""<style>body{{color:{fg};font-family:{font};font-size:18px;}}a{{color:{accent};text-decoration:none;font-weight:bold;}}</style>
+            <div style='padding:12px;font-size:18px;'>
+                <p style='color:{accent};font-size:18px;margin:0 0 12px 0;'>{language_manager.tr('factiondetail_structure_label')}</p>"""]
 
         for level in sorted(by_level.keys()):
             if level <= 0:
@@ -261,7 +261,7 @@ class FactionDetailView(QWidget):
                     ntype = node.get('type') or language_manager.tr('factiondetail_org_default')
                     html_parts.append(
                         f"<div style='margin-left:8px;margin-bottom:6px;'>"
-                        f"<span style='color:{accent};font-size:20px;font-weight:bold;'>{name}</span> "
+                        f"<span style='color:{accent};font-size:18px;font-weight:bold;'>{name}</span> "
                         f"<span style='color:{fg};font-size:18px;'>[{ntype}]</span>"
                         f"</div>"
                     )
@@ -273,7 +273,7 @@ class FactionDetailView(QWidget):
                         holder_html = f"<span style='color:#666;'>{language_manager.tr('factiondetail_vacant')}</span>"
                     html_parts.append(
                         f"<div style='margin-left:20px;margin-bottom:6px;'>"
-                        f"<span style='color:{fg};font-size:20px;'>| {name}</span>: {holder_html}"
+                        f"<span style='color:{fg};font-size:18px;'>| {name}</span>: {holder_html}"
                         f"</div>"
                     )
                 elif kind == 'body':
@@ -285,7 +285,7 @@ class FactionDetailView(QWidget):
                         mem_html = f"<span style='color:#666;'>{language_manager.tr('factiondetail_no_members')}</span>"
                     html_parts.append(
                         f"<div style='margin-left:20px;margin-bottom:6px;'>"
-                        f"<span style='color:{fg};font-size:20px;'>| {name}</span>"
+                        f"<span style='color:{fg};font-size:18px;'>| {name}</span>"
                         f"<span style='color:{fg};font-size:18px;'>{language_manager.tr('factiondetail_member_count').format(count=len(ms))}</span>: {mem_html}"
                         f"</div>"
                     )
@@ -304,7 +304,7 @@ class FactionDetailView(QWidget):
         fg = _t('fg_color', '#212529')
         warn = _t('warn_color', '#FF8C00')
         font = self._get_font_family()
-        css = f"<style>body{{color:{fg};font-family:{font};font-size:20px;}}a{{color:{accent};text-decoration:none;font-weight:bold;}}</style>"
+        css = f"<style>body{{color:{fg};font-family:{font};font-size:18px;}}a{{color:{accent};text-decoration:none;font-weight:bold;}}</style>"
 
         if not self.members:
             html = f"""{css}
@@ -314,7 +314,7 @@ class FactionDetailView(QWidget):
             self.members_browser.setHtml(html)
             return
 
-        html_parts = [f"{css}<div style='padding:12px;font-size:20px;'>"]
+        html_parts = [f"{css}<div style='padding:12px;font-size:18px;'>"]
         for idx, member in enumerate(self.members, 1):
             member_name = member.get('name', member) if isinstance(member, dict) else member
             desc = ''
@@ -379,7 +379,7 @@ class FactionDetailView(QWidget):
             border-radius: {_t('input_radius', '6px')};
             padding: 12px;
             font-family: {font_family}, 'Microsoft YaHei';
-            font-size: 20px;
+            font-size: 18px;
         }}
         """
 

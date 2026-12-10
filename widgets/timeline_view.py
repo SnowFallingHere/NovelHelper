@@ -266,7 +266,7 @@ class TimelineView(QWidget):
                 border: 1px solid {t.get('border_color', '#DEE2E6')};
                 border-radius: 4px;
                 padding: 3px 10px;
-                font-size: 12px;
+                font-size: 13px;
             }}
             QPushButton:hover {{
                 background-color: {t.get('accent_color', '#0078D4')}20;
@@ -648,7 +648,7 @@ class MiniTimelineWidget(QFrame):
                 
                 vol_label = QLabel(_format_volume_name(vol_name))
                 vol_label.setStyleSheet(f"""
-                    color: {accent}; font-size: 12px; font-weight: bold;
+                    color: {accent}; font-size: 13px; font-weight: bold;
                     border: none; background: transparent;
                 """)
                 vol_layout.addWidget(vol_label)
@@ -686,7 +686,7 @@ class MiniTimelineWidget(QFrame):
             
             if subtitle:
                 sub_label = QLabel(subtitle)
-                sub_label.setStyleSheet(f"color: {fg_color}80; font-size: 10px; border: none;")
+                sub_label.setStyleSheet(f"color: {fg_color}80; font-size: 11px; border: none;")
                 h_layout.addWidget(sub_label)
             
             h_layout.addStretch()

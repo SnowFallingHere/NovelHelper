@@ -1187,7 +1187,7 @@ class LegendOverlay(QWidget):
                 background: transparent;
                 color: {_theme('accent_color', '#0078D4')};
                 border: none;
-                font-size: 12px;
+                font-size: 13px;
                 font-weight: bold;
                 padding: 0 4px;
             }}
@@ -1206,16 +1206,16 @@ class LegendOverlay(QWidget):
         layout.addWidget(self._sep)
 
         self._type_title = QLabel(language_manager.tr("net_node_types"))
-        self._type_title.setStyleSheet(f"color:{_theme('accent_color', '#0078D4')};font-size:12px;font-weight:bold;margin-top:4px;")
+        self._type_title.setStyleSheet(f"color:{_theme('accent_color', '#0078D4')};font-size:13px;font-weight:bold;margin-top:4px;")
         layout.addWidget(self._type_title)
 
         self._type_content = QLabel()
-        self._type_content.setStyleSheet(f"color:{_theme('fg_color', '#212529')};font-size:12px;line-height:1.4;")
+        self._type_content.setStyleSheet(f"color:{_theme('fg_color', '#212529')};font-size:13px;line-height:1.4;")
         self._type_content.setWordWrap(True)
         layout.addWidget(self._type_content)
 
         self._rel_title = QLabel(language_manager.tr("net_relation_line_styles"))
-        self._rel_title.setStyleSheet(f"color:{_theme('accent_color', '#0078D4')};font-size:12px;font-weight:bold;margin-top:6px;")
+        self._rel_title.setStyleSheet(f"color:{_theme('accent_color', '#0078D4')};font-size:13px;font-weight:bold;margin-top:6px;")
         layout.addWidget(self._rel_title)
 
         self._rel_content = QLabel()
@@ -1361,17 +1361,17 @@ class NodeIndexOverlay(QWidget):
         btn_layout.setSpacing(4)
 
         focus_btn = QPushButton(language_manager.tr("net_locate"))
-        focus_btn.setStyleSheet(f"QPushButton{{background:{_theme('accent_color', '#0078D4')};color:#FFFFFF;border:none;padding:4px 0px;border-radius:4px;font-size:12px;font-weight:bold;}}QPushButton:hover{{background:{_theme('btn_hover_color', '#106EBE')};}}")
+        focus_btn.setStyleSheet(f"QPushButton{{background:{_theme('accent_color', '#0078D4')};color:#FFFFFF;border:none;padding:4px 0px;border-radius:4px;font-size:13px;font-weight:bold;}}QPushButton:hover{{background:{_theme('btn_hover_color', '#106EBE')};}}")
         focus_btn.clicked.connect(self._on_focus)
         btn_layout.addWidget(focus_btn, 1)
 
         path_btn = QPushButton(language_manager.tr("net_path"))
-        path_btn.setStyleSheet(f"QPushButton{{background:{_theme('accent_color', '#0078D4')};color:#FFFFFF;border:none;padding:4px 0px;border-radius:4px;font-size:12px;font-weight:bold;}}QPushButton:hover{{background:{_theme('btn_hover_color', '#106EBE')};}}")
+        path_btn.setStyleSheet(f"QPushButton{{background:{_theme('accent_color', '#0078D4')};color:#FFFFFF;border:none;padding:4px 0px;border-radius:4px;font-size:13px;font-weight:bold;}}QPushButton:hover{{background:{_theme('btn_hover_color', '#106EBE')};}}")
         path_btn.clicked.connect(self._on_path)
         btn_layout.addWidget(path_btn, 1)
 
         clear_btn = QPushButton(language_manager.tr("net_clear"))
-        clear_btn.setStyleSheet(f"QPushButton{{background:{_theme('accent_color', '#0078D4')};color:#FFFFFF;border:none;padding:4px 0px;border-radius:4px;font-size:12px;font-weight:bold;}}QPushButton:hover{{background:{_theme('btn_hover_color', '#106EBE')};}}")
+        clear_btn.setStyleSheet(f"QPushButton{{background:{_theme('accent_color', '#0078D4')};color:#FFFFFF;border:none;padding:4px 0px;border-radius:4px;font-size:13px;font-weight:bold;}}QPushButton:hover{{background:{_theme('btn_hover_color', '#106EBE')};}}")
         clear_btn.clicked.connect(self._on_clear)
         btn_layout.addWidget(clear_btn, 1)
 

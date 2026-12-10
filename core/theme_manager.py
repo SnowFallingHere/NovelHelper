@@ -13,6 +13,16 @@ from typing import Dict, Any, Optional
 from .file_manager import get_resource_dir
 from .theme_tokens import DEFAULT_THEME_TOKENS
 
+# 旧/别名键 → 主题实际键名。集中在读取入口归一，避免各处写错键名后
+# 静默回落到硬编码色（典型：暗色主题下 input_bg 回落成纯白）。
+_TOKEN_ALIASES = {
+    'warning_color': 'warn_color',
+    'warn': 'warn_color',
+    'input_bg': 'input_bg_color',
+    'text_color': 'fg_color',
+    'border': 'border_color',
+}
+
 logger = logging.getLogger(__name__)
 
 _THEMES_DIR = os.path.join(get_resource_dir(), 'themes')
@@ -140,6 +150,9 @@ class ThemeManager:
         return _luminance(self.get('bg_color', '#FFFFFF')) < 0.5
 
     def get(self, key: str, fallback: Any = None) -> Any:
+        # 旧键名归一：部分调用方用的是早期命名（warning_color / input_bg /
+        # text_color），若直接查不到会静默回落到硬编码色，导致与主题不符。
+        key = _TOKEN_ALIASES.get(key, key)
         if key in self._runtime:
             return self._runtime[key]
         theme = self.get_current_theme()

@@ -547,7 +547,7 @@ class FactionEditorDialog(QDialog):
             padding-top: 12px;
             color: {fg};
             font-weight: bold;
-            font-size: 20px;
+            font-size: 18px;
         }}
         QGroupBox::title {{
             subcontrol-origin: margin;
@@ -584,7 +584,7 @@ class FactionEditorDialog(QDialog):
         QPushButton {{
             background-color: {bg}; border: 1px solid {b};
             border-radius: 4px; color: {c}; font-weight: bold;
-            padding: 10px 20px; font-size: 17px; min-height: 36px;
+            padding: 10px 20px; font-size: 16px; min-height: 36px;
         }}
         QPushButton:hover {{ background-color: {hbg}; border-color: {accent}; }}
         QPushButton:pressed {{ background-color: {accent}; color: {bg_color}; }}
@@ -641,7 +641,7 @@ class FactionEditorDialog(QDialog):
         QLineEdit {{
             background-color: {ibg}; color: {fg};
             border: 1px solid {bd}; border-radius: 4px;
-            padding: 8px 12px; font-size: 17px; min-height: 36px;
+            padding: 8px 12px; font-size: 16px; min-height: 36px;
         }}
         QLineEdit:focus {{ border-color: {accent}; }}
         """
@@ -654,7 +654,7 @@ class FactionEditorDialog(QDialog):
         QSpinBox {{
             background-color: {ibg}; color: {fg};
             border: 1px solid {bd}; border-radius: 4px;
-            padding: 8px 10px; font-size: 17px; min-height: 36px;
+            padding: 8px 10px; font-size: 16px; min-height: 36px;
         }}
         """
 
@@ -668,7 +668,7 @@ class FactionEditorDialog(QDialog):
         QListWidget {{
             background-color: {ibg}; color: {fg};
             border: 1px solid {bd}; border-radius: 4px;
-            padding: 6px; font-size: 17px;
+            padding: 6px; font-size: 16px;
         }}
         QListWidget::item:selected {{
             background-color: {hover}; color: {accent};
@@ -684,7 +684,7 @@ class FactionEditorDialog(QDialog):
         QTextBrowser {{
             background-color: {ibg}; color: {fg};
             border: 1px solid {bd}; border-radius: 4px;
-            padding: 14px; font-size: 17px;
+            padding: 14px; font-size: 16px;
         }}
         """
 
@@ -852,7 +852,7 @@ class FactionEditorDialog(QDialog):
 
         accent = self._tc('accent_color', '#0078D4')
         header_label = QLabel(_tr("structure_edit"))
-        header_label.setStyleSheet(f"color:{accent};font-weight:bold;font-size:24px;")
+        header_label.setStyleSheet(f"color:{accent};font-weight:bold;font-size:22px;")
         layout.addWidget(header_label)
 
         self._center_scroll = QScrollArea()
@@ -889,7 +889,7 @@ class FactionEditorDialog(QDialog):
 
         ts = self._tc('text_secondary', '#6C757D')
         max_seq_label = QLabel(_tr("max_sequence"))
-        max_seq_label.setStyleSheet(f"color:{ts};font-size:17px;")
+        max_seq_label.setStyleSheet(f"color:{ts};font-size:16px;")
         bottom_row.addWidget(max_seq_label)
 
         self._max_seq_spin = QSpinBox()
@@ -924,7 +924,7 @@ class FactionEditorDialog(QDialog):
         mode_label = QLabel(_tr("preview_mode"))
         mode_label.setToolTip(_tr("faction_mode_tooltip"))
         mode_desc = QLabel(_tr("faction_mode_desc"))
-        mode_desc.setStyleSheet(f"color:{self._tc('text_secondary', '#6C757D')};font-size:12px;")
+        mode_desc.setStyleSheet(f"color:{self._tc('text_secondary', '#6C757D')};font-size:13px;")
         mode_row.addWidget(mode_label)
         mode_row.addWidget(self._preview_mode_combo)
         mode_row.addWidget(mode_desc, 1)
@@ -967,7 +967,7 @@ class FactionEditorDialog(QDialog):
         canvas_toolbar.addWidget(self._cross_toggle_btn)
 
         hint_label = QLabel(_tr("faction_canvas_hint"))
-        hint_label.setStyleSheet(f"color:{self._tc('text_secondary', '#6C757D')};font-size:12px;")
+        hint_label.setStyleSheet(f"color:{self._tc('text_secondary', '#6C757D')};font-size:13px;")
         hint_label.setWordWrap(True)
         self._canvas_edit_hint_label = hint_label
         canvas_toolbar.addWidget(hint_label, 1)
@@ -988,9 +988,9 @@ class FactionEditorDialog(QDialog):
             dot = QLabel()
             dot.setFixedSize(11, 11)
             dot.setStyleSheet(
-                f"background-color: {color}; border: 1px solid {bd}; border-radius: 3px;")
+                f"background-color: {color}; border: 1px solid {bd}; border-radius: 4px;")
             txt = QLabel(label)
-            txt.setStyleSheet(f"color:{self._tc('text_secondary', '#6C757D')};font-size:12px;")
+            txt.setStyleSheet(f"color:{self._tc('text_secondary', '#6C757D')};font-size:13px;")
             legend_row.addWidget(dot)
             legend_row.addWidget(txt)
             legend_row.addSpacing(6)
@@ -1005,7 +1005,7 @@ class FactionEditorDialog(QDialog):
         sl = QVBoxLayout(stats_group)
         ts = self._tc('text_secondary', '#6C757D')
         self._stats_label = QLabel("")
-        self._stats_label.setStyleSheet(f"color:{ts};font-size:15px;")
+        self._stats_label.setStyleSheet(f"color:{ts};font-size:14px;")
         self._stats_label.setWordWrap(True)
         sl.addWidget(self._stats_label)
         layout.addWidget(stats_group)
@@ -1344,7 +1344,7 @@ class FactionEditorDialog(QDialog):
         header_btn.setCheckable(False)
         header_btn.setStyleSheet(
             f"QToolButton {{ background: transparent; border: none; color: {accent};"
-            f"font-weight: bold; font-size: 20px; text-align: left; padding: 2px; }}"
+            f"font-weight: bold; font-size: 18px; text-align: left; padding: 2px; }}"
             f"QToolButton:hover {{ color: {self._tc('accent_color', '#0078D4')}; }}"
         )
         header_btn.setCursor(Qt.PointingHandCursor)

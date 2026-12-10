@@ -324,7 +324,7 @@ class KeywordFrequencyViewMixin:
                 f"<table cellspacing='0' cellpadding='0'><tr>"
                 f"<td width='{bar_px}' bgcolor='{hc}'><font size='1'>&nbsp;</font></td>"
                 f"<td width='{rest_px}' bgcolor='{self._kw_mix(hc, 0.10)}'><font size='1'>&nbsp;</font></td>"
-                f"<td style='color:{text_secondary};font-size:10px;'>&nbsp;{int(hf * 100)}%</td>"
+                f"<td style='color:{text_secondary};font-size:11px;'>&nbsp;{int(hf * 100)}%</td>"
                 f"</tr></table></td>"
                 f"<td align='center' style='{cell_style}'>"
                 f"{self._kw_button(f'freq:reject:{word}', lm('kw_reject_btn'), error_color, solid=False, size=fs_small)}"

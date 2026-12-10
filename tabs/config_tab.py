@@ -589,11 +589,11 @@ QGroupBox::title {{
         self._rules_help_label = QLabel(language_manager.tr("rules_help"))
         self._rules_help_label.setStyleSheet(
             f"color: {theme_manager.get('text_secondary', '#6C757D')};"
-            " font-size: 12px; margin-top: 8px;")
+            " font-size: 13px; margin-top: 8px;")
         theme_manager.bind_style(
             self._rules_help_label,
             lambda: (f"color: {theme_manager.get('text_secondary', '#6C757D')};"
-                     " font-size: 12px; margin-top: 8px;"))
+                     " font-size: 13px; margin-top: 8px;"))
         self._rules_help_label.setWordWrap(True)
         rule_layout.addWidget(self._rules_help_label)
         
@@ -810,11 +810,11 @@ QGroupBox::title {{
 
         self._lang_tip = QLabel(language_manager.tr("tip_change_language"))
         self._lang_tip.setStyleSheet(
-            f"color: {theme_manager.get('text_secondary', '#6C757D')}; font-size: 12px;")
+            f"color: {theme_manager.get('text_secondary', '#6C757D')}; font-size: 13px;")
         theme_manager.bind_style(
             self._lang_tip,
             lambda: (f"color: {theme_manager.get('text_secondary', '#6C757D')};"
-                     " font-size: 12px;"))
+                     " font-size: 13px;"))
         self._lang_tip.setWordWrap(True)
         self._lang_form.addRow("", self._lang_tip)
 

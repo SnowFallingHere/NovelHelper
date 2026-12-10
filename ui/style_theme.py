@@ -4,6 +4,7 @@
 用户创建新主题只需在 themes/ 放入对应的 JSON 文件即可
 """
 from ..core.theme_manager import theme_manager
+from .style_spec import TYPE_BASE, RADIUS_CTRL, RADIUS_CARD
 
 
 def _t(key, fallback=None):
@@ -17,6 +18,20 @@ def _is_dark():
 
 def _border_width():
     return theme_manager.get('border_width', '1px')
+
+
+def _base_font():
+    """正文基准字号：跟随 UI 配置 base_font_size（默认 14），全站唯一入口。"""
+    try:
+        from ..core.config_manager import ConfigManager
+        return int(ConfigManager.get('UI', 'base_font_size', fallback=TYPE_BASE))
+    except Exception:
+        return TYPE_BASE
+
+
+def _radius(token, fallback_px):
+    """主题圆角 token；缺失时回落到样式规格阶，避免出现规格外取值。"""
+    return theme_manager.get(token) or f'{fallback_px}px'
 
 
 def _hex_to_rgb(hex_color, default=(0, 0, 0)):
@@ -101,7 +116,7 @@ def button_qss(kind='secondary', color=None, padding='7px 18px'):
     surface = t.get('surface_raised') or t.get('card_bg', '#FFFFFF')
     border = t.get('border_color', '#DEE2E6')
     bw = _border_width()
-    radius = t.get('button_radius', '6px')
+    radius = _radius('button_radius', RADIUS_CTRL)
     ff = t.get('font_family', "'Segoe UI', sans-serif")
     alpha = float(t.get('hover_alpha', 0.08))
     disabled_fg = _qss_rgba(fg, 0.38)
@@ -215,10 +230,10 @@ def input_style():
         background-color: {t.get('surface_sunken') or t.get('input_bg_color','#FFFFFF')};
         color: {t.get('fg_color','#212529')};
         border: {_border_width()} solid {t.get('border_color','#DEE2E6')};
-        border-radius: {t.get('input_radius','6px')};
+        border-radius: {_radius('input_radius', RADIUS_CTRL)};
         padding: 8px 10px;
         font-family: {t.get('font_family', "'Segoe UI',sans-serif")};
-        font-size: 14px;
+        font-size: {_base_font()}px;
     }}
     QLineEdit:focus, QTextEdit:focus {{
         border-color: {t.get('accent_color','#0078D4')};
@@ -226,19 +241,19 @@ def input_style():
     """
 
 
-def group_box_style():
+def group_box_style(color=None):
     t = theme_manager.get_current_theme()
-    fg = t.get('fg_color', '#212529')
+    fg = color or t.get('fg_color', '#212529')
     return f"""
     QGroupBox {{
         background-color: {t.get('surface_raised') or t.get('card_bg','#FFFFFF')};
         border: {_border_width()} solid {t.get('border_color','#DEE2E6')};
-        border-radius: {t.get('card_radius','12px')};
+        border-radius: {_radius('card_radius', RADIUS_CARD)};
         padding: 28px 16px 16px 16px;
         color: {fg};
         font-weight: 600;
         font-family: {t.get('font_family', "'Segoe UI',sans-serif")};
-        font-size: 14px;
+        font-size: {_base_font()}px;
     }}
     QGroupBox::title {{
         subcontrol-origin: padding;
@@ -335,7 +350,7 @@ def checkbox_style():
     QCheckBox {{
         color: {t.get('fg_color','#212529')};
         font-family: {t.get('font_family', "'Segoe UI',sans-serif")};
-        font-size: 14px; spacing: 8px;
+        font-size: {_base_font()}px; spacing: 8px;
     }}
     QCheckBox::indicator {{
         width: 20px; height: 20px;
@@ -355,10 +370,10 @@ def combo_box_style():
         background-color: {t.get('input_bg_color','#FFFFFF')};
         color: {fg};
         border: {_border_width()} solid {t.get('border_color','#DEE2E6')};
-        border-radius: {t.get('input_radius','6px')};
+        border-radius: {_radius('input_radius', RADIUS_CTRL)};
         padding: 8px 14px;
         font-family: {t.get('font_family', "'Segoe UI',sans-serif")};
-        font-size: 14px;
+        font-size: {_base_font()}px;
     }}
     QComboBox:hover {{ border-color: {accent}; }}
     QComboBox:focus {{ border: 2px solid {accent}; }}
@@ -398,7 +413,7 @@ def combo_box_style():
     }}
     QComboBox QAbstractItemView QScrollBar::handle:vertical {{
         background: {t.get('border_color','#C8C8C8')};
-        border-radius: 3px; min-height: 24px;
+        border-radius: 4px; min-height: 24px;
     }}
     QComboBox QAbstractItemView QScrollBar::add-line:vertical,
     QComboBox QAbstractItemView QScrollBar::sub-line:vertical {{ height: 0; }}
@@ -629,15 +644,6 @@ def apply_global_stylesheet(app=None):
     QDialog {{
         background-color: {t.get('bg_color', '#F8F9FA')};
         color: {t.get('fg_color', '#212529')};
-    }}
-
-    /* ===== 滚动区域容器（统一内容区背景）===== */
-    QScrollArea {{
-        background-color: {t.get('bg_color', '#F8F9FA')};
-        border: none;
-    }}
-    QScrollArea > QWidget > QWidget {{
-        background-color: transparent;
     }}
     """
 

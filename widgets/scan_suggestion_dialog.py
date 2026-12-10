@@ -89,11 +89,11 @@ class ScanSuggestionDialog(QDialog):
                    and item.get('level') != 'conflict')
         title = QLabel(language_manager.tr('scan_summary').format(total=total, high=high))
         title.setStyleSheet(
-            f"color:{text_color};font-size:15px;font-weight:bold;")
+            f"color:{text_color};font-size:14px;font-weight:bold;")
         root.addWidget(title)
 
         hint = QLabel(language_manager.tr('scan_hint'))
-        hint.setStyleSheet(f"color:{secondary};font-size:12px;")
+        hint.setStyleSheet(f"color:{secondary};font-size:13px;")
         root.addWidget(hint)
 
         scroll = QScrollArea()
@@ -133,8 +133,8 @@ class ScanSuggestionDialog(QDialog):
             button.setCursor(Qt.PointingHandCursor)
             button.setStyleSheet(
                 f"QPushButton {{ background:{card_bg}; color:{text_color};"
-                f" border:1px solid {border}; border-radius:5px;"
-                f" padding:6px 12px; font-size:12px; }}"
+                f" border:1px solid {border}; border-radius:6px;"
+                f" padding:6px 12px; font-size:13px; }}"
                 f"QPushButton:hover {{ border-color:{accent}; color:{accent}; }}")
         select_high.clicked.connect(lambda: self._set_all(True))
         clear_all.clicked.connect(lambda: self._set_all(False))
@@ -150,15 +150,15 @@ class ScanSuggestionDialog(QDialog):
         apply_btn.setCursor(Qt.PointingHandCursor)
         dismiss_all.setStyleSheet(
             f"QPushButton {{ background:{card_bg}; color:{text_color};"
-            f" border:1px solid {border}; border-radius:5px;"
-            f" padding:6px 14px; font-size:12px; }}")
+            f" border:1px solid {border}; border-radius:6px;"
+            f" padding:6px 14px; font-size:13px; }}")
         later.setStyleSheet(
             f"QPushButton {{ background:{card_bg}; color:{secondary};"
-            f" border:1px solid {border}; border-radius:5px;"
-            f" padding:6px 14px; font-size:12px; }}")
+            f" border:1px solid {border}; border-radius:6px;"
+            f" padding:6px 14px; font-size:13px; }}")
         apply_btn.setStyleSheet(
             f"QPushButton {{ background:{accent}; color:#FFFFFF; border:none;"
-            f" border-radius:5px; padding:7px 22px; font-size:13px;"
+            f" border-radius:6px; padding:7px 22px; font-size:13px;"
             f" font-weight:bold; }}")
         dismiss_all.clicked.connect(self._dismiss_all)
         later.clicked.connect(self._later)
@@ -205,7 +205,7 @@ class ScanSuggestionDialog(QDialog):
         text.addWidget(headline)
 
         summary = QLabel(self._summary(item))
-        summary.setStyleSheet(f"color:{secondary};font-size:12px;")
+        summary.setStyleSheet(f"color:{secondary};font-size:13px;")
         summary.setWordWrap(True)
         text.addWidget(summary)
 
