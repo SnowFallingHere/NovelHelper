@@ -35,6 +35,7 @@ from PyQt5.QtGui import (QColor, QFont, QPen, QBrush, QPainter,
                           QPainterPath, QLinearGradient, QRadialGradient)
 
 from ..core.language_manager import language_manager
+from ..ui.style_theme import _qss_rgba
 
 logger = logging.getLogger(__name__)
 
@@ -269,7 +270,7 @@ class TimelineView(QWidget):
                 font-size: 13px;
             }}
             QPushButton:hover {{
-                background-color: {t.get('accent_color', '#0078D4')}20;
+                background-color: {_qss_rgba(t.get('accent_color', '#0078D4'), 0.13)};
                 border-color: {t.get('accent_color', '#0078D4')};
             }}
         """
@@ -304,7 +305,7 @@ class TimelineView(QWidget):
                 max-height: 26px;
             }}
             QPushButton:hover {{
-                background-color: {t.get('accent_color', '#0078D4')}20;
+                background-color: {_qss_rgba(t.get('accent_color', '#0078D4'), 0.13)};
                 border-color: {t.get('accent_color', '#0078D4')};
             }}
         """
@@ -670,13 +671,13 @@ class MiniTimelineWidget(QFrame):
             frame.setMinimumHeight(34)
             frame.setStyleSheet(f"""
                 QFrame {{
-                    background-color: {fg_color}06;
-                    border-left: 2px solid {fg_color}30;
+                    background-color: {_qss_rgba(fg_color, 0.04)};
+                    border-left: 2px solid {_qss_rgba(fg_color, 0.30)};
                     border-radius: 4px;
                     padding: 4px 8px;
                 }}
                 QFrame:hover {{
-                    background-color: {fg_color}10;
+                    background-color: {_qss_rgba(fg_color, 0.10)};
                 }}
             """)
             
@@ -690,12 +691,18 @@ class MiniTimelineWidget(QFrame):
             
             label = QLabel(title)
             label.setStyleSheet(f"color: {fg_color}; font-size: 11px; border: none;")
+            label.setText(label.fontMetrics().elidedText(title, Qt.ElideRight, 140))
             label.setMaximumWidth(140)
+            label.setToolTip(title)
             h_layout.addWidget(label)
-            
+
             if subtitle:
                 sub_label = QLabel(subtitle)
-                sub_label.setStyleSheet(f"color: {fg_color}80; font-size: 11px; border: none;")
+                sub_label.setStyleSheet(
+                    f"color: {_qss_rgba(fg_color, 0.5)}; font-size: 11px; border: none;")
+                sub_label.setText(sub_label.fontMetrics().elidedText(subtitle, Qt.ElideRight, 220))
+                sub_label.setMaximumWidth(220)
+                sub_label.setToolTip(subtitle)
                 h_layout.addWidget(sub_label)
             
             h_layout.addStretch()

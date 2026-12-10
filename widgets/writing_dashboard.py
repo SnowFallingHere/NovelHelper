@@ -36,6 +36,7 @@ from PyQt5.QtGui import QColor, QFont, QPainter, QPen, QBrush, QPainterPath
 
 from ..core.config_manager import ConfigManager
 from ..core.language_manager import language_manager
+from ..ui.style_theme import _qss_rgba
 
 logger = logging.getLogger(__name__)
 
@@ -324,15 +325,15 @@ class WritingDashboard(QWidget):
         from ..core.theme_manager import theme_manager as _tm_b
         _q_b = lambda: f"""
             QPushButton {{
-                background-color: {_tm_b.get('accent_color', '#0078D4')}18;
+                background-color: {_qss_rgba(_tm_b.get('accent_color', '#0078D4'), 0.09)};
                 color: {_tm_b.get('accent_color', '#0078D4')};
-                border: 1px solid {_tm_b.get('accent_color', '#0078D4')}40;
+                border: 1px solid {_qss_rgba(_tm_b.get('accent_color', '#0078D4'), 0.25)};
                 border-radius: 4px;
                 padding: 4px 14px;
                 font-size: 13px;
             }}
             QPushButton:hover {{
-                background-color: {_tm_b.get('accent_color', '#0078D4')}30;
+                background-color: {_qss_rgba(_tm_b.get('accent_color', '#0078D4'), 0.19)};
             }}
         """
         self._daily_target_btn.setStyleSheet(_q_b())
@@ -438,7 +439,7 @@ class WritingDashboard(QWidget):
             QComboBox QAbstractItemView {{
                 background-color: {_tm_cb.get('card_bg', '#FFFFFF')};
                 color: {_tm_cb.get('fg_color', '#212529')};
-                selection-background-color: {_tm_cb.get('accent_color', '#0078D4')}40;
+                selection-background-color: {_qss_rgba(_tm_cb.get('accent_color', '#0078D4'), 0.25)};
                 border: 1px solid {_tm_cb.get('border_color', '#DEE2E6')};
             }}
         """

@@ -12,6 +12,7 @@ from PyQt5.QtCore import Qt
 from .base_tab import BaseTab
 from ..core.config_manager import ConfigManager
 from ..core.language_manager import language_manager
+from ..ui.style_theme import _mix_hex
 
 logger = logging.getLogger(__name__)
 
@@ -108,11 +109,11 @@ class HelpTab(BaseTab):
         h3 {{ color:{accent}; margin-top:1.5em; font-size:{fs_h3}px; }}
         h4 {{ color:{fg}; font-size:{fs_h4}px; }}
         hr {{ border:0; border-top:1px solid {border}; }}
-        code {{ background:{accent}15; color:{accent}; padding:1px 5px; border-radius:4px; font-family:Consolas; font-size:{int(fs*0.9)}px; }}
-        blockquote {{ border-left:3px solid {accent}; margin:0.5em 0; padding:0.3em 1em; background:{accent}08; }}
+        code {{ background:{_mix_hex(bg, accent, 0.12)}; color:{accent}; padding:1px 5px; border-radius:4px; font-family:Consolas; font-size:{int(fs*0.9)}px; }}
+        blockquote {{ border-left:3px solid {accent}; margin:0.5em 0; padding:0.3em 1em; background:{_mix_hex(bg, accent, 0.06)}; }}
         ul {{ padding-left:1.5em; }}
         li {{ margin:0.3em 0; }}
-        .tag {{ display:inline-block; background:{accent}20; color:{accent}; padding:0 6px; border-radius:4px; font-size:{int(fs*0.85)}px; }}
+        .tag {{ display:inline-block; background:{_mix_hex(bg, accent, 0.15)}; color:{accent}; padding:0 6px; border-radius:4px; font-size:{int(fs*0.85)}px; }}
         </style>
 
         <h2>{language_manager.tr('app_title')} — 使用手册</h2>

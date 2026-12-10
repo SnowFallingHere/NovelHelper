@@ -59,6 +59,7 @@ from ..services.faction_service import faction_service
 from ..core.theme_manager import ThemeManager, apply_dark_titlebar
 from ..core.language_manager import language_manager
 from ..core.file_manager import get_novel_config_dir
+from .style_theme import _qss_rgba
 
 from ..widgets.faction_canvas import FactionCanvas
 from ..widgets.faction_nodes import (
@@ -574,7 +575,7 @@ class FactionEditorDialog(QDialog):
         elif danger:
             bg = card
             c = err
-            hbg = f"{err}22"
+            hbg = _qss_rgba(err, 0.13)
             b = err
         else:
             bg = card
@@ -623,7 +624,7 @@ class FactionEditorDialog(QDialog):
         QComboBox QAbstractItemView {{
             background-color: {ibg}; color: {fg};
             border: 1px solid {bd}; border-radius: 6px;
-            selection-background-color: {accent}33;
+            selection-background-color: {_qss_rgba(accent, 0.20)};
             selection-color: {fg};
             outline: none;
             padding: 2px;

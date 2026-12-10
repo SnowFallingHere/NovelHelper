@@ -22,7 +22,7 @@ from PyQt5.QtGui import (QFont, QColor, QPen, QBrush, QPainter, QPainterPath,
                           QImage, QCursor, QPixmap, QSurfaceFormat, QTransform)
 from .graph_style import GraphStyle
 from ..core.graph_store import MemoryGraphStore
-from .style_theme import menu_style
+from .style_theme import menu_style, _qss_rgba
 
 logger = logging.getLogger(__name__)
 
@@ -1175,7 +1175,7 @@ class LegendOverlay(QWidget):
         self.setAttribute(Qt.WA_TransparentForMouseEvents)
         self.setStyleSheet(f"""
             LegendOverlay {{
-                background-color: {_theme('card_bg', '#FFFFFF')}F0;
+                background-color: {_qss_rgba(_theme('card_bg', '#FFFFFF'), 0.94)};
                 border: 1px solid {_theme('border_color', '#DEE2E6')};
                 border-radius: 8px;
             }}
@@ -1288,7 +1288,7 @@ class LegendOverlay(QWidget):
         """主题切换：重设容器、分隔线与开关按钮颜色，再重排文字样式。"""
         self.setStyleSheet(f"""
             LegendOverlay {{
-                background-color: {_theme('card_bg', '#FFFFFF')}F0;
+                background-color: {_qss_rgba(_theme('card_bg', '#FFFFFF'), 0.94)};
                 border: 1px solid {_theme('border_color', '#DEE2E6')};
                 border-radius: 8px;
             }}
@@ -1446,11 +1446,11 @@ class NodeIndexOverlay(QWidget):
                 min-height:24px;
             }}
             QListWidget::item:selected {{
-                background:{_accent}20;
+                background:{_qss_rgba(_accent, 0.13)};
                 color:{_accent};
             }}
             QListWidget::item:hover {{
-                background:{_accent}15;
+                background:{_qss_rgba(_accent, 0.08)};
                 color:{_accent};
             }}
         """
@@ -2092,7 +2092,7 @@ class NetworkGraphView(QGraphicsView):
                 margin: 2px 4px;
             }}
             QMenu::item:selected {{
-                background-color: {_theme('accent_color', '#0078D4')}30;
+                background-color: {_qss_rgba(_theme('accent_color', '#0078D4'), 0.19)};
                 color: {_theme('accent_color', '#0078D4')};
             }}
         """)
@@ -2122,7 +2122,7 @@ class NetworkGraphView(QGraphicsView):
                 margin: 2px 4px;
             }}
             QMenu::item:selected {{
-                background-color: {_theme('accent_color', '#0078D4')}30;
+                background-color: {_qss_rgba(_theme('accent_color', '#0078D4'), 0.19)};
                 color: {_theme('accent_color', '#0078D4')};
             }}
         """)
