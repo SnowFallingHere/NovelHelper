@@ -16,6 +16,22 @@ def _is_dark():
     return (r + g + b) < 384
 
 
+def _qss_rgba(hex_color, alpha):
+    """#RRGGBB + alpha → QSS 可用的 rgba() 字符串。
+
+    Qt QSS 不支持 #RRGGBBAA 八位写法（会被解析成 alpha 在前的怪色），
+    必须转成 rgba(r,g,b,a)。
+    """
+    h = (hex_color or '').lstrip('#')
+    if len(h) != 6:
+        return hex_color or '#888888'
+    try:
+        r, g, b = int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16)
+    except ValueError:
+        return hex_color
+    return f"rgba({r},{g},{b},{alpha})"
+
+
 # ── 全局变量（向后兼容） ──
 BG_COLOR = _t('bg_color')
 FG_COLOR = _t('fg_color')
@@ -198,6 +214,7 @@ def checkbox_style():
 def combo_box_style():
     t = theme_manager.get_current_theme()
     fg = t.get('fg_color', '#212529')
+    accent = t.get('accent_color', '#0078D4')
     return f"""
     QComboBox {{
         background-color: {t.get('input_bg_color','#FFFFFF')};
@@ -208,27 +225,50 @@ def combo_box_style():
         font-family: {t.get('font_family', "'Segoe UI',sans-serif")};
         font-size: 14px;
     }}
-    QComboBox:hover {{ border-color: {t.get('accent_color','#0078D4')}; }}
+    QComboBox:hover {{ border-color: {accent}; }}
+    QComboBox:focus {{ border: 2px solid {accent}; }}
+    QComboBox::drop-down {{ border: none; width: 26px; }}
+    QComboBox::down-arrow {{
+        width: 0; height: 0;
+        border-left: 4px solid transparent;
+        border-right: 4px solid transparent;
+        border-top: 5px solid {t.get('text_secondary','#6C757D')};
+        margin-right: 10px;
+    }}
     QComboBox QAbstractItemView {{
-        background-color: {t.get('input_bg_color','#FFFFFF')};
+        background-color: {t.get('card_bg','#FFFFFF')};
         color: {fg};
         border: 1px solid {t.get('border_color','#DEE2E6')};
-        selection-background-color: {t.get('accent_color','#0078D4')}25;
-        selection-color: {fg};
+        border-radius: 6px;
+        padding: 4px;
         outline: none;
     }}
     QComboBox QAbstractItemView::item {{
-        padding: 8px 12px;
+        padding: 7px 12px;
+        margin: 1px 3px;
+        border-radius: 4px;
         color: {fg};
     }}
     QComboBox QAbstractItemView::item:hover {{
-        background-color: {t.get('accent_color','#0078D4')}15;
+        background-color: {_qss_rgba(accent, 0.10)};
         color: {fg};
     }}
     QComboBox QAbstractItemView::item:selected {{
-        background-color: {t.get('accent_color','#0078D4')}25;
-        color: {fg};
+        background-color: {_qss_rgba(accent, 0.16)};
+        color: {accent};
+        font-weight: bold;
     }}
+    QComboBox QAbstractItemView QScrollBar:vertical {{
+        background: transparent; width: 6px; margin: 2px;
+    }}
+    QComboBox QAbstractItemView QScrollBar::handle:vertical {{
+        background: {t.get('border_color','#C8C8C8')};
+        border-radius: 3px; min-height: 24px;
+    }}
+    QComboBox QAbstractItemView QScrollBar::add-line:vertical,
+    QComboBox QAbstractItemView QScrollBar::sub-line:vertical {{ height: 0; }}
+    QComboBox QAbstractItemView QScrollBar::add-page:vertical,
+    QComboBox QAbstractItemView QScrollBar::sub-page:vertical {{ background: transparent; }}
     """
 
 

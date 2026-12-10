@@ -7,7 +7,8 @@ import logging
 
 from PyQt5.QtCore import Qt, pyqtSignal
 from PyQt5.QtWidgets import (
-    QLabel, QTextBrowser, QFrame, QPushButton, QVBoxLayout, QHBoxLayout
+    QLabel, QTextBrowser, QFrame, QPushButton, QVBoxLayout, QHBoxLayout,
+    QScrollArea, QWidget
 )
 
 from .base_tab import BaseTab
@@ -66,6 +67,21 @@ class FactionTab(KeywordFactionViewMixin, KeywordStyleMixin, BaseTab):
         self._faction_header_browser.document().documentLayout().documentSizeChanged.connect(
             self._on_faction_header_doc_resized)
         faction_card_layout.addWidget(self._faction_header_browser, 0)
+
+        # 组织列表：控件卡片滚动区（整卡单击进入详情）
+        self._faction_list_scroll = QScrollArea()
+        self._faction_list_scroll.setWidgetResizable(True)
+        self._faction_list_scroll.setFrameShape(QScrollArea.NoFrame)
+        self._faction_list_scroll.setStyleSheet(
+            'QScrollArea{background:transparent;border:none;}')
+        self._faction_list_inner = QWidget()
+        self._faction_list_inner.setStyleSheet('QWidget{background:transparent;}')
+        self._faction_list_layout = QVBoxLayout(self._faction_list_inner)
+        self._faction_list_layout.setContentsMargins(0, 4, 6, 4)
+        self._faction_list_layout.setSpacing(8)
+        self._faction_list_scroll.setWidget(self._faction_list_inner)
+        self._faction_list_scroll.setVisible(False)
+        faction_card_layout.addWidget(self._faction_list_scroll, 1)
 
         # 架构图预览：滚轮缩放 / 左键拖动 / 双击进入架构编辑器
         self._faction_canvas_preview = FactionCanvas()

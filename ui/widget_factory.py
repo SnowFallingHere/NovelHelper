@@ -2,6 +2,7 @@ from PyQt5.QtWidgets import (QPushButton, QLineEdit, QLabel, QGroupBox,
                              QRadioButton, QSpinBox, QComboBox, QHBoxLayout)
 from PyQt5.QtCore import Qt
 from ..core.theme_manager import theme_manager
+from .style_theme import _qss_rgba
 
 
 def _is_fluent():
@@ -286,45 +287,66 @@ def create_combo(items=None, color=None):
         cb.addItems(items)
 
     if _is_fluent():
+        fg = t.get('fg_color', '#212529')
+        border = t.get('border_color', '#DEE2E6')
+        card_bg = t.get('card_bg', '#FFFFFF')
         cb.setStyleSheet(f"""
             QComboBox {{
                 background-color: {t.get('input_bg_color', '#FFFFFF')};
-                color: {t.get('fg_color', '#212529')};
-                border: 1px solid {t.get('border_color', '#DEE2E6')};
+                color: {fg};
+                border: 1px solid {border};
                 border-radius: {t.get('input_radius', '6px')};
                 padding: 8px 14px;
                 min-height: 30px;
                 font-family: {t.get('font_family', "'Segoe UI', 'Microsoft YaHei UI', sans-serif")};
                 font-size: 14px;
             }}
-            QComboBox:hover {{ border-color: #C8C8C8; }}
+            QComboBox:hover {{ border-color: {border}; }}
             QComboBox:focus {{ border: 2px solid {color}; padding: 7px 13px; }}
-            QComboBox::drop-down {{ border: none; width: 30px; }}
+            QComboBox::drop-down {{ border: none; width: 26px; }}
+            QComboBox::down-arrow {{
+                width: 0; height: 0;
+                border-left: 4px solid transparent;
+                border-right: 4px solid transparent;
+                border-top: 5px solid {t.get('text_secondary', '#6C757D')};
+                margin-right: 10px;
+            }}
             QComboBox QAbstractItemView {{
-                background-color: #FFFFFF;
-                color: {t.get('fg_color', '#212529')};
-                border: 1px solid {t.get('border_color', '#DEE2E6')};
+                background-color: {card_bg};
+                color: {fg};
+                border: 1px solid {border};
                 border-radius: 6px;
-                selection-background-color: {color}20;
-                selection-color: {t.get('fg_color', '#212529')};
                 padding: 4px;
                 font-family: {t.get('font_family', "'Segoe UI', 'Microsoft YaHei UI', sans-serif")};
                 font-size: 14px;
                 outline: none;
             }}
             QComboBox QAbstractItemView::item {{
-                padding: 8px 12px;
+                padding: 7px 12px;
+                margin: 1px 3px;
                 border-radius: 4px;
-                color: {t.get('fg_color', '#212529')};
+                color: {fg};
             }}
             QComboBox QAbstractItemView::item:hover {{
-                background-color: {color}15;
-                color: {t.get('fg_color', '#212529')};
+                background-color: {_qss_rgba(color, 0.10)};
+                color: {fg};
             }}
             QComboBox QAbstractItemView::item:selected {{
-                background-color: {color}25;
-                color: {t.get('fg_color', '#212529')};
+                background-color: {_qss_rgba(color, 0.16)};
+                color: {color};
+                font-weight: bold;
             }}
+            QComboBox QAbstractItemView QScrollBar:vertical {{
+                background: transparent; width: 6px; margin: 2px;
+            }}
+            QComboBox QAbstractItemView QScrollBar::handle:vertical {{
+                background: {border};
+                border-radius: 3px; min-height: 24px;
+            }}
+            QComboBox QAbstractItemView QScrollBar::add-line:vertical,
+            QComboBox QAbstractItemView QScrollBar::sub-line:vertical {{ height: 0; }}
+            QComboBox QAbstractItemView QScrollBar::add-page:vertical,
+            QComboBox QAbstractItemView QScrollBar::sub-page:vertical {{ background: transparent; }}
         """)
     else:
         cb.setStyleSheet(f"""
@@ -338,12 +360,43 @@ def create_combo(items=None, color=None):
                 font-family: {t.get('font_family', "Consolas, Microsoft YaHei, monospace")};
             }}
             QComboBox::drop-down {{ border: none; width: 20px; }}
+            QComboBox::down-arrow {{
+                width: 0; height: 0;
+                border-left: 4px solid transparent;
+                border-right: 4px solid transparent;
+                border-top: 5px solid {t.get('fg_color', '#00FF41')};
+                margin-right: 8px;
+            }}
             QComboBox QAbstractItemView {{
                 background-color: {t.get('input_bg_color', '#000804')};
                 color: {t.get('fg_color', '#00FF41')};
-                border: 2px solid {color};
-                selection-background-color: {color}30;
+                border: 1px solid {color};
+                padding: 4px;
+                outline: none;
             }}
+            QComboBox QAbstractItemView::item {{
+                padding: 6px 10px;
+                margin: 1px 2px;
+            }}
+            QComboBox QAbstractItemView::item:hover {{
+                background-color: {_qss_rgba(color, 0.15)};
+            }}
+            QComboBox QAbstractItemView::item:selected {{
+                background-color: {_qss_rgba(color, 0.25)};
+                color: {color};
+                font-weight: bold;
+            }}
+            QComboBox QAbstractItemView QScrollBar:vertical {{
+                background: transparent; width: 6px; margin: 2px;
+            }}
+            QComboBox QAbstractItemView QScrollBar::handle:vertical {{
+                background: {color};
+                border-radius: 3px; min-height: 24px;
+            }}
+            QComboBox QAbstractItemView QScrollBar::add-line:vertical,
+            QComboBox QAbstractItemView QScrollBar::sub-line:vertical {{ height: 0; }}
+            QComboBox QAbstractItemView QScrollBar::add-page:vertical,
+            QComboBox QAbstractItemView QScrollBar::sub-page:vertical {{ background: transparent; }}
         """)
     return cb
 

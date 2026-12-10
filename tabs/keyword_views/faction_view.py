@@ -3,7 +3,8 @@
 import logging
 
 from PyQt5.QtWidgets import (
-    QMessageBox, QFileDialog, QInputDialog, QWidget, QVBoxLayout, QHBoxLayout, QLabel
+    QMessageBox, QFileDialog, QInputDialog, QWidget, QVBoxLayout, QHBoxLayout, QLabel,
+    QFrame
 )
 from PyQt5.QtCore import Qt, QTimer, QUrl, QEvent
 from PyQt5.QtGui import QColor, QFont
@@ -16,6 +17,83 @@ from ...widgets.faction_canvas import FactionCanvas
 from .view_mode import ViewMode
 
 logger = logging.getLogger(__name__)
+
+
+class FactionListCard(QFrame):
+    """组织列表卡片：类型色条 + 名称 + 描述，整卡单击进入详情"""
+
+    def __init__(self, tab, faction):
+        super().__init__()
+        self._tab = tab
+        self._faction_name = faction.get('name', '')
+        self.setObjectName('FactionListCard')
+
+        border = tab._t('border_color', '#DEE2E6')
+        card_bg = tab._t('card_bg', '#FFFFFF')
+        accent = tab._t('accent_color', '#0078D4')
+        hover_bg = tab._hex_rgba(accent, 0.08)
+        secondary = tab._t('text_secondary', '#6C757D')
+        fs = tab._get_body_size()
+        fs_small = max(10, int(fs * 0.82))
+        fs_h2 = tab._kw_h2()
+        ff = tab.kwlist_font_family
+
+        self._normal_qss = (
+            f"FactionListCard {{ background-color: {card_bg}; "
+            f"border: 1px solid {border}; border-radius: 8px; }}")
+        self._hover_qss = (
+            f"FactionListCard {{ background-color: {hover_bg}; "
+            f"border: 1px solid {accent}; border-radius: 8px; }}")
+        self.setStyleSheet(self._normal_qss)
+        self.setCursor(Qt.PointingHandCursor)
+
+        row = QHBoxLayout(self)
+        row.setContentsMargins(12, 10, 12, 10)
+        row.setSpacing(12)
+
+        bar = QFrame()
+        bar.setFixedWidth(4)
+        bar.setStyleSheet(
+            f"background-color: {accent}; border: none; border-radius: 2px;")
+        row.addWidget(bar)
+
+        body = QVBoxLayout()
+        body.setSpacing(4)
+        name_label = QLabel(
+            f"<span style='color:{accent};font-size:{fs_h2}px;font-weight:bold;"
+            f"font-family:{ff};'>{self._faction_name}</span>")
+        name_label.setTextFormat(Qt.RichText)
+        body.addWidget(name_label)
+        desc = faction.get('description', '')
+        if desc:
+            d = QLabel(desc)
+            d.setWordWrap(True)
+            d.setStyleSheet(
+                f"color: {secondary}; font-size: {fs_small}px; font-family: {ff};")
+            body.addWidget(d)
+        row.addLayout(body, 1)
+
+        arrow = QLabel('›')
+        arrow.setStyleSheet(
+            f"color: {secondary}; font-size: {fs_h2}px; font-family: {ff};")
+        row.addWidget(arrow)
+
+        self.setToolTip(self._faction_name + (f"\n{desc}" if desc else ''))
+
+    def enterEvent(self, event):
+        self.setStyleSheet(self._hover_qss)
+        super().enterEvent(event)
+
+    def leaveEvent(self, event):
+        self.setStyleSheet(self._normal_qss)
+        super().leaveEvent(event)
+
+    def mouseReleaseEvent(self, event):
+        if event.button() == Qt.LeftButton:
+            self._tab._show_faction_card(self._faction_name)
+            event.accept()
+            return
+        super().mouseReleaseEvent(event)
 
 
 class KeywordFactionViewMixin:
@@ -65,8 +143,7 @@ class KeywordFactionViewMixin:
         return super().eventFilter(obj, event)
 
     def _show_faction_list(self):
-        """显示所有组织的卡片列表"""
-        lm = language_manager.tr
+        """显示所有组织的卡片列表（控件卡片，整卡单击进入详情）"""
         try:
             keywords = faction_service.load_keywords()
             factions = [kw for kw in keywords if kw.get('type') == 'faction']
@@ -74,82 +151,59 @@ class KeywordFactionViewMixin:
             logger.error(f"加载组织列表失败: {e}")
             factions = []
 
-        h1_size = self._kw_h1()
-        h2_size = self._kw_h2()
-        body_size = self._get_body_size()
-        ff = self.kwlist_font_family
-        m = self._kw_metrics()
-        fs_small = m['small']
-
-        accent_color = self._t('accent_color', '#0078D4')
-        text_secondary = self._t('text_secondary', '#6C757D')
-        border_color = self._t('border_color', '#DEE2E6')
-        fg_color = self._t('fg_color', '#212529')
-
-        if not factions:
-            html = (
-                f"<table width='100%' cellspacing='0' cellpadding='0' style='margin-top:20px;'>"
-                f"<tr><td align='center' style='border:1px solid {border_color};"
-                f"background-color:{self._kw_soft_bg(accent_color)};padding:40px;'>"
-                f"<p style='font-size:{h1_size}px;color:{fg_color};margin:0 0 8px 0;"
-                f"font-family:{ff};'>{lm('kw_no_registered_org')}</p>"
-                f"<p style='font-size:{body_size}px;color:{text_secondary};margin:0;"
-                f"font-family:{ff};'>{lm('kw_add_faction_hint')}</p>"
-                f"</td></tr></table>"
-            )
-        else:
-            # 两列网格：每行两张卡片
-            rows = ''
-            for i in range(0, len(factions), 2):
-                cells = ''
-                for faction in factions[i:i + 2]:
-                    name = faction.get('name', '?')
-                    desc = faction.get('description', '')
-                    desc_short = (desc[:70] + '…') if desc and len(desc) > 70 else (desc or lm('kw_no_description'))
-                    cells += (
-                        f"<td width='50%' valign='top' style='border:1px solid {border_color};"
-                        f"border-left:4px solid {accent_color};"
-                        f"background-color:{self._kw_soft_bg(accent_color)};"
-                        f"padding:{m['pad_v']}px {m['pad_h']}px;'>"
-                        f"<table width='100%' cellspacing='0' cellpadding='0'><tr>"
-                        f"<td align='left' valign='middle'>"
-                        f"<span style='color:{accent_color};font-size:{h2_size}px;"
-                        f"font-weight:bold;font-family:{ff};'>{name}</span></td>"
-                        f"<td align='right' valign='middle'>"
-                        f"{self._kw_button(f'faction:{name}', lm('kw_view_details'), accent_color, size=fs_small)}"
-                        f"</td></tr></table>"
-                        f"<p style='color:{text_secondary};font-size:{fs_small}px;"
-                        f"line-height:1.6;margin:{m['item_v']}px 0 0 0;"
-                        f"font-family:{ff};'>{desc_short}</p>"
-                        f"</td>"
-                    )
-                if len(factions[i:i + 2]) == 1:
-                    cells += "<td width='50%'>&nbsp;</td>"
-                rows += f"<tr>{cells}</tr>"
-
-            html = (
-                f"<table width='100%' cellspacing='0' cellpadding='0' style='margin-bottom:12px;'>"
-                f"<tr><td align='left' valign='middle'>"
-                f"<span style='color:{accent_color};font-size:{h1_size}px;font-weight:bold;"
-                f"font-family:{ff};'>{lm('kw_org_list_title')}</span></td>"
-                f"<td align='right' valign='middle'>"
-                f"{self._kw_badge(lm('kw_org_count').format(count=len(factions)), accent_color, solid=False)}</td>"
-                f"</tr></table>"
-                f"<table width='100%' cellspacing='10' cellpadding='0'>{rows}</table>"
-            )
-
-        if hasattr(self, 'faction_card_browser'):
-            self._set_faction_browser_html(html)
-
         # 组织列表页不显示标题卡与架构图（它们仅属于单个组织详情）
         if hasattr(self, '_faction_header_browser'):
             self._faction_header_browser.setVisible(False)
         if hasattr(self, '_faction_canvas_preview'):
             self._faction_canvas_preview.setVisible(False)
+        if hasattr(self, 'faction_card_browser'):
+            self.faction_card_browser.setVisible(False)
+        if hasattr(self, '_faction_list_scroll'):
+            self._populate_faction_list_cards(factions)
+            self._faction_list_scroll.setVisible(True)
 
         self._set_faction_action_buttons_visible(False)
         self._switch_to_view(ViewMode.FACTION_CARD)
         logger.info(f"已显示组织列表: {len(factions)}个")
+
+    def _populate_faction_list_cards(self, factions):
+        """清空并填充组织列表卡片"""
+        if not hasattr(self, '_faction_list_layout'):
+            return
+        layout = self._faction_list_layout
+        while layout.count():
+            item = layout.takeAt(0)
+            widget = item.widget()
+            if widget is not None:
+                widget.deleteLater()
+
+        if not factions:
+            hint = QLabel(
+                language_manager.tr('kw_no_registered_org') + '\n'
+                + language_manager.tr('kw_add_faction_hint'))
+            hint.setAlignment(Qt.AlignCenter)
+            hint.setWordWrap(True)
+            hint.setStyleSheet(
+                f"QLabel {{ color: {self._t('text_secondary', '#6C757D')}; padding: 40px;"
+                f" border: 1px dashed {self._t('border_color', '#DEE2E6')};"
+                f" border-radius: 8px; }}")
+            layout.addWidget(hint)
+        else:
+            header = QLabel(
+                f"<span style='color:{self._t('accent_color', '#0078D4')};"
+                f"font-size:{self._kw_h1()}px;font-weight:bold;"
+                f"font-family:{self.kwlist_font_family};'>"
+                f"{language_manager.tr('kw_org_list_title')}</span>"
+                f"&nbsp;&nbsp;"
+                f"<span style='color:{self._t('text_secondary', '#6C757D')};"
+                f"font-size:{self._get_body_size()}px;"
+                f"font-family:{self.kwlist_font_family};'>"
+                f"{language_manager.tr('kw_org_count').format(count=len(factions))}</span>")
+            header.setTextFormat(Qt.RichText)
+            layout.addWidget(header)
+            for faction in factions:
+                layout.addWidget(FactionListCard(self, faction))
+        layout.addStretch()
 
     def _sync_faction_card_font(self):
         if not hasattr(self, 'faction_card_browser'):
@@ -468,6 +522,10 @@ class KeywordFactionViewMixin:
 
         self._set_faction_browser_html(html_content)
 
+        if hasattr(self, '_faction_list_scroll'):
+            self._faction_list_scroll.setVisible(False)
+        if hasattr(self, 'faction_card_browser'):
+            self.faction_card_browser.setVisible(True)
         if hasattr(self, '_faction_header_browser'):
             self._faction_header_browser.setVisible(True)
         if hasattr(self, '_faction_canvas_preview'):
