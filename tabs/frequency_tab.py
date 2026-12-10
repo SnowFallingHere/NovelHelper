@@ -21,6 +21,8 @@ from ..core.config_manager import ConfigManager
 from ..core.language_manager import language_manager
 from ..core.file_manager import get_novel_config_dir
 from ..models.keyword_manager import keyword_manager
+from ..core.theme_manager import theme_manager
+from ..ui.style_theme import page_title_qss
 
 logger = logging.getLogger(__name__)
 
@@ -54,8 +56,8 @@ class FrequencyTab(KeywordFrequencyViewMixin, KeywordStyleMixin, BaseTab):
 
         # ====== 标题 ======
         self._title_label = QLabel(language_manager.tr("tab_frequency"))
-        self._title_label.setStyleSheet(
-            f"font-size: {self._s(self.base_title_size)}px; font-weight: bold;")
+        self._title_label.setStyleSheet(page_title_qss())
+        theme_manager.bind_style(self._title_label, page_title_qss)
         main_layout.addWidget(self._title_label)
 
         # ====== 词频页内标签栏 ======

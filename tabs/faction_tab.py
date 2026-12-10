@@ -17,6 +17,7 @@ from .keyword_views.faction_view import KeywordFactionViewMixin
 from .keyword_views.view_mode import ViewMode
 from ..core.language_manager import language_manager
 from ..core.theme_manager import theme_manager
+from ..ui.style_theme import page_title_qss
 from ..widgets.faction_canvas import FactionCanvas
 
 logger = logging.getLogger(__name__)
@@ -45,8 +46,8 @@ class FactionTab(KeywordFactionViewMixin, KeywordStyleMixin, BaseTab):
 
         # ====== 标题 ======
         self._title_label = QLabel(language_manager.tr("tab_faction"))
-        self._title_label.setStyleSheet(
-            f"font-size: {self._s(self.base_title_size)}px; font-weight: bold;")
+        self._title_label.setStyleSheet(page_title_qss())
+        theme_manager.bind_style(self._title_label, page_title_qss)
         main_layout.addWidget(self._title_label)
 
         faction_card_layout = QVBoxLayout()

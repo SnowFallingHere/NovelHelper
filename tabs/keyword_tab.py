@@ -21,6 +21,7 @@ from ..core.theme_manager import theme_manager
 from ..core.graph_store import ConfigGraphStore
 from ..models.keyword_manager import keyword_manager
 from ..ui.network_graph import NetworkGraphView, NodeIndexOverlay
+from ..ui.style_theme import page_title_qss
 from .keyword_views.list_view import KeywordListViewMixin
 from .keyword_views.card_view import KeywordCardViewMixin
 from .keyword_views.neural_view import KeywordNeuralViewMixin
@@ -70,7 +71,8 @@ class KeywordTab(KeywordListViewMixin, KeywordCardViewMixin,
 
         # ====== 标题 ======
         self._title_label = QLabel(language_manager.tr("keyword_tab_title"))
-        self._title_label.setStyleSheet(f"font-size: {self._s(self.base_title_size)}px; font-weight: bold;")
+        self._title_label.setStyleSheet(page_title_qss())
+        theme_manager.bind_style(self._title_label, page_title_qss)
         main_layout.addWidget(self._title_label)
 
         # ====== 工具栏 ======

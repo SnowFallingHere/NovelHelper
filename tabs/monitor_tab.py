@@ -19,6 +19,7 @@ from ..core.config_manager import ConfigManager
 from ..core.language_manager import language_manager
 from ..core.file_manager import get_novel_dir, FileManager
 from ..core.theme_manager import theme_manager
+from ..ui.style_theme import page_title_qss
 
 logger = logging.getLogger(__name__)
 
@@ -63,7 +64,8 @@ class MonitorTab(BaseTab):
         
         # ====== 标题 ======
         self._title_label = QLabel(language_manager.tr("monitor_system"))
-        self._title_label.setStyleSheet(f"font-size: {self.base_title_size}px; font-weight: bold; color: {tm.get('accent_color', '#0078D4')};")
+        self._title_label.setStyleSheet(page_title_qss())
+        theme_manager.bind_style(self._title_label, page_title_qss)
         main_layout.addWidget(self._title_label)
         
         # ====== 控制按钮 ======

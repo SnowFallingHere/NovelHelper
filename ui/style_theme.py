@@ -34,6 +34,25 @@ def _radius(token, fallback_px):
     return theme_manager.get(token) or f'{fallback_px}px'
 
 
+def _title_font():
+    """页面主标题字号：跟随 UI 配置 base_title_size（默认 16）。"""
+    try:
+        from ..core.config_manager import ConfigManager
+        return int(ConfigManager.get('UI', 'base_title_size', fallback=16))
+    except Exception:
+        return 16
+
+
+def page_title_qss():
+    """页面主标题统一样式：强调色 + 配置字号 + 加粗。
+
+    所有标签页标题必须走这里，避免各页自写一套字号/颜色。
+    """
+    accent = theme_manager.get('accent_color', '#0078D4')
+    return (f"QLabel {{ color: {accent}; font-size: {_title_font()}px;"
+            f" font-weight: bold; }}")
+
+
 def _hex_to_rgb(hex_color, default=(0, 0, 0)):
     h = (hex_color or '').lstrip('#')
     if len(h) == 3:

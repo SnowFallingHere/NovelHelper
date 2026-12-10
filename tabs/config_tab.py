@@ -17,6 +17,7 @@ from ..core.config_manager import ConfigManager
 from ..core.language_manager import language_manager
 from ..core.file_manager import get_novel_dir, FileManager, file_manager
 from ..core.theme_manager import theme_manager
+from ..ui.style_theme import page_title_qss
 
 logger = logging.getLogger(__name__)
 
@@ -158,14 +159,8 @@ QGroupBox::title {{
         
         # ====== 标题 ======
         self._config_title_label = QLabel(language_manager.tr("parameter_config"))
-
-        def _title_qss():
-            title_color = theme_manager.get('accent_color', '#0078D4')
-            return (f"font-size: {self.base_title_size}px; font-weight: bold;"
-                    f" color: {title_color};")
-
-        self._config_title_label.setStyleSheet(_title_qss())
-        theme_manager.bind_style(self._config_title_label, _title_qss)
+        self._config_title_label.setStyleSheet(page_title_qss())
+        theme_manager.bind_style(self._config_title_label, page_title_qss)
         main_layout.addWidget(self._config_title_label)
         
         # ====== 滚动区域 ======
