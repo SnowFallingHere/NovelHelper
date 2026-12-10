@@ -8,7 +8,7 @@ from PyQt5.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
     QLineEdit, QTextEdit, QGroupBox, QFormLayout, QSpinBox,
     QMessageBox, QFileDialog, QProgressBar, QApplication,
-    QScrollArea
+    QScrollArea, QToolButton
 )
 from PyQt5.QtCore import Qt, pyqtSignal
 
@@ -187,8 +187,22 @@ class CreateTab(BaseTab):
         self.progress_bar.setVisible(False)
         quick_vbox.addWidget(self.progress_bar)
 
+        log_header = QHBoxLayout()
+        log_header.setSpacing(6)
         self._op_log_label = create_label(language_manager.tr("create_op_log_label"), bold=True)
-        quick_vbox.addWidget(self._op_log_label)
+        log_header.addWidget(self._op_log_label)
+        log_header.addStretch()
+
+        self._log_toggle_btn = QToolButton()
+        self._log_toggle_btn.setText(language_manager.tr("create_log_toggle_hide"))
+        self._log_toggle_btn.setCheckable(True)
+        self._log_toggle_btn.setChecked(True)
+        self._log_toggle_btn.setAutoRaise(True)
+        self._log_toggle_btn.setCursor(Qt.PointingHandCursor)
+        self._log_toggle_btn.toggled.connect(self._on_log_toggle)
+        log_header.addWidget(self._log_toggle_btn)
+        quick_vbox.addLayout(log_header)
+
         self.log_output = QTextEdit()
         self.log_output.setMinimumHeight(120)
         self.log_output.setMaximumHeight(300)
@@ -244,6 +258,10 @@ class CreateTab(BaseTab):
             self._content_preview_label.setText(lm("create_content_preview_label"))
         if hasattr(self, '_op_log_label'):
             self._op_log_label.setText(lm("create_op_log_label"))
+        if hasattr(self, '_log_toggle_btn'):
+            expanded = self._log_toggle_btn.isChecked()
+            self._log_toggle_btn.setText(lm(
+                "create_log_toggle_hide" if expanded else "create_log_toggle_show"))
         if hasattr(self, 'tags') and hasattr(self, 'tag_layout'):
             self._refresh_tag_ui()
     
@@ -299,6 +317,13 @@ class CreateTab(BaseTab):
             if has_quick_group:
                 self.quick_group.setVisible(True)
     
+    def _on_log_toggle(self, expanded):
+        """展开/收起操作日志区（次要信息不再常驻占空间）。"""
+        if hasattr(self, 'log_output'):
+            self.log_output.setVisible(expanded)
+            self._log_toggle_btn.setText(language_manager.tr(
+                "create_log_toggle_hide" if expanded else "create_log_toggle_show"))
+
     def _log(self, message: str):
         """添加日志到日志区域（UI 未构建时仅写应用日志，避免二次异常）"""
         from datetime import datetime

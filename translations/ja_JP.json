@@ -71,6 +71,8 @@
         "font_family_label": "フォント名",
         "font_label": "フォント",
         "font_preview_sample": "プレビュー：本文サンプル Aa 123 日本語組版",
+        "create_log_toggle_hide": "ログを閉じる",
+        "create_log_toggle_show": "ログを表示",
         "font_size_label": "フォントサイズ:",
         "format_config": "フォーマット設定",
         "format_error_text": "形式エラー",

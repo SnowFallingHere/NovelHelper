@@ -71,6 +71,8 @@
         "font_family_label": "Font Family",
         "font_label": "Font",
         "font_preview_sample": "Preview: The quick brown fox 123",
+        "create_log_toggle_hide": "Hide log",
+        "create_log_toggle_show": "Show log",
         "font_size_label": "Font Size:",
         "format_config": "Format Configuration",
         "format_error_text": "Format Error",
