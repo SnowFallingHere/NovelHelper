@@ -141,19 +141,22 @@ class StatsTab(BaseTab):
         status.setContentsMargins(16, 4, 16, 4)
         status.setSpacing(12)
         self.status_label = QLabel(language_manager.tr("stats_ready"))
-        self.status_label.setStyleSheet(
-            f"color: {tm.get('fg_color', '#212529')}; font-size: 11px; border: none;"
-        )
+        _status_qss = lambda: (
+            f"color: {theme_manager.get('fg_color', '#212529')}; font-size: 11px; border: none;")
+        self.status_label.setStyleSheet(_status_qss())
+        theme_manager.bind_style(self.status_label, _status_qss)
         status.addWidget(self.status_label)
         sep = QLabel("|")
-        sep.setStyleSheet(
-            f"color: {tm.get('border_color', '#DEE2E6')}; font-size: 11px; border: none;"
-        )
+        _sep_qss = lambda: (
+            f"color: {theme_manager.get('border_color', '#DEE2E6')}; font-size: 11px; border: none;")
+        sep.setStyleSheet(_sep_qss())
+        theme_manager.bind_style(sep, _sep_qss)
         status.addWidget(sep)
         self._auto_label = QLabel(language_manager.tr("stats_auto_refresh_interval"))
-        self._auto_label.setStyleSheet(
-            f"color: {tm.get('text_secondary', '#6C757D')}; font-size: 11px; border: none;"
-        )
+        _auto_qss = lambda: (
+            f"color: {theme_manager.get('text_secondary', '#6C757D')}; font-size: 11px; border: none;")
+        self._auto_label.setStyleSheet(_auto_qss())
+        theme_manager.bind_style(self._auto_label, _auto_qss)
         status.addWidget(self._auto_label)
         status.addStretch()
         outer.addWidget(status_frame)

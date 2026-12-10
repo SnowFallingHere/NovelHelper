@@ -190,9 +190,11 @@ class WritingDashboard(QWidget):
         checkin_inner.setSpacing(12)
 
         checkin_label = QLabel(language_manager.tr("dash_today_checkin"))
-        checkin_label.setStyleSheet(
-            f"color: {t.get('fg_color', '#212529')}; font-size: 14px; font-weight: bold; border: none;"
-        )
+        from ..core.theme_manager import theme_manager as _tm_c
+        _q_c = lambda: (f"color: {_tm_c.get('fg_color', '#212529')}; font-size: 14px;"
+                        f" font-weight: bold; border: none;")
+        checkin_label.setStyleSheet(_q_c())
+        _tm_c.bind_style(checkin_label, _q_c)
         checkin_inner.addWidget(checkin_label)
 
         self._today_progress = QProgressBar()
@@ -217,9 +219,10 @@ class WritingDashboard(QWidget):
         self._today_label = QLabel(
             language_manager.tr("dash_word_progress").format(current="0", target="2,000")
         )
-        self._today_label.setStyleSheet(
-            f"color: {t.get('fg_color', '#212529')}; font-size: 13px; border: none;"
-        )
+        from ..core.theme_manager import theme_manager as _tm_t
+        _q_t = lambda: (f"color: {_tm_t.get('fg_color', '#212529')}; font-size: 13px; border: none;")
+        self._today_label.setStyleSheet(_q_t())
+        _tm_t.bind_style(self._today_label, _q_t)
         checkin_inner.addWidget(self._today_label)
 
         checkin_inner.addStretch()
@@ -363,9 +366,11 @@ class WritingDashboard(QWidget):
         trend_toolbar.setSpacing(4)
 
         interval_label = QLabel(language_manager.tr("dash_interval"))
-        interval_label.setStyleSheet(
-            f"color: {t.get('text_secondary', '#6C757D')}; font-size: 11px; border: none;"
-        )
+        from ..core.theme_manager import theme_manager as _tm_i
+        _q_i = lambda: (f"color: {_tm_i.get('text_secondary', '#6C757D')}; font-size: 11px;"
+                        f" border: none;")
+        interval_label.setStyleSheet(_q_i())
+        _tm_i.bind_style(interval_label, _q_i)
         trend_toolbar.addWidget(interval_label)
 
         self._trend_interval = QComboBox()
@@ -403,9 +408,11 @@ class WritingDashboard(QWidget):
         trend_toolbar.addWidget(self._trend_interval)
 
         unit_label = QLabel(language_manager.tr("dash_axis_unit"))
-        unit_label.setStyleSheet(
-            f"color: {t.get('text_secondary', '#6C757D')}; font-size: 11px; border: none;"
-        )
+        from ..core.theme_manager import theme_manager as _tm_u
+        _q_u = lambda: (f"color: {_tm_u.get('text_secondary', '#6C757D')}; font-size: 11px;"
+                        f" border: none;")
+        unit_label.setStyleSheet(_q_u())
+        _tm_u.bind_style(unit_label, _q_u)
         trend_toolbar.addWidget(unit_label)
 
         self._trend_unit = QComboBox()

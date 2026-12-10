@@ -88,10 +88,13 @@ class FactionDetailView(QWidget):
         nav_layout.addStretch()
 
         title_label = QLabel(f"[ {self.faction_name} ]")
-        title_label.setStyleSheet(
-            f"color: {_t('accent_color', '#0078D4')}; font-size: {title_size}px; font-weight: bold; "
-            f"font-family: {family}, 'Microsoft YaHei';"
-        )
+
+        def _title_qss():
+            return (f"color: {_t('accent_color', '#0078D4')}; font-size: {title_size}px;"
+                    f" font-weight: bold; font-family: {family}, 'Microsoft YaHei';")
+
+        title_label.setStyleSheet(_title_qss())
+        theme_manager.bind_style(title_label, _title_qss)
         nav_layout.addWidget(title_label)
 
         nav_layout.addStretch()

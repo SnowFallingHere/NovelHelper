@@ -283,7 +283,11 @@ class TimelineView(QWidget):
 
         # 缩放控制
         zoom_label = QLabel(language_manager.tr("timeline_zoom"))
-        zoom_label.setStyleSheet(f"color: {t.get('fg_color', '#212529')}; font-size: 11px; margin-left: 4px;")
+        from ..core.theme_manager import theme_manager as _tm_z
+        _q_z = lambda: (f"color: {_tm_z.get('fg_color', '#212529')}; font-size: 11px;"
+                        f" margin-left: 4px;")
+        zoom_label.setStyleSheet(_q_z())
+        _tm_z.bind_style(zoom_label, _q_z)
         toolbar.addWidget(zoom_label)
 
         zoom_btn_small = f"""

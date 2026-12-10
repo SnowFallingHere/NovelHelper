@@ -1165,6 +1165,8 @@ class LegendOverlay(QWidget):
         super().__init__(graph_view.viewport())
         self._graph_view = graph_view
         self._collapsed = False
+        self._font_name = 'Microsoft YaHei UI'
+        self._font_size = 13
         self.setMaximumWidth(300)
         self.setAttribute(Qt.WA_TransparentForMouseEvents)
         self.setStyleSheet(f"""
@@ -1253,6 +1255,7 @@ class LegendOverlay(QWidget):
         self.adjustSize()
 
     def apply_style(self, font_name, font_size):
+        self._font_name, self._font_size = font_name, font_size
         title_fs = font_size + 2
         section_fs = font_size - 1
         content_fs = font_size
@@ -1276,6 +1279,29 @@ class LegendOverlay(QWidget):
             ]
             self._type_content.setText("&nbsp;&nbsp;".join(lines))
             self._rel_content.setText("<br>".join(rel_lines))
+
+    def refresh_theme(self):
+        """主题切换：重设容器、分隔线与开关按钮颜色，再重排文字样式。"""
+        self.setStyleSheet(f"""
+            LegendOverlay {{
+                background-color: {_theme('card_bg', '#FFFFFF')}F0;
+                border: 1px solid {_theme('border_color', '#DEE2E6')};
+                border-radius: 8px;
+            }}
+        """)
+        self._sep.setStyleSheet(f"background-color:{_theme('border_color', '#DEE2E6')};")
+        self._toggle_btn.setStyleSheet(f"""
+            QPushButton {{
+                background: transparent;
+                color: {_theme('accent_color', '#0078D4')};
+                border: none;
+                font-size: 12px;
+                font-weight: bold;
+                padding: 0 4px;
+            }}
+            QPushButton:hover {{ color: {_theme('btn_hover_color', '#106EBE')}; }}
+        """)
+        self.apply_style(self._font_name, self._font_size)
 
     def refresh(self, type_colors, groups):
         self._last_type_colors = type_colors
@@ -1314,9 +1340,9 @@ class NodeIndexOverlay(QWidget):
         main_layout.setContentsMargins(0, 0, 0, 0)
         main_layout.setSpacing(0)
 
-        header_widget = QWidget()
-        header_widget.setStyleSheet(f"background:{_theme('bg_color', '#F8F9FA')};")
-        header_layout = QHBoxLayout(header_widget)
+        self._header_widget = QWidget()
+        self._header_widget.setStyleSheet(f"background:{_theme('bg_color', '#F8F9FA')};")
+        header_layout = QHBoxLayout(self._header_widget)
         header_layout.setContentsMargins(2, 4, 2, 4)
         header_layout.setSpacing(2)
 
@@ -1344,7 +1370,7 @@ class NodeIndexOverlay(QWidget):
         self._title_label.setVisible(False)
         header_layout.addWidget(self._title_label, 1)
 
-        main_layout.addWidget(header_widget)
+        main_layout.addWidget(self._header_widget)
 
         self._list_container = QWidget()
         self._list_container.setVisible(False)
@@ -1352,9 +1378,9 @@ class NodeIndexOverlay(QWidget):
         list_layout.setContentsMargins(4, 4, 4, 4)
         list_layout.setSpacing(4)
 
-        start_label = QLabel(language_manager.tr("net_start_node"))
-        start_label.setStyleSheet(f"color:{_theme('fg_color', '#212529')};font-size:13px;font-weight:bold;")
-        list_layout.addWidget(start_label)
+        self._start_label = QLabel(language_manager.tr("net_start_node"))
+        self._start_label.setStyleSheet(f"color:{_theme('fg_color', '#212529')};font-size:13px;font-weight:bold;")
+        list_layout.addWidget(self._start_label)
 
         # 列表占据剩余空间（避免布局出现大片空白间隔）
         self._start_list = QListWidget()
@@ -1368,26 +1394,26 @@ class NodeIndexOverlay(QWidget):
         btn_layout.setContentsMargins(2, 0, 2, 0)
         btn_layout.setSpacing(4)
 
-        focus_btn = QPushButton(language_manager.tr("net_locate"))
-        focus_btn.setStyleSheet(f"QPushButton{{background:{_theme('accent_color', '#0078D4')};color:#FFFFFF;border:none;padding:4px 0px;border-radius:4px;font-size:13px;font-weight:bold;}}QPushButton:hover{{background:{_theme('btn_hover_color', '#106EBE')};}}")
-        focus_btn.clicked.connect(self._on_focus)
-        btn_layout.addWidget(focus_btn, 1)
+        self._focus_btn = QPushButton(language_manager.tr("net_locate"))
+        self._focus_btn.setStyleSheet(self._action_btn_qss())
+        self._focus_btn.clicked.connect(self._on_focus)
+        btn_layout.addWidget(self._focus_btn, 1)
 
-        path_btn = QPushButton(language_manager.tr("net_path"))
-        path_btn.setStyleSheet(f"QPushButton{{background:{_theme('accent_color', '#0078D4')};color:#FFFFFF;border:none;padding:4px 0px;border-radius:4px;font-size:13px;font-weight:bold;}}QPushButton:hover{{background:{_theme('btn_hover_color', '#106EBE')};}}")
-        path_btn.clicked.connect(self._on_path)
-        btn_layout.addWidget(path_btn, 1)
+        self._path_btn = QPushButton(language_manager.tr("net_path"))
+        self._path_btn.setStyleSheet(self._action_btn_qss())
+        self._path_btn.clicked.connect(self._on_path)
+        btn_layout.addWidget(self._path_btn, 1)
 
-        clear_btn = QPushButton(language_manager.tr("net_clear"))
-        clear_btn.setStyleSheet(f"QPushButton{{background:{_theme('accent_color', '#0078D4')};color:#FFFFFF;border:none;padding:4px 0px;border-radius:4px;font-size:13px;font-weight:bold;}}QPushButton:hover{{background:{_theme('btn_hover_color', '#106EBE')};}}")
-        clear_btn.clicked.connect(self._on_clear)
-        btn_layout.addWidget(clear_btn, 1)
+        self._clear_btn = QPushButton(language_manager.tr("net_clear"))
+        self._clear_btn.setStyleSheet(self._action_btn_qss())
+        self._clear_btn.clicked.connect(self._on_clear)
+        btn_layout.addWidget(self._clear_btn, 1)
 
         list_layout.addWidget(self._btn_container)
 
-        end_label = QLabel(language_manager.tr("net_end_node"))
-        end_label.setStyleSheet(f"color:{_theme('fg_color', '#212529')};font-size:13px;font-weight:bold;")
-        list_layout.addWidget(end_label)
+        self._end_label = QLabel(language_manager.tr("net_end_node"))
+        self._end_label.setStyleSheet(f"color:{_theme('fg_color', '#212529')};font-size:13px;font-weight:bold;")
+        list_layout.addWidget(self._end_label)
 
         self._end_list = QListWidget()
         self._end_list.setMinimumHeight(96)
@@ -1426,6 +1452,35 @@ class NodeIndexOverlay(QWidget):
         """
         self._start_list.setStyleSheet(sheet)
         self._end_list.setStyleSheet(sheet)
+
+    def _action_btn_qss(self):
+        """侧栏三个操作按钮共用样式（主题切换后需重设）。"""
+        return (f"QPushButton{{background:{_theme('accent_color', '#0078D4')};color:#FFFFFF;"
+                f"border:none;padding:4px 0px;border-radius:4px;font-size:13px;font-weight:bold;}}"
+                f"QPushButton:hover{{background:{_theme('btn_hover_color', '#106EBE')};}}")
+
+    def apply_theme(self):
+        """主题切换：重设侧栏标题、标签、按钮与列表颜色。"""
+        self._header_widget.setStyleSheet(f"background:{_theme('bg_color', '#F8F9FA')};")
+        self._toggle_btn.setStyleSheet(f"""
+            QPushButton {{
+                background: {_theme('accent_color', '#0078D4')};
+                color: #FFFFFF;
+                border: none;
+                border-radius: 4px;
+                font-size: 14px;
+                font-weight: bold;
+            }}
+            QPushButton:hover {{ background: {_theme('btn_hover_color', '#106EBE')}; }}
+        """)
+        self._title_label.setStyleSheet(
+            f"color:{_theme('fg_color', '#212529')};font-size:14px;font-weight:bold;padding-left:4px;")
+        for lbl in (self._start_label, self._end_label):
+            lbl.setStyleSheet(
+                f"color:{_theme('fg_color', '#212529')};font-size:13px;font-weight:bold;")
+        for btn in (self._focus_btn, self._path_btn, self._clear_btn):
+            btn.setStyleSheet(self._action_btn_qss())
+        self._apply_list_style()
 
     def _toggle(self):
         self._collapsed = not self._collapsed
@@ -1612,8 +1667,14 @@ class NetworkGraphView(QGraphicsView):
             edge._apply_style()
         try:
             self._legend_overlay.refresh(type_colors, self._group_keywords_by_type())
+            self._legend_overlay.refresh_theme()
         except Exception:
             pass
+        if self._index_overlay is not None:
+            try:
+                self._index_overlay.apply_theme()
+            except Exception:
+                pass
         self.scene.update()
         self.viewport().update()
     
