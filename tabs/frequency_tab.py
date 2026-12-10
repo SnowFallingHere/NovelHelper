@@ -49,14 +49,24 @@ class FrequencyTab(KeywordFrequencyViewMixin, KeywordStyleMixin, BaseTab):
         self._freq_scan_worker = None
 
         # 主题切换：词频表重新渲染（HTML 颜色在渲染时求值）
+        self._theme_dirty = False
         theme_manager.add_theme_listener(self._on_theme_changed)
 
         logger.info(f"[{self.tab_name}] 创建实例")
 
     def _on_theme_changed(self):
-        """主题切换回调：重新渲染词频 HTML。"""
-        if self._initialized:
+        """主题切换回调：隐藏时只打标记，显示后再重渲染词频 HTML。"""
+        self._theme_dirty = True
+        if self.isVisible() and self._initialized:
+            self._theme_dirty = False
             self.render_frequency_view()
+
+    def on_show(self):
+        """页签重新显示时补做切主题遗留的重渲染。"""
+        if getattr(self, '_theme_dirty', False):
+            self._theme_dirty = False
+            if self._initialized:
+                self.render_frequency_view()
 
     def _build_ui(self):
         main_layout = QVBoxLayout(self)

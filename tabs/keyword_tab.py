@@ -61,20 +61,30 @@ class KeywordTab(KeywordListViewMixin, KeywordCardViewMixin,
         self._family_tree_widget = None
 
         # 主题切换：重取自绘视图颜色并重渲染 HTML
+        self._theme_dirty = False
         theme_manager.add_theme_listener(self._on_theme_changed)
 
         logger.info(f"[{self.tab_name}] 创建实例")
 
     def _on_theme_changed(self):
-        """主题切换回调：画布重取色 + 列表重新渲染。"""
+        """主题切换回调：画布重取色；隐藏时只打标记，显示后再重渲染。"""
         view = getattr(self, 'network_graph_view', None)
         if view is not None:
             try:
                 view.apply_theme()
             except Exception:
                 logger.debug("网络图重取色失败", exc_info=True)
-        if self._keyword_tab_initialized:
+        self._theme_dirty = True
+        if self.isVisible() and self._keyword_tab_initialized:
+            self._theme_dirty = False
             self.refresh_keywords()
+
+    def on_show(self):
+        """页签重新显示时补做切主题遗留的重渲染。"""
+        if getattr(self, '_theme_dirty', False):
+            self._theme_dirty = False
+            if self._keyword_tab_initialized:
+                self.refresh_keywords()
 
     def _build_ui(self):
         """构建UI界面"""

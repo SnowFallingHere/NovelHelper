@@ -44,8 +44,22 @@ class StatsTab(BaseTab):
         # 配置属性
         self.base_title_size = int(ConfigManager.get('UI', 'base_title_size', fallback='18'))
         self._collapsed = {}
-        
+
+        # 主题切换：KPI 卡由看板自身处理，这里负责图表重绘
+        theme_manager.add_theme_listener(self._on_theme_changed)
+
         logger.info(f"[{self.tab_name}] 创建实例")
+
+    def _on_theme_changed(self):
+        """主题切换回调：重绘时间轴/迷你时间轴等自绘图表。"""
+        for attr in ('timeline_view', 'mini_timeline', 'dashboard'):
+            widget = getattr(self, attr, None)
+            if widget is None:
+                continue
+            try:
+                widget.update()
+            except Exception:
+                logger.debug(f"{attr} 重绘失败", exc_info=True)
     
     def _build_ui(self):
         """构建UI界面"""

@@ -39,20 +39,30 @@ class FactionTab(KeywordFactionViewMixin, KeywordStyleMixin, BaseTab):
         self._faction_canvas_view_dirty = False
 
         # 主题切换：画布重取色 + 卡片重新渲染
+        self._theme_dirty = False
         theme_manager.add_theme_listener(self._on_theme_changed)
 
         logger.info(f"[{self.tab_name}] 创建实例")
 
     def _on_theme_changed(self):
-        """主题切换回调：画布重取色 + 卡片重新渲染。"""
+        """主题切换回调：画布重取色；隐藏时只打标记，显示后再重渲染。"""
         canvas = getattr(self, '_faction_canvas_preview', None)
         if canvas is not None:
             try:
                 canvas.apply_theme()
             except Exception:
                 logger.debug("势力画布重取色失败", exc_info=True)
-        if self._initialized:
+        self._theme_dirty = True
+        if self.isVisible() and self._initialized:
+            self._theme_dirty = False
             self._load_data()
+
+    def on_show(self):
+        """页签重新显示时补做切主题遗留的重渲染。"""
+        if getattr(self, '_theme_dirty', False):
+            self._theme_dirty = False
+            if self._initialized:
+                self._load_data()
 
     def _build_ui(self):
         main_layout = QVBoxLayout(self)

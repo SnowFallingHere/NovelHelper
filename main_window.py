@@ -30,7 +30,6 @@ from .tabs.stats_tab import StatsTab
 
 from .ui.style_theme import apply_global_stylesheet
 from .ui.style_theme import _is_dark as theme_is_dark
-from .ui.style_theme import repolish_all
 
 logger = logging.getLogger(__name__)
 
@@ -85,6 +84,8 @@ class NovelHelper(FluentWindow):
             self.apply_adaptive()
 
         apply_global_stylesheet()
+        # UI 设置指纹：区分"只换主题"与"改了字号/语言"，避免前者触发全量重建
+        self._ui_sig = self._ui_signature()
 
         QTimer.singleShot(100, self._lazy_init_pages)
 
@@ -238,6 +239,11 @@ class NovelHelper(FluentWindow):
         tab = self.stackedWidget.widget(index)
         if isinstance(tab, BaseTab):
             initialize_tab_if_needed(tab)
+            # 页签显示时补做延迟的主题重渲染（切主题时隐藏页只打标记）
+            try:
+                tab.on_show()
+            except Exception:
+                logger.exception("页面显示回调失败")
 
     def _switch_to_page(self, route_key):
         """程序化切换到指定页面（供跨页跳转）"""
@@ -257,39 +263,70 @@ class NovelHelper(FluentWindow):
 
     def _on_config_saved(self):
         file_manager._load_custom_formats()
-        self.update_ui_language()
-        if 'config' in self._tab_instances:
-            self._tab_instances['config'].reload_config()
+        sig = self._ui_signature()
+        # 只有语言真的变了才重译全部文案（这是一次全量布局，代价高）
+        if sig[1] != (self._ui_sig or sig)[1]:
+            self.update_ui_language()
+        self._refresh_tab('config', 'reload_config')
+        self._ui_sig = sig
+
+    def _ui_signature(self):
+        """UI 外观相关配置指纹：(主题, 语言, 正文字号, 标题字号)。"""
+        return (
+            ConfigManager.get('UI', 'theme', fallback='fluent'),
+            language_manager.get_current_language(),
+            ConfigManager.get('UI', 'base_font_size', fallback='14'),
+            ConfigManager.get('UI', 'base_title_size', fallback='16'),
+        )
 
     def _on_config_applied(self):
+        prev_sig = self._ui_sig or self._ui_signature()
+        prev_theme = theme_manager.current_theme_name
+
         theme_name = ConfigManager.get('UI', 'theme', fallback='fluent')
         theme_manager.set_theme(normalize_theme_name(theme_name))
-        self._sync_qfluent_theme()
+        theme_changed = theme_manager.current_theme_name != prev_theme
+
+        # qfluentwidgets 导航/窗口主题只在主题真的变化时同步（内部会重建大量控件样式）
+        if theme_changed:
+            self._sync_qfluent_theme()
         self.load_config_values()
         apply_global_stylesheet()
-        theme_manager.refresh_bound_styles()
-        # 广播给自绘控件与富文本视图，最后整体 repolish 兜底
-        theme_manager.notify_theme_changed()
-        repolish_all()
-        self.update_ui_language()
-        # 跨标签页刷新（未初始化的页签 UI 尚未构建，跳过）
-        self._refresh_tab('create', '_load_data')
-        self._refresh_tab('keyword', 'update_config')
-        self._refresh_tab('faction', 'update_config')
-        self._refresh_tab('frequency', 'update_config')
-        self._refresh_tab('config', 'reload_config')
-        if 'keyword' in self._tab_instances:
-            view = getattr(self._tab_instances['keyword'], 'network_graph_view', None)
-            if view:
-                follow = ConfigManager.get_bool('Theme', 'graph_bg_follow_theme', fallback=True)
-                if follow:
-                    bg = theme_manager.get('graph_bg', '#F8F9FA')
-                else:
-                    bg = ConfigManager.get('Theme', 'graph_bg_color', fallback='#F8F9FA')
-                view.update_graph_background(bg_color=bg)
-        self._refresh_tab('summary', '_load_data')
-        self._refresh_tab('monitor', 'load_data')
-        self._refresh_tab('stats', 'reload_data')
+
+        # 仅换主题：重放绑定样式 + 通知自绘视图；不再做全量 repolish 与文案重译
+        if theme_changed:
+            theme_manager.refresh_bound_styles()
+            theme_manager.notify_theme_changed()
+
+        sig = self._ui_signature()
+        lang_changed = sig[1] != prev_sig[1]
+        size_changed = sig[2:] != prev_sig[2:]
+
+        if lang_changed:
+            self.update_ui_language()
+        if lang_changed or size_changed:
+            # 语言/字号变化会改变已渲染内容，这些页签必须重建
+            self._refresh_tab('create', '_load_data')
+            self._refresh_tab('keyword', 'update_config')
+            self._refresh_tab('faction', 'update_config')
+            self._refresh_tab('frequency', 'update_config')
+            self._refresh_tab('config', 'reload_config')
+            self._refresh_tab('summary', '_load_data')
+            self._refresh_tab('monitor', 'load_data')
+            self._refresh_tab('stats', 'reload_data')
+
+        # 图谱背景独立配置：主题或背景开关变化时更新（开销小，每次应用都同步）
+        tab = self._tab_instances.get('keyword')
+        view = getattr(tab, 'network_graph_view', None) if tab else None
+        if view:
+            follow = ConfigManager.get_bool('Theme', 'graph_bg_follow_theme', fallback=True)
+            if follow:
+                bg = theme_manager.get('graph_bg', '#F8F9FA')
+            else:
+                bg = ConfigManager.get('Theme', 'graph_bg_color', fallback='#F8F9FA')
+            view.update_graph_background(bg_color=bg)
+
+        self._ui_sig = sig
 
     def _refresh_tab(self, name, action):
         """按需刷新标签页：未初始化或异常时跳过，不影响主流程。"""
