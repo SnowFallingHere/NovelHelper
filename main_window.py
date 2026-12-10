@@ -272,17 +272,12 @@ class NovelHelper(FluentWindow):
         theme_manager.notify_theme_changed()
         repolish_all()
         self.update_ui_language()
-        # 跨标签页刷新
-        if 'create' in self._tab_instances:
-            self._tab_instances['create']._load_data()
-        if 'keyword' in self._tab_instances:
-            self._tab_instances['keyword'].update_config()
-        if 'faction' in self._tab_instances:
-            self._tab_instances['faction'].update_config()
-        if 'frequency' in self._tab_instances:
-            self._tab_instances['frequency'].update_config()
-        if 'config' in self._tab_instances:
-            self._tab_instances['config'].reload_config()
+        # 跨标签页刷新（未初始化的页签 UI 尚未构建，跳过）
+        self._refresh_tab('create', '_load_data')
+        self._refresh_tab('keyword', 'update_config')
+        self._refresh_tab('faction', 'update_config')
+        self._refresh_tab('frequency', 'update_config')
+        self._refresh_tab('config', 'reload_config')
         if 'keyword' in self._tab_instances:
             view = getattr(self._tab_instances['keyword'], 'network_graph_view', None)
             if view:
@@ -292,21 +287,19 @@ class NovelHelper(FluentWindow):
                 else:
                     bg = ConfigManager.get('Theme', 'graph_bg_color', fallback='#F8F9FA')
                 view.update_graph_background(bg_color=bg)
-        if 'summary' in self._tab_instances:
-            try:
-                self._tab_instances['summary']._load_data()
-            except Exception:
-                pass
-        if 'monitor' in self._tab_instances:
-            try:
-                self._tab_instances['monitor'].load_data()
-            except Exception:
-                pass
-        if 'stats' in self._tab_instances:
-            try:
-                self._tab_instances['stats'].reload_data()
-            except Exception:
-                pass
+        self._refresh_tab('summary', '_load_data')
+        self._refresh_tab('monitor', 'load_data')
+        self._refresh_tab('stats', 'reload_data')
+
+    def _refresh_tab(self, name, action):
+        """按需刷新标签页：未初始化或异常时跳过，不影响主流程。"""
+        tab = self._tab_instances.get(name)
+        if tab is None or not getattr(tab, 'is_initialized', True):
+            return
+        try:
+            getattr(tab, action)()
+        except Exception:
+            logger.exception(f"刷新标签页失败: {name}.{action}")
 
     def _on_overlay_pos_changed(self, pos):
         if 'keyword' in self._tab_instances:

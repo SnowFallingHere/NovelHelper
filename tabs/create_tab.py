@@ -300,14 +300,18 @@ class CreateTab(BaseTab):
                 self.quick_group.setVisible(True)
     
     def _log(self, message: str):
-        """添加日志到日志区域"""
+        """添加日志到日志区域（UI 未构建时仅写应用日志，避免二次异常）"""
         from datetime import datetime
         timestamp = datetime.now().strftime("%H:%M:%S")
         log_entry = f"[{timestamp}] {message}\n"
-        self.log_output.append(log_entry)
+        log_output = getattr(self, 'log_output', None)
+        if log_output is None:
+            logger.info(message)
+            return
+        log_output.append(log_entry)
         
         # 自动滚动到底部
-        scrollbar = self.log_output.verticalScrollBar()
+        scrollbar = log_output.verticalScrollBar()
         scrollbar.setValue(scrollbar.maximum())
     
     # ====== 事件处理方法 ======
