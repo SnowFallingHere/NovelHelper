@@ -244,7 +244,7 @@ class CreateTab(BaseTab):
             self._content_preview_label.setText(lm("create_content_preview_label"))
         if hasattr(self, '_op_log_label'):
             self._op_log_label.setText(lm("create_op_log_label"))
-        if hasattr(self, 'tags'):
+        if hasattr(self, 'tags') and hasattr(self, 'tag_layout'):
             self._refresh_tag_ui()
     
     def _load_data(self):

@@ -340,6 +340,9 @@ class NovelHelper(FluentWindow):
         if 'help' in self._tab_instances:
             self._tab_instances['help'].refresh_help()
         for tab_name, tab_instance in self._tab_instances.items():
+            # 延迟初始化的标签页此时 UI 尚未构建，跳过以免访问不存在的控件
+            if not getattr(tab_instance, 'is_initialized', True):
+                continue
             if hasattr(tab_instance, 'retranslate_ui'):
                 tab_instance.retranslate_ui()
 
