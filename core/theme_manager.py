@@ -88,7 +88,42 @@ class ThemeManager:
             # 控件样式绑定注册表：[(widget弱引用, 样式构建器)]
             # builder() 每次实时读取当前主题 token 并返回 QSS 字符串
             cls._instance._style_bindings = []
+            # 主题切换回调：[(弱引用, callback)]，供自绘控件/富文本视图重取色
+            cls._instance._theme_listeners = []
         return cls._instance
+
+    # ── 主题切换广播 ──
+    def add_theme_listener(self, callback):
+        """注册主题切换回调（弱引用，控件销毁后自动失效）。
+
+        注册者需自行处理"重取颜色 + 失效缓存"，
+        例如画布 apply_theme()、富文本视图重新渲染。
+        """
+        try:
+            ref = weakref.WeakMethod(callback)
+        except TypeError:
+            ref = weakref.ref(callback)
+        self._theme_listeners.append(ref)
+
+    def notify_theme_changed(self):
+        """通知所有订阅者主题已切换，返回成功回调数。"""
+        alive = []
+        called = 0
+        for ref in self._theme_listeners:
+            cb = ref()
+            if cb is None:
+                continue
+            alive.append(ref)
+            try:
+                cb()
+                called += 1
+            except RuntimeError:
+                # 绑定的 C++ 对象已销毁
+                continue
+            except Exception as e:
+                logger.error(f"主题切换回调失败: {e}")
+        self._theme_listeners = alive
+        return called
 
     # ── 控件样式绑定 ──
     def bind_style(self, widget, builder):

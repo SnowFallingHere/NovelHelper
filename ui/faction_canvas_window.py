@@ -23,7 +23,7 @@ from ..widgets.faction_nodes import (
 from ..widgets.faction_tools import EditorTool
 from ..core.file_manager import get_novel_config_dir
 from ..core.language_manager import language_manager
-from ..core.theme_manager import apply_dark_titlebar
+from ..core.theme_manager import apply_dark_titlebar, theme_manager
 from ..services.faction_service import faction_service
 
 logger = logging.getLogger(__name__)
@@ -382,6 +382,15 @@ class FactionCanvasWindow(QDialog):
 
         layout.addLayout(self._build_bottom_bar())
         self.setFocusPolicy(Qt.ClickFocus)
+
+        # 主题切换：画布重取底色并失效节点缓存
+        theme_manager.add_theme_listener(self._on_theme_changed)
+
+    def _on_theme_changed(self):
+        try:
+            self._canvas.apply_theme()
+        except Exception:
+            logger.debug("画布窗口重取色失败", exc_info=True)
 
     def _build_bottom_bar(self):
         bar = QHBoxLayout()

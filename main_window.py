@@ -30,6 +30,7 @@ from .tabs.stats_tab import StatsTab
 
 from .ui.style_theme import apply_global_stylesheet
 from .ui.style_theme import _is_dark as theme_is_dark
+from .ui.style_theme import repolish_all
 
 logger = logging.getLogger(__name__)
 
@@ -267,6 +268,9 @@ class NovelHelper(FluentWindow):
         self.load_config_values()
         apply_global_stylesheet()
         theme_manager.refresh_bound_styles()
+        # 广播给自绘控件与富文本视图，最后整体 repolish 兜底
+        theme_manager.notify_theme_changed()
+        repolish_all()
         self.update_ui_language()
         # 跨标签页刷新
         if 'create' in self._tab_instances:

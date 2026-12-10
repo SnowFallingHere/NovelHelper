@@ -113,6 +113,23 @@ class FactionCanvas(QGraphicsView):
         self.setMouseTracking(True)
         self._scene.selectionChanged.connect(self._on_scene_selection_changed)
 
+    def apply_theme(self):
+        """主题切换：更新画布底色并失效节点位图缓存。
+
+        节点自身的分支/职级配色来自结构数据，不随主题变化；
+        这里只需重取背景色并让 DeviceCoordinateCache 重新生成。
+        """
+        t = theme_manager.get_current_theme()
+        bg = t.get('graph_bg', '#F8F9FA')
+        self.setStyleSheet(f"QGraphicsView {{ background-color: {bg}; }}")
+        for node in self._nodes.values():
+            node.setCacheMode(QGraphicsItem.NoCache)
+            node.setCacheMode(QGraphicsItem.DeviceCoordinateCache)
+            node.update()
+        for box in self._group_boxes:
+            box.update()
+        self._scene.update()
+
     def set_edit_mode(self, enabled):
         """切换编辑/预览模式
         """

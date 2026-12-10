@@ -53,6 +53,30 @@ def page_title_qss():
             f" font-weight: bold; }}")
 
 
+def repolish_all(app=None):
+    """遍历全部控件重新 polish，让属性选择器/全局 QSS 立即生效。
+
+    主题切换时作为兜底闸门：不依赖控件创建顺序与是否单独注册。
+    返回处理的控件数量。
+    """
+    from PyQt5.QtWidgets import QApplication
+
+    app = app or QApplication.instance()
+    if app is None:
+        return 0
+    count = 0
+    for widget in app.allWidgets():
+        try:
+            widget.style().unpolish(widget)
+            widget.style().polish(widget)
+            widget.update()
+            count += 1
+        except RuntimeError:
+            # C++ 对象已销毁
+            continue
+    return count
+
+
 def _hex_to_rgb(hex_color, default=(0, 0, 0)):
     h = (hex_color or '').lstrip('#')
     if len(h) == 3:

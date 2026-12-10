@@ -48,7 +48,15 @@ class FrequencyTab(KeywordFrequencyViewMixin, KeywordStyleMixin, BaseTab):
         self._freq_scan_thread = None
         self._freq_scan_worker = None
 
+        # 主题切换：词频表重新渲染（HTML 颜色在渲染时求值）
+        theme_manager.add_theme_listener(self._on_theme_changed)
+
         logger.info(f"[{self.tab_name}] 创建实例")
+
+    def _on_theme_changed(self):
+        """主题切换回调：重新渲染词频 HTML。"""
+        if self._initialized:
+            self.render_frequency_view()
 
     def _build_ui(self):
         main_layout = QVBoxLayout(self)

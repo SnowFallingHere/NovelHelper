@@ -733,6 +733,14 @@ class SciFiNodeItem(QGraphicsItem):
     def _update_cache_mode(self):
         # 始终关闭缓存，防止辉光被裁切！
         self.setCacheMode(QGraphicsItem.NoCache)
+
+    def apply_theme(self, color=None):
+        """主题切换：重取节点色并清空辉光缓存（否则辉光仍是旧色）。"""
+        if color is not None:
+            self.base_color = QColor(color)
+        self._glow_pixmap = None
+        self._glow_cache_key = None
+        self.update()
     
     def _draw_label(self, painter, c, r):
         label = _node_label(self.node_type)
@@ -1581,6 +1589,33 @@ class NetworkGraphView(QGraphicsView):
         # 更新所有边的颜色
         for edge in self.edge_items:
             edge._apply_style()
+
+    def apply_theme(self):
+        """主题切换后的整体重取色：背景、节点类型色、边样式、图例。
+
+        供 theme_manager 广播调用；不重建图，只重算颜色并失效缓存。
+        """
+        self._bg_color = _theme('graph_bg', self._bg_color)
+        self._grid_color = _theme('graph_grid', self._grid_color)
+        self._bg_qcolor = QColor(self._bg_color)
+        self._bg_luminance = calculate_luminance(self._bg_qcolor)
+        SciFiEdge._is_dark_background = (self._bg_luminance < 128)
+
+        type_colors = self._get_type_colors()
+        for data in self.node_items.values():
+            item = data.get('item')
+            if item is None:
+                continue
+            kw = data.get('keyword') or {}
+            item.apply_theme(type_colors.get(kw.get('type', 'custom')))
+        for edge in self.edge_items:
+            edge._apply_style()
+        try:
+            self._legend_overlay.refresh(type_colors, self._group_keywords_by_type())
+        except Exception:
+            pass
+        self.scene.update()
+        self.viewport().update()
     
     def get_background_luminance(self) -> float:
         """获取当前背景颜色的明度值（0-255）"""
