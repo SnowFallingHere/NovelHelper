@@ -274,7 +274,10 @@ class KeywordTab(KeywordListViewMixin, KeywordCardViewMixin,
         tree_toolbar.setSpacing(8)
 
         self._root_label = QLabel(language_manager.tr('kw_root_node_label'))
-        self._root_label.setStyleSheet(f"color: {self._t('fg_color', '#212529')}; font-size: 13px;")
+        _root_qss = lambda: (f"color: {theme_manager.get('fg_color', '#212529')};"
+                             f" font-size: 13px;")
+        self._root_label.setStyleSheet(_root_qss())
+        theme_manager.bind_style(self._root_label, _root_qss)
         tree_toolbar.addWidget(self._root_label)
 
         self.family_root_combo = create_combo([])
