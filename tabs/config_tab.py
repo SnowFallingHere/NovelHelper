@@ -941,11 +941,6 @@ QGroupBox::title {{
             file_manager._load_custom_formats()
             
             self.config_saved.emit()
-            QMessageBox.information(
-                self, 
-                language_manager.tr("success"), 
-                language_manager.tr("config_saved_applied")
-            )
             logger.info("Configuration saved")
         except Exception as e:
             QMessageBox.critical(
@@ -968,11 +963,6 @@ QGroupBox::title {{
             self._update_format_preview_style()
             self._update_format_help_style()
             
-            QMessageBox.information(
-                self, 
-                language_manager.tr("success"), 
-                language_manager.tr("config_saved_applied")
-            )
             logger.info("Configuration saved and applied")
         except Exception as e:
             QMessageBox.critical(
