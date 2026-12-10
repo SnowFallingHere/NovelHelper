@@ -2993,7 +2993,19 @@ class NetworkGraphView(QGraphicsView):
         self._style.max_connections = max_conn
         
         for name, data in self.node_items.items():
-            data['item'].update_connection_count()
+            item = data['item']
+            item.update_connection_count()
+            # 悬停信息卡：名称 / 类型 / 连接数 / 描述摘要
+            kw = data.get('keyword') or {}
+            desc = (kw.get('description') or '').strip()
+            if len(desc) > 80:
+                desc = desc[:80] + '…'
+            tip = (f"<b>{name}</b><br>"
+                   f"<span style='color:#888'>{_node_label(kw.get('type', '?'))}</span>"
+                   f" · 关联 {item._connection_count}")
+            if desc:
+                tip += f"<br><span style='color:#888'>{desc}</span>"
+            item.setToolTip(tip)
         
 
         for name, data in self.node_items.items():
