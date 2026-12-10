@@ -395,7 +395,7 @@ def combo_box_style():
         font-size: {_base_font()}px;
     }}
     QComboBox:hover {{ border-color: {accent}; }}
-    QComboBox:focus {{ border: 2px solid {accent}; }}
+    QComboBox:focus {{ border-color: {accent}; }}
     QComboBox::drop-down {{ border: none; width: 26px; }}
     QComboBox::down-arrow {{
         width: 0; height: 0;

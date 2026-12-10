@@ -302,7 +302,7 @@ class FrequencyTab(KeywordFrequencyViewMixin, KeywordStyleMixin, BaseTab):
 
             frame = QFrame()
             frame.setStyleSheet(
-                f"QFrame {{ background: {card_bg}; border: 1px solid {card_border}; border-radius: 6px; }}")
+                f"QFrame {{ background: {card_bg}; border: 1px solid {card_border}; border-radius: 8px; }}")
             grid = QGridLayout(frame)
             grid.setContentsMargins(12, 8, 12, 8)
             grid.setHorizontalSpacing(10)

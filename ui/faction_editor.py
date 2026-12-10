@@ -538,11 +538,12 @@ class FactionEditorDialog(QDialog):
         bg = self._tc('card_bg', '#FFFFFF')
         bd = self._tc('border_color', '#D0D4D9')
         fg = self._tc('fg_color', '#212529')
+        radius = self._tc('card_radius', '12px')
         return f"""
         QGroupBox {{
             background-color: {bg};
-            border: 2px solid {bd};
-            border-radius: 6px;
+            border: 1px solid {bd};
+            border-radius: {radius};
             margin-top: 10px;
             padding-top: 12px;
             color: {fg};
