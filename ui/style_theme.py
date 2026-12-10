@@ -512,7 +512,7 @@ def apply_global_stylesheet(app=None):
     }}
 
     /* ===== 单选/多选按钮（全局兜底） ===== */
-    QRadioButton {{
+    QRadioButton, QCheckBox {{
         color: {t.get('fg_color', '#212529')};
         spacing: 8px;
     }}
@@ -530,12 +530,56 @@ def apply_global_stylesheet(app=None):
         background-color: {t.get('surface_sunken') or t.get('input_bg_color', '#FFFFFF')};
     }}
 
+    /* ===== 树/表格/列表控件（全局兜底，覆盖未单独着色的裸控件） ===== */
+    QTreeWidget, QTreeView, QTableWidget, QTableView, QListWidget, QListView {{
+        background-color: {t.get('surface_sunken') or t.get('input_bg_color', '#FFFFFF')};
+        color: {t.get('fg_color', '#212529')};
+        border: {_border_width()} solid {t.get('border_color', '#DEE2E6')};
+        border-radius: {t.get('input_radius', '6px')};
+        alternate-background-color: {t.get('surface') or t.get('bg_color', '#F8F9FA')};
+        selection-background-color: {_qss_rgba(t.get('accent_color', '#0078D4'), 0.30)};
+        selection-color: {t.get('fg_color', '#212529')};
+        outline: none;
+    }}
+    QTreeWidget::item, QTreeView::item, QListView::item {{
+        padding: 4px 2px;
+    }}
+    QTreeWidget::item:hover, QTreeView::item:hover, QListView::item:hover {{
+        background-color: {_qss_rgba(t.get('accent_color', '#0078D4'), 0.10)};
+    }}
+    QTreeWidget::item:selected, QTreeView::item:selected,
+    QListWidget::item:selected, QListView::item:selected {{
+        background-color: {_qss_rgba(t.get('accent_color', '#0078D4'), 0.30)};
+    }}
+    QHeaderView::section {{
+        background-color: {t.get('surface_raised') or t.get('card_bg', '#FFFFFF')};
+        color: {t.get('fg_color', '#212529')};
+        border: none;
+        border-bottom: {_border_width()} solid {t.get('border_color', '#DEE2E6')};
+        border-right: {_border_width()} solid {t.get('border_color', '#DEE2E6')};
+        padding: 6px 10px;
+        font-weight: 600;
+    }}
+    QTableCornerButton::section {{
+        background-color: {t.get('surface_raised') or t.get('card_bg', '#FFFFFF')};
+        border: none;
+    }}
+
+    /* ===== 滚动区容器透明化：露出主窗口背景，避免 scroll 内容区白块 ===== */
+    QScrollArea {{
+        background: transparent;
+        border: none;
+    }}
+    QScrollArea > QWidget > QWidget {{
+        background: transparent;
+    }}
+
     /* ===== 标签页样式 ===== */
     {tab_style()}
 
     /* ===== 进度条样式 ===== */
     QProgressBar {{
-        background-color: {t.get('input_bg_color', '#FFFFFF')};
+        background-color: {t.get('surface_sunken') or t.get('input_bg_color', '#FFFFFF')};
         border: {_border_width()} solid {t.get('border_color', '#DEE2E6')};
         border-radius: {t.get('widget_radius', '6px')};
         text-align: center;

@@ -43,7 +43,9 @@ class KeywordFrequencyViewMixin:
         
         novel_dir = get_novel_dir()
         if not os.path.exists(novel_dir):
-            self.keyword_list_text.setHtml(f"<p style='color:#FFAA00;'>{language_manager.tr('set_novel_dir_first')}</p>")
+            self.keyword_list_text.setHtml(
+                f"<p style='color:{self._t('warn_color', '#FF8C00')};'>"
+                f"{language_manager.tr('set_novel_dir_first')}</p>")
             return
         
         page = getattr(self, '_freq_page', 'overview')
@@ -77,9 +79,13 @@ class KeywordFrequencyViewMixin:
                 else:
                     html += self._render_freq_replace(data)
             except Exception:
-                html += f"<p style='color:#FF3333;'>{language_manager.tr('kw_freq_file_corrupted')}</p>"
+                html += (
+                    f"<p style='color:{self._t('error_color', '#DC3545')};'>"
+                    f"{language_manager.tr('kw_freq_file_corrupted')}</p>")
         else:
-            html += f"<p style='color:#666;'>{language_manager.tr('kw_freq_no_data')}</p>"
+            html += (
+                f"<p style='color:{self._t('text_secondary', '#6C757D')};'>"
+                f"{language_manager.tr('kw_freq_no_data')}</p>")
 
         self._freq_data = data
         self.keyword_list_text.setHtml(html)
@@ -288,7 +294,7 @@ class KeywordFrequencyViewMixin:
 
             bar_px = max(2, int(hf * 96))
             rest_px = 96 - bar_px
-            row_bg = (f"bgcolor='{self._kw_mix('#000000', 0.02)}'" if idx % 2 == 0 else '')
+            row_bg = (f"bgcolor='{self._kw_row_alt()}'" if idx % 2 == 0 else '')
             cell_style = f"border-bottom:1px solid {border_color};padding:6px;"
 
             rows += (
@@ -569,7 +575,7 @@ class KeywordFrequencyViewMixin:
                 if ch_nums:
                     last_ch = lm('kw_chapter_n').format(n=ch_nums[-1])
 
-            row_bg = (f"bgcolor='{self._kw_mix('#000000', 0.02)}'" if idx % 2 == 0 else '')
+            row_bg = (f"bgcolor='{self._kw_row_alt()}'" if idx % 2 == 0 else '')
             cell = f"border-bottom:1px solid {border_color};padding:6px;"
             num_cell = f"{cell}text-align:center;color:{body_color};font-size:{fs_small}px;"
 
@@ -647,7 +653,7 @@ class KeywordFrequencyViewMixin:
 
         for idx, word in enumerate(rejected):
             checked = '☑' if word in self._selected_rejected_words else '☐'
-            row_bg = (f"bgcolor='{self._kw_mix('#000000', 0.02)}'" if idx % 2 == 0 else '')
+            row_bg = (f"bgcolor='{self._kw_row_alt()}'" if idx % 2 == 0 else '')
             cell = f"border-bottom:1px solid {border_color};padding:6px;"
             html += (
                 f"<tr {row_bg}>"
@@ -735,8 +741,12 @@ class KeywordFrequencyViewMixin:
         from ...core.theme_manager import theme_manager
         accent = theme_manager.get('accent_color', '#0078D4')
         bg = theme_manager.get('card_bg', '#FFFFFF')
+        fg = theme_manager.get('fg_color', '#212529')
         bdr = theme_manager.get('border_color', '#DEE2E6')
         btn_r = theme_manager.get('button_radius', '6px')
+        # hover/按下用 fg 混入卡片底，亮暗主题均自适应
+        hover = self._kw_mix(fg, 0.08)
+        pressed = self._kw_mix(fg, 0.16)
         tabs = [
             (self._freq_btn_overview, 'overview'),
             (self._freq_btn_replace, 'replace'),
@@ -747,7 +757,7 @@ class KeywordFrequencyViewMixin:
                 btn.setStyleSheet(f"""
                     QPushButton {{
                         background-color: {accent};
-                        color: #FFFFFF;
+                        color: {theme_manager.get('on_accent', '#FFFFFF')};
                         border: none;
                         border-radius: {btn_r};
                         padding: 6px 18px;
@@ -759,13 +769,14 @@ class KeywordFrequencyViewMixin:
                 btn.setStyleSheet(f"""
                     QPushButton {{
                         background-color: {bg};
-                        color: #333333;
+                        color: {fg};
                         border: 1px solid {bdr};
                         border-radius: {btn_r};
                         padding: 6px 18px;
                         font-size: 14px;
                     }}
-                    QPushButton:hover {{ background-color: #F0F0F0; }}
+                    QPushButton:hover {{ background-color: {hover}; }}
+                    QPushButton:pressed {{ background-color: {pressed}; }}
                 """)
 
     def _switch_freq_page(self, page):

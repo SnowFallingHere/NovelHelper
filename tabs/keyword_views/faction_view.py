@@ -111,15 +111,18 @@ class KeywordFactionViewMixin:
                 widget.setVisible(visible)
         
         if hasattr(self, '_btn_edit_faction') and hasattr(self, '_btn_export_faction'):
+            accent = self._t('accent_color', '#0078D4')
+            # hover 用 accent 混白/混黑（按亮度），避免主题 token 缺失时写死蓝色
+            hover = self._kw_mix(accent, 0.14, base='#FFFFFF' if self._kw_luminance(accent) > 0.5 else '#000000')
             btn_style = f"""
                 QPushButton {{
-                    background-color: {self._t('accent_color', '#0078D4')};
+                    background-color: {accent};
                     border: none;
-                    color: #FFFFFF;
+                    color: {self._kw_on_color(accent)};
                     font-weight: bold;
                     padding: 6px 18px; border-radius: 6px; font-size: 13px;
                 }}
-                QPushButton:hover {{ background-color: {self._t('btn_hover_color', '#106EBE')}; }}
+                QPushButton:hover {{ background-color: {hover}; }}
             """
             self._btn_edit_faction.setText(language_manager.tr('kw_edit_faction'))
             self._btn_export_faction.setText(language_manager.tr('kw_export_faction_structure'))
@@ -450,7 +453,7 @@ class KeywordFactionViewMixin:
             f"<table width='100%' cellspacing='0' cellpadding='0' "
             f"style='margin-top:{m['gap']}px;'>"
             f"<tr><td style='border:1px solid {border};background-color:"
-            f"{self._kw_mix(accent, 0.02)};padding:{m['pad_v']}px {m['pad_h']}px;'>"
+            f"{self._kw_soft_bg(accent)};padding:{m['pad_v']}px {m['pad_h']}px;'>"
             f"<p style='color:{accent};margin:0 0 {m['item_v']}px 0;"
             f"font-size:{self._kw_h2()}px;"
             f"font-weight:bold;font-family:{ff};'>{lm('kw_section_org_structure')}</p>"

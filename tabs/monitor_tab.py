@@ -85,6 +85,10 @@ class MonitorTab(BaseTab):
         # ====== 过滤器 ======
         filter_layout = QHBoxLayout()
         self._filter_label = QLabel(language_manager.tr("log_filter"))
+        self._filter_label.setStyleSheet(f"color: {tm.get('fg_color', '#212529')};")
+        theme_manager.bind_style(
+            self._filter_label,
+            lambda: f"color: {theme_manager.get('fg_color', '#212529')};")
         filter_layout.addWidget(self._filter_label)
         
         self.filter_combo = QComboBox()
@@ -101,6 +105,10 @@ class MonitorTab(BaseTab):
         
         # ====== 状态标签 ======
         self.status_label = QLabel(language_manager.tr("status_stopped"))
+        self.status_label.setStyleSheet(f"color: {tm.get('fg_color', '#212529')};")
+        theme_manager.bind_style(
+            self.status_label,
+            lambda: f"color: {theme_manager.get('fg_color', '#212529')};")
         main_layout.addWidget(self.status_label)
         
         # ====== 分割面板（日志 + 预览） ======

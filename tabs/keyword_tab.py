@@ -175,33 +175,13 @@ class KeywordTab(KeywordListViewMixin, KeywordCardViewMixin,
             ('time_point', language_manager.tr('filter_time_point')),
             ('relationship', language_manager.tr('filter_relationship')),
         ]
-        fg = theme_manager.get('fg_color', '#212529')
-        accent = theme_manager.get('accent_color', '#0078D4')
-        font_family = theme_manager.get('font_family', "'Segoe UI', 'Microsoft YaHei UI', sans-serif")
+        # 颜色交给全局 QSS（随主题切换刷新），这里只控制字体形态
         for key, label in node_types:
             cb = QCheckBox(label)
             cb.setChecked(True)
             cb.setMinimumWidth(70)
-            cb.setStyleSheet(f"""
-                QCheckBox {{
-                    color: {fg};
-                    font-size: 13px;
-                    font-weight: bold;
-                    font-family: {font_family};
-                    spacing: 6px;
-                    padding: 2px 4px;
-                }}
-                QCheckBox::indicator {{
-                    width: 18px; height: 18px;
-                    border: 1px solid {theme_manager.get('border_color', '#DEE2E6')};
-                    border-radius: 4px;
-                    background-color: {theme_manager.get('card_bg', '#FFFFFF')};
-                }}
-                QCheckBox::indicator:checked {{
-                    background-color: {accent};
-                    border-color: {accent};
-                }}
-            """)
+            cb.setStyleSheet(
+                "QCheckBox { font-size: 13px; font-weight: bold; padding: 2px 4px; }")
             cb.stateChanged.connect(lambda s, k=key: self._on_filter_changed(k, s))
             filter_layout.addWidget(cb)
             self._filter_checkboxes[key] = cb

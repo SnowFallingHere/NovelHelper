@@ -110,7 +110,11 @@ class KeywordStyleMixin:
         return self._s(self.kw_body_size)
 
     def _get_body_color(self):
-        return self.kw_body_color
+        """HTML 正文颜色：暗主题下配置色过暗时自动改用主题前景色。"""
+        c = self.kw_body_color
+        if self._is_dark() and self._kw_luminance(c) < 0.45:
+            return self._t('fg_color', '#E8E8E8')
+        return c
 
     def _get_h1_color(self):
         return self.kw_h1_color
@@ -193,11 +197,15 @@ class KeywordStyleMixin:
         except ValueError:
             return (0, 120, 212)
 
-    def _kw_mix(self, hex_color, alpha, base='#FFFFFF'):
+    def _kw_mix(self, hex_color, alpha, base=None):
         """把 hex_color 按 alpha 混到 base 上，返回实色 #RRGGBB。
 
         QTextBrowser 的 bgcolor 不支持 rgba，必须先算成实色。
+        base 缺省用当前主题 card_bg——混白还是混黑由主题决定，
+        保证"类型色淡底"在暗主题下不再发白。
         """
+        if base is None:
+            base = self._t('card_bg', '#FFFFFF')
         r, g, b = self._kw_rgb(hex_color)
         br, bg, bb = self._kw_rgb(base)
         mixed = (
@@ -208,7 +216,7 @@ class KeywordStyleMixin:
         return '#%02X%02X%02X' % mixed
 
     def _kw_soft_bg(self, color):
-        """类型色淡背景（5% 混白），用于卡片/section 底。"""
+        """类型色淡背景（5% 混入主题卡片底），用于卡片/section 底。"""
         return self._kw_mix(color, 0.05)
 
     def _kw_luminance(self, color):
@@ -216,9 +224,11 @@ class KeywordStyleMixin:
         return (0.299 * r + 0.587 * g + 0.114 * b) / 255.0
 
     def _kw_text_color(self, color, min_lum=0.40):
-        """彩色文字的安全色：亮色（黄/青等）压暗，避免浅底上看不清。"""
+        """彩色文字的安全色：亮底压暗彩色，暗底直接用原色（亮字更清晰）。"""
         if not color:
             return '#212529'
+        if self._is_dark():
+            return color
         lum = self._kw_luminance(color)
         if lum <= min_lum:
             return color
@@ -231,8 +241,12 @@ class KeywordStyleMixin:
         return '#FFFFFF' if self._kw_luminance(color) <= 0.62 else '#1F2328'
 
     def _kw_soft_line(self, color):
-        """类型色淡分隔线（25% 混白）。"""
+        """类型色淡分隔线（22% 混入主题卡片底）。"""
         return self._kw_mix(color, 0.22)
+
+    def _kw_row_alt(self):
+        """表格交替行底色：前景色 3% 混入主题卡片底（亮/暗主题均自适应）。"""
+        return self._kw_mix(self._t('fg_color', '#212529'), 0.03)
 
     def _kw_metrics(self):
         """按正文字号推导的间距，保证大字号下不拥挤、小字号下不松散。"""

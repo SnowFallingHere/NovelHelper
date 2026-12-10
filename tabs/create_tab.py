@@ -16,6 +16,7 @@ from .base_tab import BaseTab
 from ..core.config_manager import ConfigManager
 from ..core.language_manager import language_manager
 from ..core.file_manager import get_novel_dir, get_base_dir, check_novel_initialized
+from ..core.theme_manager import theme_manager
 from ..services.project_service import ProjectService
 
 import logging
@@ -952,14 +953,17 @@ class CreateTab(BaseTab):
 
         for tag in self.tags:
             chip = QPushButton(f"✕ {tag}")
+            accent = theme_manager.get('accent_color', '#0078D4')
+            r, g, b = int(accent[1:3], 16), int(accent[3:5], 16), int(accent[5:7], 16)
+            on = '#0B1220' if (0.299 * r + 0.587 * g + 0.114 * b) / 255.0 > 0.62 else '#FFFFFF'
             chip.setStyleSheet(f"""
                 QPushButton {{
-                    background-color: #0078D4; color: white;
+                    background-color: {accent}; color: {on};
                     border: none; border-radius: 10px;
                     padding: 4px 10px; font-size: 12px;
                 }}
                 QPushButton:hover {{
-                    background-color: #d32f2f;
+                    background-color: {theme_manager.get('error_color', '#D13438')};
                 }}
             """)
             chip.setCursor(Qt.PointingHandCursor)
