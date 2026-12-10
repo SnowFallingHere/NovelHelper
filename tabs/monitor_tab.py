@@ -56,6 +56,27 @@ class MonitorTab(BaseTab):
         self.error_color = theme_manager.get('error_color', '#ff3333')
         self.warn_color = theme_manager.get('warn_color', '#ffaa00')
     
+    def _status_qss(self):
+        """状态徽标样式：按 level 取语义色（运行=success / 停止=中性 / 异常=danger）。"""
+        from ..ui.style_theme import _qss_rgba
+        level = getattr(self, '_status_level', 'neutral')
+        if level == 'running':
+            color = theme_manager.get('success_color', '#107C10')
+        elif level == 'error':
+            color = theme_manager.get('error_color', '#D13438')
+        else:
+            color = theme_manager.get('text_secondary', '#6C757D')
+        border = theme_manager.get('border_color', '#DEE2E6')
+        return (f"QLabel {{ color: {color}; background-color: {_qss_rgba(color, 0.12)};"
+                f" border: 1px solid {_qss_rgba(color, 0.35)};"
+                f" border-radius: 10px; padding: 2px 10px; font-weight: bold; }}")
+
+    def _set_status(self, text, level='neutral'):
+        """更新状态文字与语义色。"""
+        self._status_level = level
+        self.status_label.setText(text)
+        self.status_label.setStyleSheet(self._status_qss())
+
     def _build_ui(self):
         """构建UI界面"""
         from ..core.theme_manager import theme_manager as tm
@@ -71,9 +92,13 @@ class MonitorTab(BaseTab):
         # ====== 控制按钮 ======
         btn_layout = QHBoxLayout()
         
-        self.btn_start = QPushButton(language_manager.tr("start_monitor"))
-        self.btn_stop = QPushButton(language_manager.tr("stop_monitor"))
-        self.btn_preview = QPushButton(language_manager.tr("chapter_preview_btn"))
+        from ..ui.widget_factory import create_button
+        self.btn_start = create_button(language_manager.tr("start_monitor"),
+                                       kind='primary', min_height=34, min_width=96)
+        self.btn_stop = create_button(language_manager.tr("stop_monitor"),
+                                      kind='danger', min_height=34, min_width=96)
+        self.btn_preview = create_button(language_manager.tr("chapter_preview_btn"),
+                                         kind='secondary', min_height=34, min_width=110)
         
         self.btn_start.clicked.connect(self.start_monitor)
         self.btn_stop.clicked.connect(self.stop_monitor)
@@ -105,12 +130,11 @@ class MonitorTab(BaseTab):
         filter_layout.addStretch()
         main_layout.addLayout(filter_layout)
         
-        # ====== 状态标签 ======
+        # ====== 状态徽标 ======
+        self._status_level = 'neutral'
         self.status_label = QLabel(language_manager.tr("status_stopped"))
-        self.status_label.setStyleSheet(f"color: {tm.get('fg_color', '#212529')};")
-        theme_manager.bind_style(
-            self.status_label,
-            lambda: f"color: {theme_manager.get('fg_color', '#212529')};")
+        self.status_label.setStyleSheet(self._status_qss())
+        theme_manager.bind_style(self.status_label, self._status_qss)
         main_layout.addWidget(self.status_label)
         
         # ====== 分割面板（日志 + 预览） ======
@@ -155,7 +179,7 @@ class MonitorTab(BaseTab):
         self._msg_counter = 0
         self._chapter_preview.clear()
         self._auto_refresh_preview()
-        self.status_label.setText(language_manager.tr("status_stopped"))
+        self._set_status(language_manager.tr("status_stopped"), 'neutral')
     
     def retranslate_ui(self):
         lm = language_manager.tr
@@ -178,7 +202,7 @@ class MonitorTab(BaseTab):
                 lm("filter_recent_50")
             ])
         if hasattr(self, 'status_label'):
-            self.status_label.setText(lm("status_stopped"))
+            self._set_status(lm("status_stopped"), 'neutral')
         if hasattr(self, '_chapter_preview'):
             self._chapter_preview.setHeaderLabels([
                 lm("col_volume_chapter"),
@@ -203,7 +227,7 @@ class MonitorTab(BaseTab):
             self.monitor_thread.run_summary_signal.connect(self._on_auto_summary_request)
             self.monitor_thread.start()
             
-            self.status_label.setText(language_manager.tr("monitor_started"))
+            self._set_status(language_manager.tr("monitor_started"), 'running')
             self.log_info.append(f"[OK] {language_manager.tr('monitor_started')}")
             
             interval = int(ConfigManager.get('Monitor', 'check_interval', fallback='15')) * 1000
@@ -223,7 +247,7 @@ class MonitorTab(BaseTab):
             self.monitor_thread.wait(3000)
             self.monitor_thread = None
             
-            self.status_label.setText(language_manager.tr("monitor_stopped"))
+            self._set_status(language_manager.tr("monitor_stopped"), 'neutral')
             self.log_info.append(f"[OK] {language_manager.tr('monitor_stopped')}")
         
         self._preview_timer.stop()
