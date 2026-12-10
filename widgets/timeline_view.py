@@ -35,7 +35,7 @@ from PyQt5.QtGui import (QColor, QFont, QPen, QBrush, QPainter,
                           QPainterPath, QLinearGradient, QRadialGradient)
 
 from ..core.language_manager import language_manager
-from ..ui.style_theme import _qss_rgba
+from ..ui.style_theme import _qss_rgba, _base_font
 
 logger = logging.getLogger(__name__)
 
@@ -43,6 +43,11 @@ logger = logging.getLogger(__name__)
 def _clean_title(title: str) -> str:
     """去除标题中的 [new_xxx] 后缀"""
     return re.sub(r'\[new_\d+\]', '', title).strip()
+
+
+def _font_px(scale: float = 1.0) -> int:
+    """跟随 UI 配置的字号：scale 为相对规格正文（14px）的比例。"""
+    return max(11, round(_base_font() * scale))
 
 
 def _format_volume_name(vol_name: str) -> str:
@@ -267,7 +272,7 @@ class TimelineView(QWidget):
                 border: 1px solid {t.get('border_color', '#DEE2E6')};
                 border-radius: 4px;
                 padding: 3px 10px;
-                font-size: 13px;
+                font-size: {_font_px(0.93)}px;
             }}
             QPushButton:hover {{
                 background-color: {_qss_rgba(t.get('accent_color', '#0078D4'), 0.13)};
@@ -285,7 +290,7 @@ class TimelineView(QWidget):
         # 缩放控制
         zoom_label = QLabel(language_manager.tr("timeline_zoom"))
         from ..core.theme_manager import theme_manager as _tm_z
-        _q_z = lambda: (f"color: {_tm_z.get('fg_color', '#212529')}; font-size: 11px;"
+        _q_z = lambda: (f"color: {_tm_z.get('fg_color', '#212529')}; font-size: {_font_px(0.79)}px;"
                         f" margin-left: 4px;")
         zoom_label.setStyleSheet(_q_z())
         _tm_z.bind_style(zoom_label, _q_z)
@@ -298,7 +303,7 @@ class TimelineView(QWidget):
                 border: 1px solid {t.get('border_color', '#DEE2E6')};
                 border-radius: 4px;
                 padding: 2px 6px;
-                font-size: 13px;
+                font-size: {_font_px(0.93)}px;
                 min-width: 26px;
                 max-width: 26px;
                 min-height: 26px;
@@ -642,6 +647,13 @@ class MiniTimelineWidget(QFrame):
 
         fg_color = _t_mini.get('fg_color', '#212529')
         accent = _t_mini.get('accent_color', '#0078D4')
+
+        # 字号与省略宽度跟随 UI 配置缩放（基准 14px，只放大不缩小）
+        f_title = _font_px(0.79)
+        f_head = _font_px(0.93)
+        _k = max(1.0, _base_font() / 14)
+        title_cap = max(140, round(140 * _k))
+        sub_cap = max(220, round(220 * _k))
         
         current_volume = None
         
@@ -658,7 +670,7 @@ class MiniTimelineWidget(QFrame):
                 
                 vol_label = QLabel(_format_volume_name(vol_name))
                 vol_label.setStyleSheet(f"""
-                    color: {accent}; font-size: 13px; font-weight: bold;
+                    color: {accent}; font-size: {f_head}px; font-weight: bold;
                     border: none; background: transparent;
                 """)
                 vol_layout.addWidget(vol_label)
@@ -690,18 +702,18 @@ class MiniTimelineWidget(QFrame):
             subtitle = item.get('subtitle', '')
             
             label = QLabel(title)
-            label.setStyleSheet(f"color: {fg_color}; font-size: 11px; border: none;")
-            label.setText(label.fontMetrics().elidedText(title, Qt.ElideRight, 140))
-            label.setMaximumWidth(140)
+            label.setStyleSheet(f"color: {fg_color}; font-size: {f_title}px; border: none;")
+            label.setText(label.fontMetrics().elidedText(title, Qt.ElideRight, title_cap))
+            label.setMaximumWidth(title_cap)
             label.setToolTip(title)
             h_layout.addWidget(label)
 
             if subtitle:
                 sub_label = QLabel(subtitle)
                 sub_label.setStyleSheet(
-                    f"color: {_qss_rgba(fg_color, 0.5)}; font-size: 11px; border: none;")
-                sub_label.setText(sub_label.fontMetrics().elidedText(subtitle, Qt.ElideRight, 220))
-                sub_label.setMaximumWidth(220)
+                    f"color: {_qss_rgba(fg_color, 0.5)}; font-size: {f_title}px; border: none;")
+                sub_label.setText(sub_label.fontMetrics().elidedText(subtitle, Qt.ElideRight, sub_cap))
+                sub_label.setMaximumWidth(sub_cap)
                 sub_label.setToolTip(subtitle)
                 h_layout.addWidget(sub_label)
             
