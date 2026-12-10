@@ -674,6 +674,11 @@ class MiniTimelineWidget(QFrame):
         _k = max(1.0, _base_font() / 14)
         title_cap = max(140, round(140 * _k))
         sub_cap = max(220, round(220 * _k))
+
+        # 行高随字号缩放，避免文字上下被裁
+        _row_font = QFont('Microsoft YaHei')
+        _row_font.setPixelSize(f_title)
+        row_min_h = max(36, QFontMetrics(_row_font).height() + 18)
         
         current_volume = None
         
@@ -700,21 +705,20 @@ class MiniTimelineWidget(QFrame):
             
             # 章节条目（在卷下方缩进24px）
             frame = QFrame()
-            frame.setMinimumHeight(34)
+            frame.setMinimumHeight(row_min_h)
             frame.setStyleSheet(f"""
                 QFrame {{
                     background-color: {_qss_rgba(fg_color, 0.04)};
                     border-left: 2px solid {_qss_rgba(fg_color, 0.30)};
                     border-radius: 4px;
-                    padding: 4px 8px;
                 }}
                 QFrame:hover {{
                     background-color: {_qss_rgba(fg_color, 0.10)};
                 }}
             """)
-            
+
             h_layout = QHBoxLayout(frame)
-            h_layout.setContentsMargins(28, 6, 10, 6)
+            h_layout.setContentsMargins(32, 8, 14, 8)
             h_layout.setSpacing(8)
             
             # 清理后的章节名
