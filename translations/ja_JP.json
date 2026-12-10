@@ -765,6 +765,8 @@
         "dash_unit_char": "字",
         "dash_unit_kilo_char": "千字",
         "dash_unit_ten_kilo_char": "万字",
+        "dash_unit_chapter": "章",
+        "dash_unit_volume": "巻",
         "dash_unit_char_tooltip": "{value} 字",
         "dash_unit_kilo_char_tooltip": "{value} 千字",
         "dash_unit_ten_kilo_char_tooltip": "{value} 万字",

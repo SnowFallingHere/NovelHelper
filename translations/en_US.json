@@ -765,6 +765,8 @@
         "dash_unit_char": "chars",
         "dash_unit_kilo_char": "K chars",
         "dash_unit_ten_kilo_char": "10K chars",
+        "dash_unit_chapter": "ch",
+        "dash_unit_volume": "vol",
         "dash_unit_char_tooltip": "{value} chars",
         "dash_unit_kilo_char_tooltip": "{value}K chars",
         "dash_unit_ten_kilo_char_tooltip": "{value} ×10K chars",

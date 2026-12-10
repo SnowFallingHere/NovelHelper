@@ -4,7 +4,10 @@
 """
 
 import logging
-from PyQt5.QtWidgets import QWidget, QVBoxLayout, QTextBrowser
+import re
+from PyQt5.QtWidgets import (QWidget, QVBoxLayout, QTextBrowser, QSplitter,
+                             QListWidget, QListWidgetItem)
+from PyQt5.QtCore import Qt
 
 from .base_tab import BaseTab
 from ..core.config_manager import ConfigManager
@@ -31,13 +34,33 @@ class HelpTab(BaseTab):
         main_layout = QVBoxLayout(self)
         main_layout.setContentsMargins(15, 10, 15, 10)
 
-        # ====== 帮助文本浏览器 ======
+        # ====== 左侧章节导航 + 右侧帮助文本 ======
+        self._toc = QListWidget()
+        self._toc.setMinimumWidth(160)
+        self._toc.setMaximumWidth(240)
+        self._toc.setFrameShape(QListWidget.NoFrame)
+        self._toc.itemClicked.connect(self._on_toc_clicked)
+
         self.help_text = QTextBrowser()
         self.help_text.setOpenExternalLinks(True)
+
+        splitter = QSplitter(Qt.Horizontal)
+        splitter.addWidget(self._toc)
+        splitter.addWidget(self.help_text)
+        splitter.setStretchFactor(0, 0)
+        splitter.setStretchFactor(1, 1)
+        splitter.setSizes([190, 800])
+        main_layout.addWidget(splitter)
+
         self._render_help_html()
-        main_layout.addWidget(self.help_text)
 
         logger.debug(f"[{self.tab_name}] UI构建完成")
+
+    def _on_toc_clicked(self, item):
+        """点击目录跳转到对应章节锚点。"""
+        anchor = item.data(Qt.UserRole)
+        if anchor:
+            self.help_text.scrollToAnchor(anchor)
 
     def retranslate_ui(self):
         self._render_help_html()
@@ -260,7 +283,26 @@ class HelpTab(BaseTab):
         </p>
         """
 
+        # 为 h3 章节注入锚点，并生成左侧目录
+        sections = []
+        counter = [0]
+
+        def _add_anchor(match):
+            counter[0] += 1
+            sections.append(match.group(1))
+            return f'<h3 id="sec{counter[0]}">{match.group(1)}</h3>'
+
+        html_content = re.sub(r'<h3>(.*?)</h3>', _add_anchor, html_content)
         self.help_text.setHtml(html_content)
+
+        if hasattr(self, '_toc'):
+            self._toc.blockSignals(True)
+            self._toc.clear()
+            for idx, title in enumerate(sections, 1):
+                item = QListWidgetItem(title)
+                item.setData(Qt.UserRole, f'sec{idx}')
+                self._toc.addItem(item)
+            self._toc.blockSignals(False)
 
     def refresh_help(self):
         """刷新帮助内容（当语言或配置改变时调用）"""

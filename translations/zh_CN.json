@@ -763,6 +763,8 @@
         "dash_last_90_days": "近90天",
         "dash_axis_unit": "纵轴单位:",
         "dash_unit_char": "字",
+        "dash_unit_chapter": "章",
+        "dash_unit_volume": "卷",
         "dash_unit_kilo_char": "千字",
         "dash_unit_ten_kilo_char": "万字",
         "dash_unit_char_tooltip": "{value} 字",

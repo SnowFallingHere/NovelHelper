@@ -114,9 +114,14 @@ class StatCard(QFrame):
         self._apply_style()
         super().leaveEvent(event)
     
-    def update_value(self, value: str, subtitle: str = ""):
-        """更新数值"""
-        self.value_label.setText(value)
+    def update_value(self, value: str, subtitle: str = "", unit: str = ""):
+        """更新数值。unit 以更小字号跟在数字后，避免单位与数值同权重。"""
+        if unit:
+            self.value_label.setTextFormat(Qt.RichText)
+            self.value_label.setText(
+                f"{value}<span style='font-size:13px;'> {unit}</span>")
+        else:
+            self.value_label.setText(value)
         if subtitle:
             if self.layout().count() > 2:
                 self.layout().itemAt(2).widget().setText(subtitle)
@@ -741,14 +746,18 @@ class WritingDashboard(QWidget):
             self._update_daily_checkin()
 
     def _update_stat_cards(self, words, chapters, volumes, daily_avg):
-        """更新统计卡片"""
+        """更新统计卡片（数字带千分位，单位以弱化字号后缀）"""
+        lm = language_manager.tr
         self.total_words_card.update_value(
             f"{words:,}",
-            language_manager.tr("dash_approx_ten_kilo_words").format(value=words // 10000) if words >= 10000 else ""
-        )
-        self.total_chapters_card.update_value(str(chapters))
-        self.total_volumes_card.update_value(str(volumes))
-        self.daily_avg_card.update_value(f"{daily_avg:,}")
+            lm("dash_approx_ten_kilo_words").format(value=words // 10000) if words >= 10000 else "",
+            unit=lm("dash_unit_char"))
+        self.total_chapters_card.update_value(
+            str(chapters), unit=lm("dash_unit_chapter"))
+        self.total_volumes_card.update_value(
+            str(volumes), unit=lm("dash_unit_volume"))
+        self.daily_avg_card.update_value(
+            f"{daily_avg:,}", unit=lm("dash_unit_char"))
     
     @staticmethod
     def _clean_volume_name(raw_name):

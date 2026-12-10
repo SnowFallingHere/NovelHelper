@@ -3,7 +3,7 @@
 from PyQt5.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QFrame,
     QToolButton, QDialog, QFormLayout, QLineEdit, QComboBox,
-    QPlainTextEdit, QDialogButtonBox, QMessageBox
+    QPlainTextEdit, QDialogButtonBox, QMessageBox, QGraphicsOpacityEffect
 )
 from PyQt5.QtCore import Qt, QUrl, QEvent
 
@@ -113,9 +113,14 @@ class KeywordListCard(QFrame):
         down_btn = QToolButton(); down_btn.setText(language_manager.tr('kw_move_down'))
         edit_btn = QToolButton(); edit_btn.setText(language_manager.tr('kw_edit'))
         del_btn = QToolButton(); del_btn.setText(language_manager.tr('kw_delete'))
-        for b in (up_btn, down_btn, edit_btn, del_btn):
+        self._action_btns = [up_btn, down_btn, edit_btn, del_btn]
+        for b in self._action_btns:
             b.setStyleSheet(btn_qss)
             b.setCursor(Qt.PointingHandCursor)
+            # 操作按钮平时半透明，悬停卡片时提亮（用透明度而非隐藏，避免布局跳动）
+            _eff = QGraphicsOpacityEffect(b)
+            _eff.setOpacity(0.4)
+            b.setGraphicsEffect(_eff)
             top.addWidget(b)
         up_btn.setEnabled(index > 0)
         down_btn.setEnabled(index < total - 1)
@@ -146,6 +151,20 @@ class KeywordListCard(QFrame):
             self._dbl_children.append(desc_label)
         for w in self._dbl_children:
             w.installEventFilter(self)
+
+    def enterEvent(self, event):
+        self._set_action_opacity(1.0)
+        super().enterEvent(event)
+
+    def leaveEvent(self, event):
+        self._set_action_opacity(0.4)
+        super().leaveEvent(event)
+
+    def _set_action_opacity(self, value):
+        for btn in getattr(self, '_action_btns', []):
+            eff = btn.graphicsEffect()
+            if eff is not None:
+                eff.setOpacity(value)
 
     def _open_detail(self):
         """打开该关键词对应的详情卡"""
