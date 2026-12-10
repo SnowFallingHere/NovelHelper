@@ -105,13 +105,14 @@ class ConfigTab(BaseTab):
         self.format_help_font_size = int(ConfigManager.get('Format', 'format_help_font_size', fallback='20'))
     
     def _style_groupbox(self, group):
-        """统一 QGroupBox 样式（与关键词标签页卡片风格保持一致）"""
-        accent = theme_manager.get('accent_color', '#0078D4')
-        border = theme_manager.get('border_color', '#DEE2E6')
-        card_bg = theme_manager.get('card_bg', '#FFFFFF')
-        text_sec = theme_manager.get('text_secondary', '#6C757D')
+        """统一 QGroupBox 样式（绑定主题 token，切换主题自动刷新）"""
         h2_size = max(10, self.base_title_size - 2)
-        group.setStyleSheet(f"""
+
+        def _qss():
+            accent = theme_manager.get('accent_color', '#0078D4')
+            border = theme_manager.get('border_color', '#DEE2E6')
+            card_bg = theme_manager.get('card_bg', '#FFFFFF')
+            return f"""
 QGroupBox {{
     border: 1px solid {border};
     border-radius: 8px;
@@ -131,7 +132,22 @@ QGroupBox::title {{
     border: 1px solid {border};
     border-radius: 6px;
 }}
-""")
+"""
+
+        group.setStyleSheet(_qss())
+        theme_manager.bind_style(group, _qss)
+
+    def _bind_help_label(self, label, size_px=None):
+        """帮助说明标签：次级文字色绑定主题（切换主题自动刷新）。"""
+        if size_px is None:
+            size_px = self.format_help_font_size
+        label.setStyleSheet(
+            f"color: {theme_manager.get('text_secondary', '#6C757D')};"
+            f" font-size: {size_px}px;")
+        theme_manager.bind_style(
+            label,
+            lambda: (f"color: {theme_manager.get('text_secondary', '#6C757D')};"
+                     f" font-size: {size_px}px;"))
 
     def _build_ui(self):
         """构建完整的UI界面"""
@@ -140,9 +156,14 @@ QGroupBox::title {{
         
         # ====== 标题 ======
         self._config_title_label = QLabel(language_manager.tr("parameter_config"))
-        from ..core.theme_manager import theme_manager
-        title_color = theme_manager.get('accent_color', '#0078D4')
-        self._config_title_label.setStyleSheet(f"font-size: {self.base_title_size}px; font-weight: bold; color: {title_color};")
+
+        def _title_qss():
+            title_color = theme_manager.get('accent_color', '#0078D4')
+            return (f"font-size: {self.base_title_size}px; font-weight: bold;"
+                    f" color: {title_color};")
+
+        self._config_title_label.setStyleSheet(_title_qss())
+        theme_manager.bind_style(self._config_title_label, _title_qss)
         main_layout.addWidget(self._config_title_label)
         
         # ====== 滚动区域 ======
@@ -319,7 +340,13 @@ QGroupBox::title {{
         
         # === 节点视觉效果差异化配置 ===
         self._visual_label = QLabel(language_manager.tr("node_visual_effects"))
-        self._visual_label.setStyleSheet(f"color: {theme_manager.get('accent_color', '#0078D4')}; font-weight: bold; margin-top: 8px;")
+        self._visual_label.setStyleSheet(
+            f"color: {theme_manager.get('accent_color', '#0078D4')};"
+            " font-weight: bold; margin-top: 8px;")
+        theme_manager.bind_style(
+            self._visual_label,
+            lambda: (f"color: {theme_manager.get('accent_color', '#0078D4')};"
+                     " font-weight: bold; margin-top: 8px;"))
         self._graph_form.addRow(self._visual_label)
         
         # 辉光效果开关
@@ -559,8 +586,12 @@ QGroupBox::title {{
         # 帮助文本
         self._rules_help_label = QLabel(language_manager.tr("rules_help"))
         self._rules_help_label.setStyleSheet(
-            "color: #888888; font-size: 12px; margin-top: 8px;"
-        )
+            f"color: {theme_manager.get('text_secondary', '#6C757D')};"
+            " font-size: 12px; margin-top: 8px;")
+        theme_manager.bind_style(
+            self._rules_help_label,
+            lambda: (f"color: {theme_manager.get('text_secondary', '#6C757D')};"
+                     " font-size: 12px; margin-top: 8px;"))
         self._rules_help_label.setWordWrap(True)
         rule_layout.addWidget(self._rules_help_label)
         
@@ -637,9 +668,7 @@ QGroupBox::title {{
         self._format_form.addRow(language_manager.tr("export_filename_format"), self.config_export_format)
         
         self.config_export_format_help = QLabel(language_manager.tr("format_help_filename"))
-        self.config_export_format_help.setStyleSheet(
-            f"color: #888888; font-size: {self.format_help_font_size}px;"
-        )
+        self._bind_help_label(self.config_export_format_help)
         self.config_export_format_help.setWordWrap(True)
         self._format_form.addRow("", self.config_export_format_help)
         
@@ -655,9 +684,7 @@ QGroupBox::title {{
         self._format_form.addRow(language_manager.tr("export_volume_format"), self.config_export_volume_format)
         
         self.config_export_volume_help = QLabel(language_manager.tr("format_help_volume"))
-        self.config_export_volume_help.setStyleSheet(
-            f"color: #888888; font-size: {self.format_help_font_size}px;"
-        )
+        self._bind_help_label(self.config_export_volume_help)
         self.config_export_volume_help.setWordWrap(True)
         self._format_form.addRow("", self.config_export_volume_help)
         
@@ -673,9 +700,7 @@ QGroupBox::title {{
         self._format_form.addRow(language_manager.tr("export_chapter_format"), self.config_export_chapter_format)
         
         self.config_export_chapter_help = QLabel(language_manager.tr("format_help_chapter"))
-        self.config_export_chapter_help.setStyleSheet(
-            f"color: #888888; font-size: {self.format_help_font_size}px;"
-        )
+        self._bind_help_label(self.config_export_chapter_help)
         self.config_export_chapter_help.setWordWrap(True)
         self._format_form.addRow("", self.config_export_chapter_help)
         
@@ -693,9 +718,7 @@ QGroupBox::title {{
         self.config_volume_folder_help = QLabel(
             language_manager.tr("config_volume_folder_help")
         )
-        self.config_volume_folder_help.setStyleSheet(
-            f"color: #888888; font-size: {self.format_help_font_size}px;"
-        )
+        self._bind_help_label(self.config_volume_folder_help)
         self.config_volume_folder_help.setWordWrap(True)
         self._format_form.addRow("", self.config_volume_folder_help)
 
@@ -767,7 +790,12 @@ QGroupBox::title {{
         self._lang_form.addRow(language_manager.tr("select_language"), self.config_language)
 
         self._lang_tip = QLabel(language_manager.tr("tip_change_language"))
-        self._lang_tip.setStyleSheet("color: #888888; font-size: 12px;")
+        self._lang_tip.setStyleSheet(
+            f"color: {theme_manager.get('text_secondary', '#6C757D')}; font-size: 12px;")
+        theme_manager.bind_style(
+            self._lang_tip,
+            lambda: (f"color: {theme_manager.get('text_secondary', '#6C757D')};"
+                     " font-size: 12px;"))
         self._lang_tip.setWordWrap(True)
         self._lang_form.addRow("", self._lang_tip)
 
@@ -1271,13 +1299,16 @@ QGroupBox::title {{
         self.config_volume_folder_preview.setStyleSheet(style)
     
     def _update_format_help_style(self):
-        """更新帮助文本样式"""
-        fs = self.config_format_help_font.value()
-        style = f"color: #888888; font-size: {fs}px;"
-        self.config_export_format_help.setStyleSheet(style)
-        self.config_export_volume_help.setStyleSheet(style)
-        self.config_export_chapter_help.setStyleSheet(style)
-        self.config_volume_folder_help.setStyleSheet(style)
+        """更新帮助文本样式（颜色跟随主题次级文字色，字号实时读取）"""
+        def _qss():
+            return (f"color: {theme_manager.get('text_secondary', '#6C757D')};"
+                    f" font-size: {self.config_format_help_font.value()}px;")
+        for lbl in (self.config_export_format_help,
+                    self.config_export_volume_help,
+                    self.config_export_chapter_help,
+                    self.config_volume_folder_help):
+            lbl.setStyleSheet(_qss())
+            theme_manager.bind_style(lbl, _qss)
     
     # ====== 网络图配置回调方法 ======
     

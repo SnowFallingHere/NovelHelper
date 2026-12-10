@@ -266,6 +266,7 @@ class NovelHelper(FluentWindow):
         self._sync_qfluent_theme()
         self.load_config_values()
         apply_global_stylesheet()
+        theme_manager.refresh_bound_styles()
         self.update_ui_language()
         # 跨标签页刷新
         if 'create' in self._tab_instances:

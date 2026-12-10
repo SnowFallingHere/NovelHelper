@@ -474,6 +474,62 @@ def apply_global_stylesheet(app=None):
     /* ===== 下拉框样式 ===== */
     {combo_box_style()}
 
+    /* ===== 数字微调框样式（全局兜底，覆盖未单独着色的裸 QSpinBox） ===== */
+    QSpinBox, QDoubleSpinBox {{
+        background-color: {t.get('surface_sunken') or t.get('input_bg_color', '#FFFFFF')};
+        color: {t.get('fg_color', '#212529')};
+        border: {_border_width()} solid {t.get('border_color', '#DEE2E6')};
+        border-radius: {t.get('input_radius', '6px')};
+        padding: 5px 8px;
+        min-height: 30px;
+        selection-background-color: {_qss_rgba(t.get('accent_color', '#0078D4'), 0.28)};
+        selection-color: {t.get('fg_color', '#212529')};
+    }}
+    QSpinBox:focus, QDoubleSpinBox:focus {{
+        border-color: {t.get('accent_color', '#0078D4')};
+    }}
+    QSpinBox::up-button, QSpinBox::down-button,
+    QDoubleSpinBox::up-button, QDoubleSpinBox::down-button {{
+        background-color: transparent;
+        border: none;
+        width: 20px;
+    }}
+    QSpinBox::up-button:hover, QSpinBox::down-button:hover,
+    QDoubleSpinBox::up-button:hover, QDoubleSpinBox::down-button:hover {{
+        background-color: {_qss_rgba(t.get('accent_color', '#0078D4'), 0.12)};
+    }}
+    QSpinBox::up-arrow, QDoubleSpinBox::up-arrow {{
+        width: 0; height: 0;
+        border-left: 3px solid transparent;
+        border-right: 3px solid transparent;
+        border-bottom: 4px solid {t.get('text_secondary', '#6C757D')};
+    }}
+    QSpinBox::down-arrow, QDoubleSpinBox::down-arrow {{
+        width: 0; height: 0;
+        border-left: 3px solid transparent;
+        border-right: 3px solid transparent;
+        border-top: 4px solid {t.get('text_secondary', '#6C757D')};
+    }}
+
+    /* ===== 单选/多选按钮（全局兜底） ===== */
+    QRadioButton {{
+        color: {t.get('fg_color', '#212529')};
+        spacing: 8px;
+    }}
+    QRadioButton::indicator, QCheckBox::indicator {{
+        width: 18px;
+        height: 18px;
+        border: 2px solid {t.get('accent_color', '#0078D4')};
+        border-radius: 4px;
+    }}
+    QRadioButton::indicator {{ border-radius: 9px; }}
+    QRadioButton::indicator:checked, QCheckBox::indicator:checked {{
+        background-color: {t.get('accent_color', '#0078D4')};
+    }}
+    QRadioButton::indicator:unchecked, QCheckBox::indicator:unchecked {{
+        background-color: {t.get('surface_sunken') or t.get('input_bg_color', '#FFFFFF')};
+    }}
+
     /* ===== 标签页样式 ===== */
     {tab_style()}
 

@@ -6,6 +6,7 @@
 import os
 import json
 import logging
+import weakref
 from PyQt5.QtGui import QColor
 from typing import Dict, Any, Optional
 
@@ -74,7 +75,30 @@ class ThemeManager:
             cls._instance = super().__new__(cls)
             cls._instance._current = 'fluent'
             cls._instance._runtime = {}
+            # 控件样式绑定注册表：[(widget弱引用, 样式构建器)]
+            # builder() 每次实时读取当前主题 token 并返回 QSS 字符串
+            cls._instance._style_bindings = []
         return cls._instance
+
+    # ── 控件样式绑定 ──
+    def bind_style(self, widget, builder):
+        """注册控件样式：主题切换后 refresh_bound_styles() 会重新应用 builder()。"""
+        self._style_bindings.append((weakref.ref(widget), builder))
+
+    def refresh_bound_styles(self):
+        """主题切换后重新应用所有已注册控件的样式。"""
+        alive = []
+        for ref, builder in self._style_bindings:
+            widget = ref()
+            if widget is None:
+                continue
+            alive.append((ref, builder))
+            try:
+                widget.setStyleSheet(builder())
+            except RuntimeError:
+                # C++ 对象已被删除（窗口关闭但 Python 引用未及时清理）
+                continue
+        self._style_bindings = alive
 
     # ── 重新发现主题（热加载） ──
     @staticmethod
