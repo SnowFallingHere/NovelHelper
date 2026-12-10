@@ -478,6 +478,12 @@ class KeywordTab(KeywordListViewMixin, KeywordCardViewMixin,
                      '_freq_tab_bar', '_list_type_filter'):
             if hasattr(self, attr):
                 getattr(self, attr).setVisible(False)
+        # 列表视图下卡片区可见、HTML 浏览器隐藏；进详情必须反过来，
+        # 否则 HTML 写进隐藏的浏览器，用户看不到任何变化。
+        if hasattr(self, '_list_cards_scroll'):
+            self._list_cards_scroll.setVisible(False)
+        if hasattr(self, 'keyword_list_text'):
+            self.keyword_list_text.setVisible(True)
         self._switch_to_view(ViewMode.CHARACTER_CARD)
 
     def _on_keyword_clicked(self, url):

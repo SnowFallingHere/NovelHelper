@@ -3,9 +3,7 @@ NovelHelper 主窗口类
 基于 qfluentwidgets.FluentWindow —— 侧边栏导航 + 无边框窗口
 """
 import logging
-from PyQt5.QtWidgets import (
-    QApplication, QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QMessageBox
-)
+from PyQt5.QtWidgets import QApplication
 from PyQt5.QtCore import Qt, QTimer, QSettings, QPoint, QRect
 from PyQt5.QtGui import QColor
 
@@ -30,7 +28,6 @@ from .tabs.config_tab import ConfigTab
 from .tabs.help_tab import HelpTab
 from .tabs.stats_tab import StatsTab
 
-from .core.animation_manager import HoverBounceEffect
 from .ui.style_theme import apply_global_stylesheet
 from .ui.style_theme import _is_dark as theme_is_dark
 
@@ -190,41 +187,6 @@ class NovelHelper(FluentWindow):
         self._add_nav_page('config', FIF.SETTING, "parameter_config", pos_bottom)
         self._add_nav_page('help', FIF.INFO, "user_guide", pos_bottom)
 
-        # ====== 底部保存并退出栏 ======
-        bottom_bar = QWidget()
-        bottom_bar.setFixedHeight(44)
-        bottom_bar.setObjectName('bottomBar')
-
-        bottom_layout = QHBoxLayout(bottom_bar)
-        bottom_layout.setContentsMargins(16, 4, 16, 4)
-        bottom_layout.addStretch()
-
-        self._save_exit_btn = QPushButton(language_manager.tr("save_and_exit_btn"))
-        self._save_exit_btn.setFixedHeight(34)
-        self._save_exit_btn.setMinimumWidth(120)
-        self._save_exit_btn.setStyleSheet(f"""
-            QPushButton {{
-                background-color: {theme_manager.get('accent_color', '#0078D4')};
-                color: #FFFFFF;
-                border: none;
-                border-radius: 6px;
-                padding: 6px 20px;
-                font-size: 13px;
-                font-weight: bold;
-            }}
-            QPushButton:hover {{
-                background-color: {theme_manager.get('accent_color', '#0078D4')}CC;
-            }}
-        """)
-        HoverBounceEffect.apply(self._save_exit_btn)
-        self._save_exit_btn.clicked.connect(self._save_and_exit)
-        bottom_layout.addWidget(self._save_exit_btn)
-
-        self.hBoxLayout.addWidget(bottom_bar)
-
-        # 底栏样式跟随主题（主题切换时重新应用）
-        self._apply_bottom_bar_style()
-
     def _add_nav_header(self, lang_key, position):
         text = language_manager.tr(lang_key)
         header = self.navigationInterface.addItemHeader(text, position)
@@ -239,31 +201,6 @@ class NovelHelper(FluentWindow):
                                           language_manager.tr(lang_key), position)
         self._nav_item_texts[route_key] = (nav_widget, lang_key)
 
-    def _apply_bottom_bar_style(self):
-        bottom_bar = self.findChild(QWidget, 'bottomBar')
-        if bottom_bar is not None:
-            bottom_bar.setStyleSheet(f"""
-                #bottomBar {{
-                    background-color: {theme_manager.get('card_bg', '#F8F9FA')};
-                    border-top: 1px solid {theme_manager.get('border_color', '#DEE2E6')};
-                }}
-            """)
-        if hasattr(self, '_save_exit_btn'):
-            self._save_exit_btn.setStyleSheet(f"""
-                QPushButton {{
-                    background-color: {theme_manager.get('accent_color', '#0078D4')};
-                    color: #FFFFFF;
-                    border: none;
-                    border-radius: 6px;
-                    padding: 6px 20px;
-                    font-size: 13px;
-                    font-weight: bold;
-                }}
-                QPushButton:hover {{
-                    background-color: {theme_manager.get('accent_color', '#0078D4')}CC;
-                }}
-            """)
-
     def _sync_qfluent_theme(self):
         """把 theme_manager 的主题同步给 qfluentwidgets（导航/窗口底色跟随）"""
         try:
@@ -273,7 +210,6 @@ class NovelHelper(FluentWindow):
             self.stackedWidget.setStyleSheet(f"QStackedWidget {{ background: {bg}; }}")
             if hasattr(self, 'setBackgroundColor'):
                 self.setBackgroundColor(QColor(bg))
-            self._apply_bottom_bar_style()
         except Exception:
             logger.exception("同步 qfluentwidgets 主题失败")
 
@@ -397,8 +333,6 @@ class NovelHelper(FluentWindow):
                 header.setText(language_manager.tr(lang_key))
             except Exception:
                 pass
-        if hasattr(self, '_save_exit_btn'):
-            self._save_exit_btn.setText(language_manager.tr("save_and_exit_btn"))
         if 'help' in self._tab_instances:
             self._tab_instances['help'].refresh_help()
         for tab_name, tab_instance in self._tab_instances.items():
@@ -536,17 +470,6 @@ class NovelHelper(FluentWindow):
 
         if clamped:
             self.move(x, y)
-
-    def _save_and_exit(self):
-        reply = QMessageBox.question(
-            self, language_manager.tr("confirm_exit"),
-            language_manager.tr("exit_confirm_message"),
-            QMessageBox.Yes | QMessageBox.No, QMessageBox.No
-        )
-        if reply == QMessageBox.Yes:
-            self._flush_geometry_save()
-            self._cleanup_resources()
-            QApplication.quit()
 
     def _cleanup_resources(self):
         for tab_name, tab_instance in self._tab_instances.items():

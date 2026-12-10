@@ -338,6 +338,10 @@ class KeywordCardViewMixin:
             '_freq_tab_bar': False})
         self._list_type_filter.setVisible(False)
         self._card_selected_name = None
+        # 从列表视图切过来时，必须隐藏卡片滚动区、显示 HTML 浏览器
+        if hasattr(self, '_list_cards_scroll'):
+            self._list_cards_scroll.setVisible(False)
+        self.keyword_list_text.setVisible(True)
         self.keyword_list_text.document().setDefaultFont(self._doc_font())
         self._render_character_list()
 
