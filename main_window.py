@@ -1,17 +1,18 @@
 """
 NovelHelper 主窗口类
-基于 qframelesswindow.AcrylicWindow —— 原生亚克力、无边框、无白色残影
+基于 qfluentwidgets.FluentWindow —— 侧边栏导航 + 无边框窗口
 """
 import logging
 from PyQt5.QtWidgets import (
-    QApplication, QWidget, QVBoxLayout, QHBoxLayout,
-    QTabWidget, QTabBar, QLabel, QPushButton, QMessageBox
+    QApplication, QWidget, QVBoxLayout, QHBoxLayout, QPushButton, QMessageBox
 )
-from PyQt5.QtCore import Qt, QTimer, QSettings, QSize, QPoint, QRect
-from PyQt5.QtGui import QFont
+from PyQt5.QtCore import Qt, QTimer, QSettings, QPoint, QRect
+from PyQt5.QtGui import QColor
 
-from qframelesswindow import AcrylicWindow
-from qfluentwidgets import FluentTitleBar
+from qfluentwidgets import (
+    FluentWindow, FluentTitleBar, NavigationItemPosition,
+    FluentIcon as FIF, Theme, setTheme, setThemeColor
+)
 
 from .core.config_manager import ConfigManager
 from .core.language_manager import language_manager
@@ -23,20 +24,21 @@ from .tabs.create_tab import CreateTab
 from .tabs.summary_tab import SummaryTab
 from .tabs.monitor_tab import MonitorTab
 from .tabs.keyword_tab import KeywordTab
+from .tabs.faction_tab import FactionTab
+from .tabs.frequency_tab import FrequencyTab
 from .tabs.config_tab import ConfigTab
 from .tabs.help_tab import HelpTab
 from .tabs.stats_tab import StatsTab
 
-from .core.animation_manager import (
-    HoverBounceEffect, is_animation_enabled
-)
+from .core.animation_manager import HoverBounceEffect
 from .ui.style_theme import apply_global_stylesheet
+from .ui.style_theme import _is_dark as theme_is_dark
 
 logger = logging.getLogger(__name__)
 
 
-class NovelHelper(AcrylicWindow):
-    """NovelHelper 主窗口 — AcrylicWindow 提供亚克力 + 无边框 + DWM 合成"""
+class NovelHelper(FluentWindow):
+    """NovelHelper 主窗口 — FluentWindow 提供侧边栏导航 + 无边框"""
 
     def __init__(self):
         self.settings = QSettings("NovelHelper", "NovelHelper")
@@ -56,7 +58,10 @@ class NovelHelper(AcrylicWindow):
         self._geom_save_timer.timeout.connect(self._save_window_geometry_now)
 
         self._tab_instances = {}
-        self._tabs_created = set()
+        self._init_queue = []
+        # routeKey -> (nav_widget, lang_key)，语言切换时更新文字
+        self._nav_item_texts = {}
+        self._nav_header_texts = []
 
         self.setTitleBar(FluentTitleBar(self))
         self.titleBar.setTitle(language_manager.tr("app_title"))
@@ -66,13 +71,13 @@ class NovelHelper(AcrylicWindow):
         self.titleBar.closeBtn.clicked.connect(self.close)
 
         self._build_content()
+        self._sync_qfluent_theme()
 
-        self._tabs_created.add('create')
-        self.tabs.currentChanged.connect(self._on_tab_changed)
+        self.stackedWidget.currentChanged.connect(self._on_page_changed)
 
-        first_tab = self.tabs.widget(0)
-        if isinstance(first_tab, BaseTab):
-            first_tab.initialize()
+        first_page = self._tab_instances.get('summary')
+        if isinstance(first_page, BaseTab):
+            first_page.initialize()
 
         self.load_settings()
         if not self._geometry_restored:
@@ -80,7 +85,7 @@ class NovelHelper(AcrylicWindow):
 
         apply_global_stylesheet()
 
-        QTimer.singleShot(100, self._lazy_init_tabs)
+        QTimer.singleShot(100, self._lazy_init_pages)
 
         logger.info(f"{language_manager.tr('app_title')} started")
 
@@ -92,28 +97,103 @@ class NovelHelper(AcrylicWindow):
         self.min_width = ConfigManager.get_int('UI', 'min_width', fallback=800)
         self.min_height = ConfigManager.get_int('UI', 'min_height', fallback=550)
 
+    # ---------- 页面与导航 ----------
+
+    def _create_pages(self):
+        """预先创建所有页面控件（重活延迟到 initialize()）"""
+        specs = [
+            ('summary', SummaryTab),
+            ('create', CreateTab),
+            ('monitor', MonitorTab),
+            ('keyword', KeywordTab),
+            ('faction', FactionTab),
+            ('frequency', FrequencyTab),
+            ('stats', StatsTab),
+            ('config', ConfigTab),
+            ('help', HelpTab),
+        ]
+        for name, cls in specs:
+            tab = cls(self)
+            tab.setObjectName(name)
+            self._tab_instances[name] = tab
+
+    def _connect_page_signals(self):
+        monitor = self._tab_instances.get('monitor')
+        if monitor is not None and hasattr(monitor, 'new_chapter_detected'):
+            monitor.new_chapter_detected.connect(self._on_monitor_new_chapter)
+
+        config = self._tab_instances.get('config')
+        if config is not None:
+            config.config_saved.connect(self._on_config_saved)
+            config.config_applied.connect(self._on_config_applied)
+            config.overlay_pos_changed.connect(self._on_overlay_pos_changed)
+            config.legend_config_changed.connect(self._on_legend_config_changed)
+            config.glow_config_changed.connect(self._on_glow_config_changed)
+            config.size_sort_config_changed.connect(self._on_size_sort_config_changed)
+            config.brightness_sort_config_changed.connect(
+                self._on_brightness_sort_config_changed)
+
+        # ---- 跨页数据变更联动 ----
+        keyword = self._tab_instances.get('keyword')
+        faction = self._tab_instances.get('faction')
+        frequency = self._tab_instances.get('frequency')
+
+        if keyword is not None:
+            # 设定页点击势力类型 → 跳转势力页并打开对应卡片
+            if faction is not None and hasattr(faction, '_show_faction_card'):
+                def _goto_faction(name):
+                    self.switchTo(faction)
+                    faction._show_faction_card(name)
+                keyword.open_faction_requested.connect(_goto_faction)
+            # 势力页点击人物 → 跳回设定页打开人物卡
+            if faction is not None and hasattr(faction, 'open_character_requested'):
+                def _goto_character(name):
+                    self.switchTo(keyword)
+                    keyword.show_card_for(name)
+                faction.open_character_requested.connect(_goto_character)
+            # 数据变更联动刷新
+            if faction is not None and hasattr(faction, 'keywords_changed'):
+                faction.keywords_changed.connect(keyword.on_external_data_changed)
+            if frequency is not None and hasattr(frequency, 'keywords_changed'):
+                frequency.keywords_changed.connect(keyword.on_external_data_changed)
+            if hasattr(keyword, 'keywords_changed'):
+                if faction is not None:
+                    keyword.keywords_changed.connect(faction.on_external_data_changed)
+                if frequency is not None:
+                    keyword.keywords_changed.connect(frequency.on_external_data_changed)
+
     def _build_content(self):
-        # AcrylicWindow 的标题栏是独立悬浮控件（不在布局中）
-        # 需要创建布局时留出顶部空间给标题栏
-        content = QWidget()
-        layout = QVBoxLayout(content)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(0)
+        self._create_pages()
+        self._connect_page_signals()
 
-        self.tabs = QTabWidget()
-        self.tabs.setDocumentMode(True)
+        pos_top = NavigationItemPosition.TOP
+        pos_bottom = NavigationItemPosition.BOTTOM
 
-        layout.addWidget(self.tabs, 1)
+        # ====== 创作 ======
+        self._add_nav_header('nav_group_create', pos_top)
+        self._add_nav_page('summary', FIF.LIBRARY, "summary_merge_tool", pos_top)
+        self._add_nav_page('create', FIF.FOLDER_ADD, "init_and_create_tab", pos_top)
+        self._add_nav_page('monitor', FIF.SYNC, "monitor_management", pos_top)
 
+        # ====== 设定 ======
+        self._add_nav_header('nav_group_setting', pos_top)
+        self._add_nav_page('keyword', FIF.TAG, "keyword_manager", pos_top)
+        self._add_nav_page('faction', FIF.FLAG, "tab_faction", pos_top)
+
+        # ====== 分析 ======
+        self._add_nav_header('nav_group_analysis', pos_top)
+        self._add_nav_page('frequency', FIF.SEARCH, "tab_frequency", pos_top)
+        self._add_nav_page('stats', FIF.PIE_SINGLE, "stats_analysis", pos_top)
+
+        # ====== 设置 ======
+        self._add_nav_header('nav_group_config', pos_bottom)
+        self._add_nav_page('config', FIF.SETTING, "parameter_config", pos_bottom)
+        self._add_nav_page('help', FIF.INFO, "user_guide", pos_bottom)
+
+        # ====== 底部保存并退出栏 ======
         bottom_bar = QWidget()
         bottom_bar.setFixedHeight(44)
         bottom_bar.setObjectName('bottomBar')
-        bottom_bar.setStyleSheet(f"""
-            #bottomBar {{
-                background-color: {theme_manager.get('card_bg', '#F8F9FA')};
-                border-top: 1px solid {theme_manager.get('border_color', '#DEE2E6')};
-            }}
-        """)
 
         bottom_layout = QHBoxLayout(bottom_bar)
         bottom_layout.setContentsMargins(16, 4, 16, 4)
@@ -139,110 +219,93 @@ class NovelHelper(AcrylicWindow):
         HoverBounceEffect.apply(self._save_exit_btn)
         self._save_exit_btn.clicked.connect(self._save_and_exit)
         bottom_layout.addWidget(self._save_exit_btn)
-        layout.addWidget(bottom_bar)
 
-        win_layout = QVBoxLayout(self)
-        win_layout.setContentsMargins(0, self.titleBar.height(), 0, 0)
-        win_layout.setSpacing(0)
-        win_layout.addWidget(content)
-        self.create_tab()
+        self.hBoxLayout.addWidget(bottom_bar)
 
-    def create_tab(self):
-        logger.info("创建标签页: create")
-        tab = CreateTab(self)
-        self._tab_instances['create'] = tab
-        self.tabs.addTab(tab, language_manager.tr("init_and_create_tab"))
+        # 底栏样式跟随主题（主题切换时重新应用）
+        self._apply_bottom_bar_style()
 
-    def _lazy_init_tabs(self):
-        init_queue = ['summary', 'monitor', 'keyword', 'stats', 'config', 'help']
+    def _add_nav_header(self, lang_key, position):
+        text = language_manager.tr(lang_key)
+        header = self.navigationInterface.addItemHeader(text, position)
+        self._nav_header_texts.append((header, lang_key))
+
+    def _add_nav_page(self, route_key, icon, lang_key, position):
+        page = self._tab_instances.get(route_key)
+        if page is None:
+            logger.warning(f"导航页面缺失: {route_key}")
+            return
+        nav_widget = self.addSubInterface(page, icon,
+                                          language_manager.tr(lang_key), position)
+        self._nav_item_texts[route_key] = (nav_widget, lang_key)
+
+    def _apply_bottom_bar_style(self):
+        bottom_bar = self.findChild(QWidget, 'bottomBar')
+        if bottom_bar is not None:
+            bottom_bar.setStyleSheet(f"""
+                #bottomBar {{
+                    background-color: {theme_manager.get('card_bg', '#F8F9FA')};
+                    border-top: 1px solid {theme_manager.get('border_color', '#DEE2E6')};
+                }}
+            """)
+        if hasattr(self, '_save_exit_btn'):
+            self._save_exit_btn.setStyleSheet(f"""
+                QPushButton {{
+                    background-color: {theme_manager.get('accent_color', '#0078D4')};
+                    color: #FFFFFF;
+                    border: none;
+                    border-radius: 6px;
+                    padding: 6px 20px;
+                    font-size: 13px;
+                    font-weight: bold;
+                }}
+                QPushButton:hover {{
+                    background-color: {theme_manager.get('accent_color', '#0078D4')}CC;
+                }}
+            """)
+
+    def _sync_qfluent_theme(self):
+        """把 theme_manager 的主题同步给 qfluentwidgets（导航/窗口底色跟随）"""
+        try:
+            setTheme(Theme.DARK if theme_is_dark() else Theme.LIGHT)
+            setThemeColor(theme_manager.get('accent_color', '#0078D4'))
+            bg = theme_manager.get('bg_color', '#F8F9FA')
+            self.stackedWidget.setStyleSheet(f"QStackedWidget {{ background: {bg}; }}")
+            if hasattr(self, 'setBackgroundColor'):
+                self.setBackgroundColor(QColor(bg))
+            self._apply_bottom_bar_style()
+        except Exception:
+            logger.exception("同步 qfluentwidgets 主题失败")
+
+    def _lazy_init_pages(self):
+        init_queue = ['summary', 'monitor', 'keyword', 'faction', 'frequency',
+                      'stats', 'config', 'help']
         self._init_queue = list(init_queue)
         self._process_init_queue()
 
     def _process_init_queue(self):
         if not self._init_queue:
-            logger.info("所有标签页已延迟加载完成")
+            logger.info("所有页面已延迟加载完成")
             return
-        tab_name = self._init_queue.pop(0)
-        self._create_tab_by_name(tab_name)
-        self._tabs_created.add(tab_name)
-        current_idx = self.tabs.currentIndex()
-        for i in range(self.tabs.count()):
-            if self._get_tab_name_by_index(i) == tab_name and i == current_idx:
-                tab = self.tabs.widget(i)
-                if isinstance(tab, BaseTab):
-                    initialize_tab_if_needed(tab)
+        page_name = self._init_queue.pop(0)
+        tab = self._tab_instances.get(page_name)
+        if isinstance(tab, BaseTab):
+            initialize_tab_if_needed(tab)
         if self._init_queue:
             QTimer.singleShot(50, self._process_init_queue)
 
-    def _create_tab_by_name(self, tab_name):
-        method_map = {
-            'summary': self.summary_tab,
-            'monitor': self.monitor_tab,
-            'keyword': self.keyword_tab,
-            'stats': self.stats_tab,
-            'config': self.config_tab,
-            'help': self.help_tab,
-        }
-        method = method_map.get(tab_name)
-        if method:
-            method()
-
-    def summary_tab(self):
-        tab = SummaryTab(self)
-        self._tab_instances['summary'] = tab
-        self.tabs.addTab(tab, language_manager.tr("summary_merge_tool"))
-
-    def monitor_tab(self):
-        tab = MonitorTab(self)
-        self._tab_instances['monitor'] = tab
-        self.tabs.addTab(tab, language_manager.tr("monitor_management"))
-        tab.new_chapter_detected.connect(self._on_monitor_new_chapter)
-
-    def keyword_tab(self):
-        tab = KeywordTab(self)
-        self._tab_instances['keyword'] = tab
-        self.tabs.addTab(tab, language_manager.tr("keyword_manager"))
-
-    def stats_tab(self):
-        tab = StatsTab(self)
-        self._tab_instances['stats'] = tab
-        self.tabs.addTab(tab, language_manager.tr("stats_analysis"))
-
-    def config_tab(self):
-        tab = ConfigTab(self)
-        self._tab_instances['config'] = tab
-        self.tabs.addTab(tab, language_manager.tr("parameter_config"))
-        tab.config_saved.connect(self._on_config_saved)
-        tab.config_applied.connect(self._on_config_applied)
-        tab.overlay_pos_changed.connect(self._on_overlay_pos_changed)
-        tab.legend_config_changed.connect(self._on_legend_config_changed)
-        tab.glow_config_changed.connect(self._on_glow_config_changed)
-        tab.size_sort_config_changed.connect(self._on_size_sort_config_changed)
-        tab.brightness_sort_config_changed.connect(self._on_brightness_sort_config_changed)
-
-    def help_tab(self):
-        tab = HelpTab(self)
-        self._tab_instances['help'] = tab
-        self.tabs.addTab(tab, language_manager.tr("user_guide"))
-
-    def _on_tab_changed(self, index):
-        tab_name = self._get_tab_name_by_index(index)
-        if tab_name and tab_name not in self._tabs_created:
-            self._create_tab_lazy(tab_name)
-        tab = self.tabs.widget(index)
+    def _on_page_changed(self, index):
+        tab = self.stackedWidget.widget(index)
         if isinstance(tab, BaseTab):
             initialize_tab_if_needed(tab)
 
-    def _get_tab_name_by_index(self, index):
-        names = {0: 'create', 1: 'summary', 2: 'monitor', 3: 'keyword',
-                 4: 'stats', 5: 'config', 6: 'help'}
-        return names.get(index)
+    def _switch_to_page(self, route_key):
+        """程序化切换到指定页面（供跨页跳转）"""
+        page = self._tab_instances.get(route_key)
+        if page is not None:
+            self.switchTo(page)
 
-    def _create_tab_lazy(self, tab_name):
-        if tab_name in self._tabs_created:
-            return
-        self._create_tab_by_name(tab_name)
-        self._tabs_created.add(tab_name)
+    # ---------- 跨标签页信号 ----------
 
     def _on_monitor_new_chapter(self):
         """监控检测到新章节时刷新统计页"""
@@ -261,6 +324,7 @@ class NovelHelper(AcrylicWindow):
     def _on_config_applied(self):
         theme_name = ConfigManager.get('UI', 'theme', fallback='fluent')
         theme_manager.set_theme(theme_name)
+        self._sync_qfluent_theme()
         self.load_config_values()
         apply_global_stylesheet()
         self.update_ui_language()
@@ -269,6 +333,10 @@ class NovelHelper(AcrylicWindow):
             self._tab_instances['create']._load_data()
         if 'keyword' in self._tab_instances:
             self._tab_instances['keyword'].update_config()
+        if 'faction' in self._tab_instances:
+            self._tab_instances['faction'].update_config()
+        if 'frequency' in self._tab_instances:
+            self._tab_instances['frequency'].update_config()
         if 'config' in self._tab_instances:
             self._tab_instances['config'].reload_config()
         if 'keyword' in self._tab_instances:
@@ -319,18 +387,16 @@ class NovelHelper(AcrylicWindow):
     def update_ui_language(self):
         if hasattr(self, 'titleBar'):
             self.titleBar.setTitle(language_manager.tr("app_title"))
-        tab_titles = {
-            0: language_manager.tr("init_and_create_tab"),
-            1: language_manager.tr("summary_merge_tool"),
-            2: language_manager.tr("monitor_management"),
-            3: language_manager.tr("keyword_manager"),
-            4: language_manager.tr("stats_analysis"),
-            5: language_manager.tr("parameter_config"),
-            6: language_manager.tr("user_guide"),
-        }
-        for idx, title in tab_titles.items():
-            if idx < self.tabs.count():
-                self.tabs.setTabText(idx, title)
+        for route_key, (nav_widget, lang_key) in self._nav_item_texts.items():
+            try:
+                nav_widget.setText(language_manager.tr(lang_key))
+            except Exception:
+                pass
+        for header, lang_key in self._nav_header_texts:
+            try:
+                header.setText(language_manager.tr(lang_key))
+            except Exception:
+                pass
         if hasattr(self, '_save_exit_btn'):
             self._save_exit_btn.setText(language_manager.tr("save_and_exit_btn"))
         if 'help' in self._tab_instances:
@@ -483,14 +549,12 @@ class NovelHelper(AcrylicWindow):
             QApplication.quit()
 
     def _cleanup_resources(self):
-        if 'monitor' in self._tab_instances:
-            self._tab_instances['monitor'].cleanup()
         for tab_name, tab_instance in self._tab_instances.items():
             if hasattr(tab_instance, 'cleanup'):
                 try:
                     tab_instance.cleanup()
                 except Exception as e:
-                    logger.warning(f"清理标签页 [{tab_name}] 时出错: {e}")
+                    logger.warning(f"清理页面 [{tab_name}] 时出错: {e}")
 
     def closeEvent(self, event):
         self._flush_geometry_save()

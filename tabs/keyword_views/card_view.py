@@ -331,13 +331,11 @@ class KeywordCardViewMixin:
 
     def render_card_view(self):
         """渲染卡片视图"""
-        self.search_bar.setVisible(False)
-        self._filter_panel.setVisible(False)
-        self._layout_save_btn.setVisible(False)
-        self._layout_reset_btn.setVisible(False)
-        self._isolated_btn.setVisible(False)
-        self._export_png_btn.setVisible(False)
-        self._freq_tab_bar.setVisible(False)
+        self._set_toolbar_widgets({
+            'search_bar': False, '_filter_panel': False,
+            '_layout_save_btn': False, '_layout_reset_btn': False,
+            '_isolated_btn': False, '_export_png_btn': False,
+            '_freq_tab_bar': False})
         self._list_type_filter.setVisible(False)
         self._card_selected_name = None
         self.keyword_list_text.document().setDefaultFont(self._doc_font())

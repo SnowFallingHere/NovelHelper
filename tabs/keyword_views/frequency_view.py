@@ -32,14 +32,14 @@ class KeywordFrequencyViewMixin:
 
     def render_frequency_view(self):
         """渲染词频分析视图"""
-        self.search_bar.setVisible(False)
-        self._filter_panel.setVisible(False)
-        self._layout_save_btn.setVisible(False)
-        self._layout_reset_btn.setVisible(False)
-        self._isolated_btn.setVisible(True)
-        self._export_png_btn.setVisible(False)
-        self._freq_tab_bar.setVisible(True)
-        self._list_type_filter.setVisible(False)
+        # KeywordTab 工具栏控件（FrequencyTab 中不存在这些控件）
+        for attr, visible in (('search_bar', False), ('_filter_panel', False),
+                              ('_layout_save_btn', False), ('_layout_reset_btn', False),
+                              ('_isolated_btn', True), ('_export_png_btn', False),
+                              ('_freq_tab_bar', True), ('_list_type_filter', False)):
+            widget = getattr(self, attr, None)
+            if widget is not None:
+                widget.setVisible(visible)
         
         novel_dir = get_novel_dir()
         if not os.path.exists(novel_dir):

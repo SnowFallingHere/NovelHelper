@@ -58,13 +58,12 @@ class KeywordNeuralViewMixin:
 
     def _render_neural_view_lazy(self):
         """延迟渲染神经网络图（带缓存）"""
-        self.search_bar.setVisible(True)
-        self._filter_panel.setVisible(True)
-        self._layout_save_btn.setVisible(True)
-        self._layout_reset_btn.setVisible(True)
-        self._isolated_btn.setVisible(True)
-        self._export_png_btn.setVisible(True)
-        
+        self._set_toolbar_widgets({
+            'search_bar': True, '_filter_panel': True,
+            '_layout_save_btn': True, '_layout_reset_btn': True,
+            '_isolated_btn': True, '_export_png_btn': True,
+            '_freq_tab_bar': False})
+
         self.network_graph_view.set_double_click_callback(self._on_graph_node_double_clicked)
         self.network_graph_view.set_right_click_callback(self._on_graph_node_right_click)
         self.network_graph_view.set_edge_right_click_callback(self._on_graph_edge_right_click)
@@ -95,6 +94,7 @@ class KeywordNeuralViewMixin:
             self.network_graph_view.remove_node(node_name)
             self._invalidate_neural_cache()
             logger.info(f"[OK] 节点已删除: {node_name}")
+            self._notify_keywords_changed()
             self.refresh_keywords()
 
     def _rename_graph_node(self, node_name):
@@ -121,6 +121,7 @@ class KeywordNeuralViewMixin:
             
             keyword_manager.rename_keyword(node_name, new_name)
             self._invalidate_neural_cache()
+            self._notify_keywords_changed()
             
             if node_name in self.network_graph_view.node_items:
                 old_item_data = self.network_graph_view.node_items.pop(node_name)
@@ -253,6 +254,7 @@ class KeywordNeuralViewMixin:
         
         keyword_manager.update_keyword(node_name, new_type, target_kw.get('description', ''), color)
         self._invalidate_neural_cache()
+        self._notify_keywords_changed()
         
         if node_name in self.network_graph_view.node_items:
             item = self.network_graph_view.node_items[node_name]['item']
@@ -264,13 +266,11 @@ class KeywordNeuralViewMixin:
 
     def render_neural_view(self):
         """渲染神经网络图视图"""
-        self.search_bar.setVisible(True)
-        self._filter_panel.setVisible(True)
-        self._layout_save_btn.setVisible(True)
-        self._layout_reset_btn.setVisible(True)
-        self._isolated_btn.setVisible(True)
-        self._export_png_btn.setVisible(True)
-        self._freq_tab_bar.setVisible(False)
+        self._set_toolbar_widgets({
+            'search_bar': True, '_filter_panel': True,
+            '_layout_save_btn': True, '_layout_reset_btn': True,
+            '_isolated_btn': True, '_export_png_btn': True,
+            '_freq_tab_bar': False})
         self._list_type_filter.setVisible(False)
         
         keywords = keyword_manager.load_keywords()
@@ -314,6 +314,7 @@ class KeywordNeuralViewMixin:
             keyword_manager.remove_relationship(from_name, to_name, rel_type)
             self.network_graph_view.remove_edge(edge)
             self._invalidate_neural_cache()
+            self._notify_keywords_changed()
             logger.info(f"[OK] 连线已删除: {from_name} -- {to_name}")
 
     def _detect_isolated_nodes(self):

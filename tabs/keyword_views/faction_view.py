@@ -509,9 +509,8 @@ class KeywordFactionViewMixin:
     def _export_faction_structure(self, faction_name):
         """显示组织架构详情视图"""
         try:
-            from PyQt5.QtWidgets import QDialog, QVBoxLayout
-            from ...ui.faction_detail_view import FactionDetailView
-            
+            from ...ui.faction_detail_view import open_faction_detail_dialog
+
             # 创建字体配置
             font_config = {
                 'family': self.kwlist_font_family,
@@ -520,28 +519,8 @@ class KeywordFactionViewMixin:
                 'section': self._kw_h2(),
                 'btn': self._get_body_size()
             }
-            
-            # 创建对话框容器
-            dialog = QDialog(self)
-            dialog.setWindowTitle(
-                language_manager.tr('kw_org_structure_title').format(name=faction_name))
-            dialog.setMinimumSize(900, 600)
-            
-            layout = QVBoxLayout(dialog)
-            layout.setContentsMargins(0, 0, 0, 0)
-            
-            # 创建详情视图
-            detail_view = FactionDetailView(faction_name, font_config)
-            
-            # 连接信号
-            detail_view.go_back.connect(dialog.accept)
-            detail_view.edit_faction.connect(lambda name: dialog.accept())
-            detail_view.edit_faction.connect(self._edit_faction_structure)
-            
-            layout.addWidget(detail_view)
-            
-            # 显示对话框
-            dialog.exec_()
+
+            open_faction_detail_dialog(self, faction_name, font_config)
         except Exception as e:
             logger.error(f"显示架构视图失败: {e}")
             import traceback
@@ -571,6 +550,7 @@ class KeywordFactionViewMixin:
             
             def on_saved(fname, structure):
                 logger.info(f"架构已保存: {fname}")
+                self._notify_keywords_changed()
                 # 保存后自动刷新当前视图
                 if self._current_view_mode == ViewMode.FACTION_CARD:
                     if self._current_faction_name == fname:

@@ -192,18 +192,16 @@ class KeywordListViewMixin:
         keywords = keyword_manager.load_keywords()
         keywords = [k for k in keywords if k.get('name') != name]
         keyword_manager.save_keywords(keywords)
+        self._notify_keywords_changed()
         self.refresh_keywords()
 
     def render_list_view(self):
         """渲染列表视图（卡片式：图例 + 分行卡片 + 单条操作 + hover 高亮）"""
-        self.search_bar.setVisible(False)
-        self._filter_panel.setVisible(False)
-        self._layout_save_btn.setVisible(False)
-        self._layout_reset_btn.setVisible(False)
-        self._isolated_btn.setVisible(False)
-        self._export_png_btn.setVisible(False)
-        self._freq_tab_bar.setVisible(False)
-        self._list_type_filter.setVisible(True)
+        self._set_toolbar_widgets({
+            'search_bar': False, '_filter_panel': False,
+            '_layout_save_btn': False, '_layout_reset_btn': False,
+            '_isolated_btn': False, '_export_png_btn': False,
+            '_freq_tab_bar': False, '_list_type_filter': True})
 
         self.keyword_list_text.setVisible(False)
         self._list_cards_scroll.setVisible(True)
@@ -262,20 +260,6 @@ class KeywordListViewMixin:
         layout.addStretch()
         return bar
 
-    @staticmethod
-    def _list_type_labels():
-        lm = language_manager.tr
-        return {
-            'character': lm('kw_type_role'), 'skill': lm('kw_type_skill'),
-            'location': lm('filter_location'), 'item': lm('filter_item'),
-            'foreshadowing': lm('filter_foreshadowing'),
-            'adventure': lm('filter_adventure'),
-            'faction': lm('kw_type_faction'),
-            'time_point': lm('filter_time_point'),
-            'relationship': lm('filter_relationship'),
-            'custom': lm('keyword_type_custom'),
-        }
-
     def _clear_list_cards(self):
         while self._list_cards_layout.count():
             item = self._list_cards_layout.takeAt(0)
@@ -292,6 +276,7 @@ class KeywordListViewMixin:
             return
         keywords[idx], keywords[new_idx] = keywords[new_idx], keywords[idx]
         keyword_manager.save_keywords(keywords)
+        self._notify_keywords_changed()
         self.refresh_keywords()
 
     def _make_list_placeholder(self, text):
@@ -361,6 +346,7 @@ class KeywordListViewMixin:
             kw['type'] = ktype
             kw['description'] = desc
             keyword_manager.save_keywords(keywords)
+        self._notify_keywords_changed()
         self.refresh_keywords()
         msg = (lm('kw_keyword_updated_renamed').format(old=old_name, new=new_name)
                if new_name != old_name else lm('kw_keyword_updated').format(name=new_name))
@@ -368,8 +354,8 @@ class KeywordListViewMixin:
 
     @staticmethod
     def _list_type_colors():
-        from ..keyword_tab import KeywordTab  # 避开循环导入
-        base = KeywordTab._KW_TYPE_COLORS.copy()
+        from .style_helpers import KeywordStyleMixin  # 避开循环导入
+        base = KeywordStyleMixin._KW_TYPE_COLORS.copy()
         # theme_manager 主题覆盖
         token_map = {
             'character': 'accent_color',

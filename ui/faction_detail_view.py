@@ -1,6 +1,6 @@
 from PyQt5.QtWidgets import (QWidget, QVBoxLayout, QHBoxLayout, QLabel,
                              QPushButton, QScrollArea, QFrame, QSizePolicy,
-                             QTextBrowser, QSplitter)
+                             QTextBrowser, QSplitter, QDialog)
 from PyQt5.QtCore import Qt, pyqtSignal
 import logging
 from ..services.faction_service import faction_service
@@ -10,6 +10,37 @@ from ..core.language_manager import language_manager
 logger = logging.getLogger(__name__)
 
 _t = lambda k, d=None: theme_manager.get(k, d)
+
+
+def open_faction_detail_dialog(parent, faction_name, font_config=None):
+    """在独立对话框中打开势力架构详情视图（KeywordTab 图谱回调 / FactionTab 共用）。
+
+    详情页内的「编辑架构」按钮会关闭本对话框并打开架构编辑器。
+    """
+    dialog = QDialog(parent)
+    dialog.setWindowTitle(
+        language_manager.tr('kw_org_structure_title').format(name=faction_name))
+    dialog.setMinimumSize(900, 600)
+
+    layout = QVBoxLayout(dialog)
+    layout.setContentsMargins(0, 0, 0, 0)
+
+    detail_view = FactionDetailView(faction_name, font_config)
+    detail_view.go_back.connect(dialog.accept)
+
+    def _open_editor(name):
+        dialog.accept()
+        try:
+            from .faction_editor import FactionEditorDialog
+            editor = FactionEditorDialog(name, parent)
+            editor.exec_()
+        except Exception:
+            logger.exception(f"打开架构编辑器失败 [{name}]")
+
+    detail_view.edit_faction.connect(_open_editor)
+    layout.addWidget(detail_view)
+    dialog.exec_()
+    return dialog
 
 
 class FactionDetailView(QWidget):
