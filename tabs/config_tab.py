@@ -92,6 +92,8 @@ class ConfigTab(BaseTab):
         self.freq_keywords_only = ConfigManager.get_bool('Frequency', 'keywords_only', fallback=False)
         self.freq_stale_ratio = int(float(ConfigManager.get('Frequency', 'stale_ratio', fallback='3.0')))
         self.freq_stale_gap = int(ConfigManager.get('Frequency', 'stale_gap', fallback='3'))
+        self.freq_word_color_mode = ConfigManager.get('Frequency', 'word_color_mode', fallback='auto')
+        self.freq_word_color_custom = ConfigManager.get('Frequency', 'word_color_custom', fallback='')
         
         # 格式配置（空值时使用语言默认格式）
         current_lang = language_manager.get_current_language()
@@ -653,6 +655,23 @@ QGroupBox::title {{
         self.config_freq_stale_gap.setRange(1, 20)
         self.config_freq_stale_gap.setValue(self.freq_stale_gap)
         self._freq_form.addRow(language_manager.tr("stale_gap_label"), self.config_freq_stale_gap)
+
+        # 词条颜色：跟随主题（亮底黑字/暗底蓝字）或自定义
+        self.config_freq_word_color_mode = QComboBox()
+        self.config_freq_word_color_mode.addItem(
+            language_manager.tr("freq_word_color_auto"), "auto")
+        self.config_freq_word_color_mode.addItem(
+            language_manager.tr("freq_word_color_custom"), "custom")
+        idx = self.config_freq_word_color_mode.findData(self.freq_word_color_mode)
+        self.config_freq_word_color_mode.setCurrentIndex(idx if idx >= 0 else 0)
+        self._freq_form.addRow(language_manager.tr("freq_word_color_label"),
+                               self.config_freq_word_color_mode)
+
+        self.config_freq_word_color_custom = QLineEdit()
+        self.config_freq_word_color_custom.setPlaceholderText("#4C9AFF")
+        self.config_freq_word_color_custom.setText(self.freq_word_color_custom)
+        self._freq_form.addRow(language_manager.tr("freq_word_color_custom"),
+                               self.config_freq_word_color_custom)
         
         scroll_layout.addWidget(self._freq_group)
         
@@ -879,6 +898,10 @@ QGroupBox::title {{
         ConfigManager.set('Frequency', 'keywords_only', '1' if self.config_freq_keywords_only.isChecked() else '0')
         ConfigManager.set('Frequency', 'stale_ratio', str(self.config_freq_stale_ratio.value()))
         ConfigManager.set('Frequency', 'stale_gap', str(self.config_freq_stale_gap.value()))
+        ConfigManager.set('Frequency', 'word_color_mode',
+                          self.config_freq_word_color_mode.currentData() or 'auto')
+        ConfigManager.set('Frequency', 'word_color_custom',
+                          self.config_freq_word_color_custom.text().strip())
         
         # Format 配置
         ConfigManager.set('Format', 'export_format', self.config_export_format.text())
@@ -1093,6 +1116,8 @@ QGroupBox::title {{
             self.config_freq_min_occ: "min_occurrences_label",
             self.config_freq_stale_ratio: "stale_ratio_label",
             self.config_freq_stale_gap: "stale_gap_label",
+            self.config_freq_word_color_mode: "freq_word_color_label",
+            self.config_freq_word_color_custom: "freq_word_color_custom",
             # _graph_form
             self._bg_row: "graph_bg_color",
             self.config_overlay_pos: "legend_position",

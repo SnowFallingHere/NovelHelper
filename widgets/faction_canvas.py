@@ -66,7 +66,8 @@ class FactionCanvas(QGraphicsView):
         self.setDragMode(QGraphicsView.ScrollHandDrag)
         self.setTransformationAnchor(QGraphicsView.AnchorUnderMouse)
         self.setResizeAnchor(QGraphicsView.AnchorViewCenter)
-        self.setViewportUpdateMode(QGraphicsView.FullViewportUpdate)
+        # 只重绘变化区域，节点数量多时平移/缩放更流畅
+        self.setViewportUpdateMode(QGraphicsView.MinimalViewportUpdate)
 
         # 配置主题背景
         t = theme_manager.get_current_theme()
@@ -366,6 +367,8 @@ class FactionCanvas(QGraphicsView):
         node_type = node_data.get('node_type', 'member')
         node = EditableNode(node_id, node_type, node_data,
                            self._level_config, node_styles)
+        # 设备坐标缓存：平移/缩放时复用位图，大量节点时明显更流畅
+        node.setCacheMode(QGraphicsItem.DeviceCoordinateCache)
         self._nodes[node_id] = node
         self._node_data[node_id] = node_data
 

@@ -1156,6 +1156,7 @@ class LegendOverlay(QWidget):
     def __init__(self, graph_view):
         super().__init__(graph_view.viewport())
         self._graph_view = graph_view
+        self._collapsed = False
         self.setMaximumWidth(300)
         self.setAttribute(Qt.WA_TransparentForMouseEvents)
         self.setStyleSheet(f"""
@@ -1169,28 +1170,53 @@ class LegendOverlay(QWidget):
         layout.setContentsMargins(10, 8, 10, 8)
         layout.setSpacing(4)
 
-        title = QLabel(language_manager.tr("net_legend_title"))
-        title.setStyleSheet(f"color:{_theme('fg_color', '#212529')};font-size:14px;font-weight:bold;")
-        layout.addWidget(title)
+        # 标题行：标题 + 抽屉开关
+        title_row = QWidget()
+        title_layout = QHBoxLayout(title_row)
+        title_layout.setContentsMargins(0, 0, 0, 0)
+        title_layout.setSpacing(4)
+        self._title_label = QLabel(language_manager.tr("net_legend_title"))
+        self._title_label.setStyleSheet(f"color:{_theme('fg_color', '#212529')};font-size:14px;font-weight:bold;")
+        title_layout.addWidget(self._title_label, 1)
+        self._toggle_btn = QPushButton("▶")
+        self._toggle_btn.setMinimumSize(22, 22)
+        self._toggle_btn.setCursor(Qt.PointingHandCursor)
+        self._toggle_btn.setToolTip(language_manager.tr("net_legend_collapse"))
+        self._toggle_btn.setStyleSheet(f"""
+            QPushButton {{
+                background: transparent;
+                color: {_theme('accent_color', '#0078D4')};
+                border: none;
+                font-size: 12px;
+                font-weight: bold;
+                padding: 0 4px;
+            }}
+            QPushButton:hover {{
+                color: {_theme('btn_hover_color', '#106EBE')};
+            }}
+        """)
+        self._toggle_btn.clicked.connect(self._toggle_collapse)
+        title_layout.addWidget(self._toggle_btn)
+        layout.addWidget(title_row)
 
-        sep = QFrame()
-        sep.setFrameShape(QFrame.HLine)
-        sep.setStyleSheet(f"background-color:{_theme('border_color', '#DEE2E6')};")
-        sep.setFixedHeight(1)
-        layout.addWidget(sep)
+        self._sep = QFrame()
+        self._sep.setFrameShape(QFrame.HLine)
+        self._sep.setStyleSheet(f"background-color:{_theme('border_color', '#DEE2E6')};")
+        self._sep.setFixedHeight(1)
+        layout.addWidget(self._sep)
 
-        type_title = QLabel(language_manager.tr("net_node_types"))
-        type_title.setStyleSheet(f"color:{_theme('accent_color', '#0078D4')};font-size:12px;font-weight:bold;margin-top:4px;")
-        layout.addWidget(type_title)
+        self._type_title = QLabel(language_manager.tr("net_node_types"))
+        self._type_title.setStyleSheet(f"color:{_theme('accent_color', '#0078D4')};font-size:12px;font-weight:bold;margin-top:4px;")
+        layout.addWidget(self._type_title)
 
         self._type_content = QLabel()
         self._type_content.setStyleSheet(f"color:{_theme('fg_color', '#212529')};font-size:12px;line-height:1.4;")
         self._type_content.setWordWrap(True)
         layout.addWidget(self._type_content)
 
-        rel_title = QLabel(language_manager.tr("net_relation_line_styles"))
-        rel_title.setStyleSheet(f"color:{_theme('accent_color', '#0078D4')};font-size:12px;font-weight:bold;margin-top:6px;")
-        layout.addWidget(rel_title)
+        self._rel_title = QLabel(language_manager.tr("net_relation_line_styles"))
+        self._rel_title.setStyleSheet(f"color:{_theme('accent_color', '#0078D4')};font-size:12px;font-weight:bold;margin-top:6px;")
+        layout.addWidget(self._rel_title)
 
         self._rel_content = QLabel()
         self._rel_content.setStyleSheet(f"color:{_theme('fg_color', '#212529')};font-size:11px;line-height:1.4;")
@@ -1200,15 +1226,33 @@ class LegendOverlay(QWidget):
         for child in self.findChildren(QWidget):
             child.setAttribute(Qt.WA_TransparentForMouseEvents, False)
 
+    def _toggle_collapse(self):
+        self._collapsed = not self._collapsed
+        self._apply_collapsed()
+        self._graph_view.update_legend_position()
+
+    def _apply_collapsed(self):
+        expanded = not self._collapsed
+        for w in (self._title_label, self._sep, self._type_title,
+                  self._type_content, self._rel_title, self._rel_content):
+            w.setVisible(expanded)
+        if self._collapsed:
+            self._toggle_btn.setText(f"◀ {language_manager.tr('net_legend_title')}")
+            self._toggle_btn.setToolTip(language_manager.tr("net_legend_expand"))
+        else:
+            self._toggle_btn.setText("▶")
+            self._toggle_btn.setToolTip(language_manager.tr("net_legend_collapse"))
+        self.adjustSize()
+
     def apply_style(self, font_name, font_size):
         title_fs = font_size + 2
         section_fs = font_size - 1
         content_fs = font_size
         rel_fs = font_size - 1
-        self.layout().itemAt(0).widget().setStyleSheet(f"color:{_theme('fg_color', '#212529')};font-size:{title_fs}px;font-weight:bold;font-family:'{font_name}';")
-        self.layout().itemAt(2).widget().setStyleSheet(f"color:{_theme('accent_color', '#0078D4')};font-size:{section_fs}px;font-weight:bold;margin-top:6px;font-family:'{font_name}';")
+        self._title_label.setStyleSheet(f"color:{_theme('fg_color', '#212529')};font-size:{title_fs}px;font-weight:bold;font-family:'{font_name}';")
+        self._type_title.setStyleSheet(f"color:{_theme('accent_color', '#0078D4')};font-size:{section_fs}px;font-weight:bold;margin-top:6px;font-family:'{font_name}';")
         self._type_content.setStyleSheet(f"color:{_theme('fg_color', '#212529')};font-size:{content_fs}px;line-height:1.5;font-family:'{font_name}';")
-        self.layout().itemAt(4).widget().setStyleSheet(f"color:{_theme('accent_color', '#0078D4')};font-size:{section_fs}px;font-weight:bold;margin-top:8px;font-family:'{font_name}';")
+        self._rel_title.setStyleSheet(f"color:{_theme('accent_color', '#0078D4')};font-size:{section_fs}px;font-weight:bold;margin-top:8px;font-family:'{font_name}';")
         self._rel_content.setStyleSheet(f"color:{_theme('fg_color', '#212529')};font-size:{rel_fs}px;line-height:1.6;font-family:'{font_name}';")
         if hasattr(self, '_last_type_colors'):
             lines = []
@@ -1252,7 +1296,7 @@ class NodeIndexOverlay(QWidget):
         super().__init__(parent)
         self._graph_view = graph_view
         self._collapsed = True
-        self._expanded_width = 280
+        self._expanded_width = 250
 
         self.setFixedWidth(36)
         self.setMinimumHeight(500)
@@ -1288,7 +1332,7 @@ class NodeIndexOverlay(QWidget):
         header_layout.addWidget(self._toggle_btn)
 
         self._title_label = QLabel(language_manager.tr("net_node_index"))
-        self._title_label.setStyleSheet(f"color:{_theme('fg_color', '#212529')};font-size:15px;font-weight:bold;padding-left:4px;")
+        self._title_label.setStyleSheet(f"color:{_theme('fg_color', '#212529')};font-size:14px;font-weight:bold;padding-left:4px;")
         self._title_label.setVisible(False)
         header_layout.addWidget(self._title_label, 1)
 
@@ -1297,16 +1341,17 @@ class NodeIndexOverlay(QWidget):
         self._list_container = QWidget()
         self._list_container.setVisible(False)
         list_layout = QVBoxLayout(self._list_container)
-        list_layout.setContentsMargins(6, 6, 6, 6)
-        list_layout.setSpacing(6)
+        list_layout.setContentsMargins(4, 4, 4, 4)
+        list_layout.setSpacing(4)
 
         start_label = QLabel(language_manager.tr("net_start_node"))
-        start_label.setStyleSheet(f"color:{_theme('fg_color', '#212529')};font-size:14px;font-weight:bold;")
+        start_label.setStyleSheet(f"color:{_theme('fg_color', '#212529')};font-size:13px;font-weight:bold;")
         list_layout.addWidget(start_label)
 
+        # 列表占据剩余空间（避免布局出现大片空白间隔）
         self._start_list = QListWidget()
-        self._start_list.setMaximumHeight(160)
-        list_layout.addWidget(self._start_list)
+        self._start_list.setMinimumHeight(96)
+        list_layout.addWidget(self._start_list, 1)
 
         self._btn_container = QWidget()
         self._btn_container.setFixedHeight(42)
@@ -1316,29 +1361,29 @@ class NodeIndexOverlay(QWidget):
         btn_layout.setSpacing(4)
 
         focus_btn = QPushButton(language_manager.tr("net_locate"))
-        focus_btn.setStyleSheet(f"QPushButton{{background:{_theme('accent_color', '#0078D4')};color:#FFFFFF;border:none;padding:5px 0px;border-radius:4px;font-size:13px;font-weight:bold;}}QPushButton:hover{{background:{_theme('btn_hover_color', '#106EBE')};}}")
+        focus_btn.setStyleSheet(f"QPushButton{{background:{_theme('accent_color', '#0078D4')};color:#FFFFFF;border:none;padding:4px 0px;border-radius:4px;font-size:12px;font-weight:bold;}}QPushButton:hover{{background:{_theme('btn_hover_color', '#106EBE')};}}")
         focus_btn.clicked.connect(self._on_focus)
         btn_layout.addWidget(focus_btn, 1)
 
         path_btn = QPushButton(language_manager.tr("net_path"))
-        path_btn.setStyleSheet(f"QPushButton{{background:{_theme('accent_color', '#0078D4')};color:#FFFFFF;border:none;padding:5px 0px;border-radius:4px;font-size:13px;font-weight:bold;}}QPushButton:hover{{background:{_theme('btn_hover_color', '#106EBE')};}}")
+        path_btn.setStyleSheet(f"QPushButton{{background:{_theme('accent_color', '#0078D4')};color:#FFFFFF;border:none;padding:4px 0px;border-radius:4px;font-size:12px;font-weight:bold;}}QPushButton:hover{{background:{_theme('btn_hover_color', '#106EBE')};}}")
         path_btn.clicked.connect(self._on_path)
         btn_layout.addWidget(path_btn, 1)
 
         clear_btn = QPushButton(language_manager.tr("net_clear"))
-        clear_btn.setStyleSheet(f"QPushButton{{background:{_theme('accent_color', '#0078D4')};color:#FFFFFF;border:none;padding:5px 0px;border-radius:4px;font-size:13px;font-weight:bold;}}QPushButton:hover{{background:{_theme('btn_hover_color', '#106EBE')};}}")
+        clear_btn.setStyleSheet(f"QPushButton{{background:{_theme('accent_color', '#0078D4')};color:#FFFFFF;border:none;padding:4px 0px;border-radius:4px;font-size:12px;font-weight:bold;}}QPushButton:hover{{background:{_theme('btn_hover_color', '#106EBE')};}}")
         clear_btn.clicked.connect(self._on_clear)
         btn_layout.addWidget(clear_btn, 1)
 
         list_layout.addWidget(self._btn_container)
 
         end_label = QLabel(language_manager.tr("net_end_node"))
-        end_label.setStyleSheet(f"color:{_theme('fg_color', '#212529')};font-size:14px;font-weight:bold;")
+        end_label.setStyleSheet(f"color:{_theme('fg_color', '#212529')};font-size:13px;font-weight:bold;")
         list_layout.addWidget(end_label)
 
         self._end_list = QListWidget()
-        self._end_list.setMaximumHeight(160)
-        list_layout.addWidget(self._end_list)
+        self._end_list.setMinimumHeight(96)
+        list_layout.addWidget(self._end_list, 1)
 
         main_layout.addWidget(self._list_container, 1)
         self._apply_list_style()
@@ -1353,14 +1398,14 @@ class NodeIndexOverlay(QWidget):
                 background: {_bg};
                 color: {_fg};
                 border: 1px solid {_border};
-                font-size:14px;
+                font-size:13px;
                 border-radius:4px;
                 outline:none;
                 padding: 2px 0 2px 4px;
             }}
             QListWidget::item {{
-                padding:4px 6px;
-                min-height:30px;
+                padding:3px 6px;
+                min-height:24px;
             }}
             QListWidget::item:selected {{
                 background:{_accent}20;
@@ -1454,6 +1499,10 @@ class NetworkGraphView(QGraphicsView):
         
         self.scene = QGraphicsScene(self)
         self.setScene(self.scene)
+        # 固定超大场景矩形：内容之外始终留有空白余量。
+        # 否则 sceneRect 默认取 items 包围盒，fitInView 后滚动范围为 0，
+        # 空白处拖拽平移（_is_panning）将完全无效。
+        self.scene.setSceneRect(-5000, -5000, 10000, 10000)
         self.setRenderHint(QPainter.Antialiasing)
         self.setViewportUpdateMode(QGraphicsView.FullViewportUpdate)
         self.setOptimizationFlags(QGraphicsView.DontAdjustForAntialiasing)
@@ -1552,8 +1601,13 @@ class NetworkGraphView(QGraphicsView):
         pos = self._legend_pos
         margin = 12
 
-        legend_width = min(300, max(200, int(vp.width() * 0.22)))
-        self._legend_overlay.setFixedWidth(legend_width)
+        if getattr(self._legend_overlay, '_collapsed', False):
+            # 抽屉收起：面板缩为一个小把手，宽度取自然尺寸
+            legend_width = max(1, self._legend_overlay.sizeHint().width())
+            self._legend_overlay.setFixedWidth(legend_width)
+        else:
+            legend_width = min(300, max(200, int(vp.width() * 0.22)))
+            self._legend_overlay.setFixedWidth(legend_width)
 
         if 'bottom' in pos:
             ly = vp.bottom() - self._legend_overlay.height() - margin

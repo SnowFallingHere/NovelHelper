@@ -23,6 +23,7 @@ from ..widgets.faction_nodes import (
 from ..widgets.faction_tools import EditorTool
 from ..core.file_manager import get_novel_config_dir
 from ..core.language_manager import language_manager
+from ..core.theme_manager import apply_dark_titlebar
 from ..services.faction_service import faction_service
 
 logger = logging.getLogger(__name__)
@@ -364,6 +365,9 @@ class FactionCanvasWindow(QDialog):
         self._structure = structure if structure is not None else {}
         self.setWindowTitle(language_manager.tr("canvas_window_title").format(name=faction_name))
         self.setWindowFlag(Qt.WindowMinMaxButtonsHint, True)
+        self.setWindowFlag(Qt.WindowContextHelpButtonHint, False)
+        # 原生标题栏跟随主题（暗色主题下避免白色标题栏）
+        apply_dark_titlebar(self)
         self.resize(1200, 800)
 
         data = load_or_create_tree(faction_name, structure)

@@ -30,6 +30,18 @@ class KeywordFrequencyViewMixin:
         b = int(40 + heat_factor * (65 - 40))
         return f"#{r:02x}{g:02x}{b:02x}"
 
+    def _freq_word_color(self):
+        """词条名颜色：custom 模式用配置色；auto 模式亮底黑字 / 暗底蓝字"""
+        mode = ConfigManager.get('Frequency', 'word_color_mode', fallback='auto')
+        if mode == 'custom':
+            custom = (ConfigManager.get('Frequency', 'word_color_custom',
+                                        fallback='') or '').strip()
+            if custom:
+                return custom
+        if theme_manager.is_dark:
+            return self._t('accent_color', '#4C9AFF')
+        return self._t('fg_color', '#212529')
+
     def render_frequency_view(self):
         """渲染词频分析视图"""
         # KeywordTab 工具栏控件（FrequencyTab 中不存在这些控件）
@@ -279,7 +291,7 @@ class KeywordFrequencyViewMixin:
                 )
             else:
                 name_display = (
-                    f"<span style='color:{self._kw_text_color(hc)};"
+                    f"<span style='color:{self._freq_word_color()};"
                     f"font-weight:bold;'>{word}</span>"
                 )
 

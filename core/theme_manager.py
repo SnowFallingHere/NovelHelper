@@ -168,3 +168,28 @@ class ThemeManager:
         return f"body{{background-color:{bg};color:{fg};font-family:{font};}}a{{color:{accent};text-decoration:none;}}a:hover{{color:{accent};text-decoration:underline;}}"
 
 theme_manager = ThemeManager()
+
+
+def apply_dark_titlebar(widget) -> bool:
+    """Windows 下按当前主题给顶层窗口标题栏着色（DWM 深色模式）。
+
+    主窗口使用 FluentTitleBar 自绘标题栏，而 QDialog 默认走系统原生
+    标题栏——暗色主题下仍是白色，视觉上被"遗漏"。此处对原生窗口
+    设置 DWMWA_USE_IMMERSIVE_DARK_MODE 使其跟随主题。
+    """
+    import sys
+    if sys.platform != 'win32':
+        return False
+    try:
+        import ctypes
+        hwnd = int(widget.winId())
+        dark = ctypes.c_int(1 if theme_manager.is_dark else 0)
+        # 20 = DWMWA_USE_IMMERSIVE_DARK_MODE（Win10 20H1+）；19 为旧构建取值
+        for attr in (20, 19):
+            res = ctypes.windll.dwmapi.DwmSetWindowAttribute(
+                hwnd, attr, ctypes.byref(dark), ctypes.sizeof(dark))
+            if res == 0:
+                return True
+    except Exception as e:
+        logger.debug(f"设置深色标题栏失败: {e}")
+    return False

@@ -56,7 +56,7 @@ from PyQt5.QtCore import Qt, pyqtSignal, QRectF, QPointF, QTimer
 from PyQt5.QtGui import QFont, QFontMetrics, QPainter, QColor, QPen, QBrush, QPainterPath
 import logging
 from ..services.faction_service import faction_service
-from ..core.theme_manager import ThemeManager
+from ..core.theme_manager import ThemeManager, apply_dark_titlebar
 from ..core.language_manager import language_manager
 from ..core.file_manager import get_novel_config_dir
 
@@ -470,6 +470,8 @@ class PreviewGraphicsView(QGraphicsView):
         self.setDragMode(QGraphicsView.ScrollHandDrag)
         self.setTransformationAnchor(QGraphicsView.AnchorUnderMouse)
         self.setResizeAnchor(QGraphicsView.AnchorViewCenter)
+        # 只重绘变化区域，节点数量多时平移更流畅
+        self.setViewportUpdateMode(QGraphicsView.MinimalViewportUpdate)
 
     def wheelEvent(self, event):
         """滚轮缩放（围绕光标位置），范围钳制 [0.3, 3.5]"""
@@ -504,7 +506,15 @@ class FactionEditorDialog(QDialog):
         self._dirty = False
         self._undo_stack = []   # 内存快照：撤销栈（roles deepcopy）
         self._redo_stack = []   # 内存快照：重做栈
+        # 预览防抖：连续输入只在停顿后重建一次预览场景
+        self._preview_refresh_timer = QTimer(self)
+        self._preview_refresh_timer.setSingleShot(True)
+        self._preview_refresh_timer.setInterval(250)
+        self._preview_refresh_timer.timeout.connect(self._refresh_preview)
         self._init_ui()
+        # 深色主题下隐藏"?"帮助按钮，并让原生标题栏跟随主题着色
+        self.setWindowFlag(Qt.WindowContextHelpButtonHint, False)
+        apply_dark_titlebar(self)
         self._load_data()
         logger.info(f"架构编辑器已打开: {faction_name}")
 
@@ -1427,12 +1437,12 @@ class FactionEditorDialog(QDialog):
         # 将原结构中的已有值填回控件
         self._fill_card_from_structure(member_name)
 
-        # 实时预览 + 未保存标记
-        seq_combo.currentIndexChanged.connect(lambda: self._refresh_preview())
-        pos_combo.currentTextChanged.connect(lambda: self._refresh_preview())
-        func_input.textChanged.connect(lambda: self._refresh_preview())
-        sub_type.currentTextChanged.connect(lambda: self._refresh_preview())
-        sub_name.textChanged.connect(lambda: self._refresh_preview())
+        # 实时预览 + 未保存标记（预览防抖，避免每个按键全量重建场景）
+        seq_combo.currentIndexChanged.connect(lambda: self._request_preview_refresh())
+        pos_combo.currentTextChanged.connect(lambda: self._request_preview_refresh())
+        func_input.textChanged.connect(lambda: self._request_preview_refresh())
+        sub_type.currentTextChanged.connect(lambda: self._request_preview_refresh())
+        sub_name.textChanged.connect(lambda: self._request_preview_refresh())
         for w, sig in ((seq_combo, 'currentIndexChanged'), (pos_combo, 'currentTextChanged'),
                        (func_input, 'textChanged'), (sub_type, 'currentTextChanged'),
                        (sub_name, 'textChanged')):
@@ -1567,6 +1577,10 @@ class FactionEditorDialog(QDialog):
                 return
 
     # ---- 预览 ----
+    def _request_preview_refresh(self):
+        """防抖刷新：连续输入时只在停顿后重建一次预览场景"""
+        self._preview_refresh_timer.start()
+
     def _refresh_preview(self):
         self._update_stats()
         if self._preview_mode_combo.currentIndex() == 0:
@@ -1741,6 +1755,8 @@ class FactionEditorDialog(QDialog):
                                    band_color=band_c,
                                    accent_color=QColor(ac) if ac else None,
                                    count=body_count)
+            # 设备坐标缓存：平移/滚动时直接复用位图，大量节点不再卡顿
+            item.setCacheMode(QGraphicsItem.DeviceCoordinateCache)
             item.nid = nid
             tip = name
             if node.get('holder'):
