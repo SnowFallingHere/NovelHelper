@@ -37,6 +37,12 @@ from typing import Dict, List, Optional, Tuple, Any
 logger = logging.getLogger(__name__)
 
 
+def _natural_key(s: str):
+    """自然排序键：数字段按数值比较，避免 '12第十二章' 排在 '1第一章' 之前。"""
+    return [(0, int(p)) if p.isdigit() else (1, p.lower())
+            for p in re.split(r'(\d+)', s)]
+
+
 class ChapterIndexCache:
     """
     章节索引缓存类
@@ -168,8 +174,8 @@ class ChapterIndexCache:
                 'total_words': total_words
             })
         
-        # 按名称排序
-        volumes.sort(key=lambda x: x['name'])
+        # 按名称自然排序（数字段按数值比较）
+        volumes.sort(key=lambda x: _natural_key(x['name']))
         
         return volumes
     
@@ -209,8 +215,8 @@ class ChapterIndexCache:
                 'mtime': mtime_str
             })
         
-        # 按名称排序
-        chapters.sort(key=lambda x: x['name'])
+        # 按名称自然排序（数字段按数值比较）
+        chapters.sort(key=lambda x: _natural_key(x['name']))
         
         return chapters
     

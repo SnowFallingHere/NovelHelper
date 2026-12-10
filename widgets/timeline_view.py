@@ -31,7 +31,7 @@ from PyQt5.QtWidgets import (
     QToolTip, QApplication, QStyle
 )
 from PyQt5.QtCore import Qt, QRectF, QPointF, pyqtSignal, QTimer
-from PyQt5.QtGui import (QColor, QFont, QPen, QBrush, QPainter,
+from PyQt5.QtGui import (QColor, QFont, QFontMetrics, QPen, QBrush, QPainter,
                           QPainterPath, QLinearGradient, QRadialGradient)
 
 from ..core.language_manager import language_manager
@@ -73,7 +73,14 @@ class VolumeLabelNode(QGraphicsObject):
         self.vol_name = vol_name
         self.display_name = _format_volume_name(vol_name)
         self._collapsed = False
-        self._width = 220
+
+        # 字号跟随 UI 配置；宽度按卷名实际宽度自适应
+        self._font = QFont('Microsoft YaHei')
+        self._font.setPixelSize(_font_px(0.93))
+        self._font.setBold(True)
+        fm = QFontMetrics(self._font)
+        name_w = fm.horizontalAdvance(self.display_name)
+        self._width = max(220, min(380, name_w + 72))  # 72 = 图标区 + 两侧边距
         self._height = 36
         self.setAcceptHoverEvents(True)
         self.setFlag(QGraphicsItem.ItemIsSelectable, False)
@@ -116,8 +123,7 @@ class VolumeLabelNode(QGraphicsObject):
                                 24, self._height), Qt.AlignCenter, icon)
 
         # 卷名文本
-        font = QFont('Microsoft YaHei', 11, QFont.Bold)
-        painter.setFont(font)
+        painter.setFont(self._font)
         text_rect = QRectF(-self._width / 2 + 36, -self._height / 2,
                            self._width - 48, self._height)
         painter.drawText(text_rect, Qt.AlignVCenter | Qt.AlignLeft, self.display_name)
@@ -141,7 +147,6 @@ class TimelineNode(QGraphicsItem):
         super().__init__(parent)
 
         self.node_data = node_data
-        self._width = 200
         self._height = 68
 
         # 设置可选中
@@ -167,6 +172,20 @@ class TimelineNode(QGraphicsItem):
         # 文本（清洗 [new_xxx] 后缀）
         self.title = _clean_title(node_data.get('title', ''))
         self.subtitle = node_data.get('subtitle', '')
+
+        # 字号跟随 UI 配置；节点宽度按文字实际宽度自适应，超宽省略
+        self._title_font = QFont('Microsoft YaHei')
+        self._title_font.setPixelSize(_font_px(0.93))
+        self._title_font.setBold(True)
+        self._sub_font = QFont('Microsoft YaHei')
+        self._sub_font.setPixelSize(_font_px(0.79))
+
+        fm_t = QFontMetrics(self._title_font)
+        fm_s = QFontMetrics(self._sub_font)
+        text_w = max(
+            fm_t.horizontalAdvance(self.title),
+            fm_s.horizontalAdvance(self.subtitle) if self.subtitle else 0)
+        self._width = max(200, min(380, text_w + 28))
     
     def boundingRect(self):
         return QRectF(-self._width / 2, -self._height / 2, 
@@ -176,10 +195,10 @@ class TimelineNode(QGraphicsItem):
         # 背景
         is_hovered = option.state & QStyle.State_MouseOver
         bg_color = QColor(self.color) if not is_hovered else QColor(self.color).lighter(130)
-        
+
         painter.setBrush(QBrush(bg_color))
         painter.setPen(QPen(self.color.darker(120), 2))
-        
+
         # 圆角矩形背景
         path = QPainterPath()
         path.addRoundedRect(
@@ -187,27 +206,28 @@ class TimelineNode(QGraphicsItem):
             self._width, self._height, 8, 8
         )
         painter.drawPath(path)
-        
-        # 标题文本
+
+        text_w = self._width - 28
+
+        # 标题文本（像素级省略，不再换行裁剪）
         painter.setPen(Qt.white)
-        font = QFont('Microsoft YaHei', 10, QFont.Bold)
-        painter.setFont(font)
-        
-        title_rect = QRectF(-self._width / 2 + 8, -self._height / 2 + 6,
-                            self._width - 16, 24)
-        elided_title = self.title[:22] + '…' if len(self.title) > 22 else self.title
-        painter.drawText(title_rect, Qt.AlignCenter | Qt.TextWordWrap, elided_title)
-        
+        painter.setFont(self._title_font)
+        fm_t = QFontMetrics(self._title_font)
+        title_rect = QRectF(-self._width / 2 + 14, -self._height / 2 + 9,
+                            text_w, fm_t.height())
+        painter.drawText(title_rect, Qt.AlignCenter,
+                         fm_t.elidedText(self.title, Qt.ElideRight, text_w))
+
         # 副标题
         if self.subtitle:
             painter.setPen(QColor('#cccccc'))
-            font = QFont('Microsoft YaHei', 8)
-            painter.setFont(font)
-            
-            sub_rect = QRectF(-self._width / 2 + 8, self._height / 2 - 22,
-                              self._width - 16, 18)
-            elided_sub = self.subtitle[:18] + '…' if len(self.subtitle) > 18 else self.subtitle
-            painter.drawText(sub_rect, Qt.AlignCenter, elided_sub)
+            painter.setFont(self._sub_font)
+            fm_s = QFontMetrics(self._sub_font)
+            sub_rect = QRectF(-self._width / 2 + 14,
+                              self._height / 2 - fm_s.height() - 9,
+                              text_w, fm_s.height())
+            painter.drawText(sub_rect, Qt.AlignCenter,
+                             fm_s.elidedText(self.subtitle, Qt.ElideRight, text_w))
     
     def hoverEnterEvent(self, event):
         """鼠标悬停显示提示"""
