@@ -28,8 +28,8 @@ from collections import defaultdict
 
 from PyQt5.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
-    QGridLayout, QProgressBar, QFrame, QGroupBox, QTextBrowser,
-    QComboBox, QSizePolicy
+    QGridLayout, QProgressBar, QFrame, QGroupBox,
+    QComboBox, QSizePolicy, QTableWidget, QTableWidgetItem, QHeaderView
 )
 from PyQt5.QtCore import Qt, QTimer, pyqtSignal, QRect
 from PyQt5.QtGui import QColor, QFont, QPainter, QPen, QBrush, QPainterPath
@@ -172,6 +172,10 @@ class WritingDashboard(QWidget):
                 card.apply_theme()
             except Exception:
                 logger.debug("KPI 卡片重取色失败", exc_info=True)
+        try:
+            self._render_keyword_rows()
+        except Exception:
+            logger.debug("关键词指标重绘失败", exc_info=True)
     
     # ---- 主题样式构建器（主题切换时由 bind_style 重新求值）----
     @staticmethod
@@ -209,19 +213,7 @@ class WritingDashboard(QWidget):
         """
 
     @staticmethod
-    def _qss_browser():
-        from ..core.theme_manager import theme_manager as _tm
-        return f"""
-            QTextBrowser {{
-                background-color: {_tm.get('input_bg_color', '#FFFFFF')};
-                color: {_tm.get('fg_color', '#212529')};
-                border: none;
-                font-size: 13px;
-                padding: 8px;
-            }}
-        """
-
-    def _qss_combo(self):
+    def _qss_combo():
         from ..core.theme_manager import theme_manager as _tm
         fg = _tm.get('fg_color', '#212529')
         border = _tm.get('border_color', '#DEE2E6')
@@ -359,12 +351,20 @@ class WritingDashboard(QWidget):
         self._bind_widget(volumes_group, self._qss_group)
         volumes_layout = QVBoxLayout(volumes_group)
         
-        self.volumes_info = QTextBrowser()
-        self.volumes_info.setMinimumHeight(300)
-        self.volumes_info.setMaximumHeight(600)
-        self.volumes_info.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
-        self._bind_widget(self.volumes_info, self._qss_browser)
-        volumes_layout.addWidget(self.volumes_info)
+        # 各卷统计：原生表格（可排序/悬停/真实进度条），替代 HTML 表格
+        self.volumes_table = QTableWidget(0, 4)
+        self.volumes_table.setMinimumHeight(300)
+        self.volumes_table.setMaximumHeight(600)
+        self.volumes_table.setEditTriggers(QTableWidget.NoEditTriggers)
+        self.volumes_table.setSelectionBehavior(QTableWidget.SelectRows)
+        self.volumes_table.setAlternatingRowColors(True)
+        self.volumes_table.setShowGrid(False)
+        self.volumes_table.verticalHeader().setVisible(False)
+        hdr = self.volumes_table.horizontalHeader()
+        hdr.setSectionResizeMode(0, QHeaderView.Stretch)
+        for _col in (1, 2, 3):
+            hdr.setSectionResizeMode(_col, QHeaderView.ResizeToContents)
+        volumes_layout.addWidget(self.volumes_table)
         
         detail_layout.addWidget(volumes_group, 1)
         
@@ -373,12 +373,20 @@ class WritingDashboard(QWidget):
         self._bind_widget(keywords_group, self._qss_group)
         keywords_layout = QVBoxLayout(keywords_group)
         
-        self.keywords_info = QTextBrowser()
-        self.keywords_info.setMinimumHeight(200)
-        self.keywords_info.setMaximumHeight(400)
-        self.keywords_info.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
-        self._bind_widget(self.keywords_info, self._qss_browser)
-        keywords_layout.addWidget(self.keywords_info)
+        # 关键词覆盖：三行指标（原生标签，颜色语义化）
+        self.keywords_panel = QWidget()
+        _kwp = QVBoxLayout(self.keywords_panel)
+        _kwp.setContentsMargins(6, 6, 6, 6)
+        _kwp.setSpacing(10)
+        self._kw_total_row = QLabel()
+        self._kw_match_row = QLabel()
+        self._kw_stale_row = QLabel()
+        for _w in (self._kw_total_row, self._kw_match_row, self._kw_stale_row):
+            _w.setTextFormat(Qt.RichText)
+            _kwp.addWidget(_w)
+        _kwp.addStretch()
+        self.keywords_panel.setMinimumHeight(200)
+        keywords_layout.addWidget(self.keywords_panel)
         
         detail_layout.addWidget(keywords_group, 1)
         
@@ -778,82 +786,77 @@ class WritingDashboard(QWidget):
         return raw_name
 
     def _update_volumes_info(self):
-        """更新各卷详细信息"""
+        """更新各卷详细信息（原生表格 + 真实进度条）"""
         if not self._chapter_cache:
             return
-        
-        from ..core.theme_manager import theme_manager
-        t = theme_manager.get_current_theme()
-        fg = t.get('fg_color', '#212529')
-        accent = t.get('accent_color', '#0078D4')
-        border = t.get('border_color', '#DEE2E6')
 
+        lm = language_manager.tr
         volumes = self._chapter_cache.get_volumes()
-        
-        html = f"<div style='width:100%;overflow-x:auto;'>"
-        html += f"<table style='width:100%;table-layout:fixed;border-collapse:collapse;font-size:13px;color:{fg};'>"
-        html += f"<colgroup>"
-        html += f"<col style='width:38%;'>"
-        html += f"<col style='width:16%;'>"
-        html += f"<col style='width:22%;'>"
-        html += f"<col style='width:24%;'>"
-        html += f"</colgroup>"
-        html += f"<tr style='font-weight:bold;color:{fg};'>"
-        html += f"<th style='padding:6px 8px;text-align:left;'>{language_manager.tr('dash_col_volume_name')}</th>"
-        html += f"<th style='padding:6px 8px;text-align:center;'>{language_manager.tr('dash_col_chapter_count')}</th>"
-        html += f"<th style='padding:6px 8px;text-align:right;'>{language_manager.tr('total_words')}</th>"
-        html += f"<th style='padding:6px 8px;text-align:center;'>{language_manager.tr('progress')}</th></tr>"
-        
-        for vol in volumes:
+        target = ConfigManager.get_int('Stats', 'volume_target_words', fallback=100000)
+
+        self.volumes_table.setUpdatesEnabled(False)
+        self.volumes_table.clear()
+        self.volumes_table.setColumnCount(4)
+        self.volumes_table.setHorizontalHeaderLabels([
+            lm('dash_col_volume_name'), lm('dash_col_chapter_count'),
+            lm('total_words'), lm('progress')])
+        self.volumes_table.setRowCount(len(volumes))
+
+        for row, vol in enumerate(volumes):
             raw_name = vol['name']
-            name = self._clean_volume_name(raw_name)
-            ch_count = vol['chapters']
-            word_count = vol['total_words']
-            
-            target = ConfigManager.get_int('Stats', 'volume_target_words', fallback=100000)
-            progress = min(100, int(word_count / target * 100)) if target > 0 else 0
-            
-            bar_color = accent if progress >= 80 else '#ffaa00' if progress >= 50 else accent
-            pct_color = '#ffffff' if progress >= 80 else '#333333'
-            
-            html += f"<tr style='border-bottom:1px solid {border};'>"
-            html += f"<td style='padding:5px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;' title='{raw_name}'>{name}</td>"
-            html += f"<td style='padding:5px 8px;text-align:center;'>{ch_count}</td>"
-            html += f"<td style='padding:5px 8px;text-align:right;'>{word_count:,}</td>"
-            html += f"<td style='padding:5px 8px;text-align:center;white-space:nowrap;position:relative;'>"
-            html += f"<div style='background:{border};border-radius:4px;height:14px;width:70px;display:inline-block;vertical-align:middle;position:relative;overflow:visible;'>"
-            html += f"<div style='background:{bar_color};height:100%;width:{progress}%;"
-            html += f"border-radius:4px;transition:width 0.3s;min-width:0;'></div>"
-            html += f"<span style='position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);font-weight:bold;color:{pct_color};font-size:11px;line-height:14px;text-shadow:0 0 2px rgba(0,0,0,0.3);'>{progress}%</span>"
-            html += f"</div></td>"
-            html += "</tr>"
-        
-        html += "</table></div>"
-        self.volumes_info.setHtml(html)
+            name_item = QTableWidgetItem(self._clean_volume_name(raw_name))
+            name_item.setToolTip(raw_name)
+            ch_item = QTableWidgetItem(str(vol['chapters']))
+            ch_item.setTextAlignment(Qt.AlignCenter)
+            words = vol['total_words']
+            wc_item = QTableWidgetItem(f'{words:,}')
+            wc_item.setTextAlignment(Qt.AlignRight | Qt.AlignVCenter)
+            self.volumes_table.setItem(row, 0, name_item)
+            self.volumes_table.setItem(row, 1, ch_item)
+            self.volumes_table.setItem(row, 2, wc_item)
+
+            progress = min(100, int(words / target * 100)) if target > 0 else 0
+            bar = QProgressBar()
+            bar.setRange(0, 100)
+            bar.setValue(progress)
+            bar.setFormat(f'{progress}%')
+            bar.setFixedHeight(16)
+            bar.setTextVisible(True)
+            self.volumes_table.setCellWidget(row, 3, bar)
+
+        self.volumes_table.setUpdatesEnabled(True)
+
     
     def _update_keywords_info(self, freq_stats: Dict):
-        """更新关键词覆盖信息"""
+        """更新关键词覆盖信息（三行语义化指标）"""
+        self._kw_stats = dict(freq_stats or {})
+        self._render_keyword_rows()
+
+    def _render_keyword_rows(self):
+        """按当前主题渲染三行关键词指标（主题切换时也会调用）。"""
         from ..core.theme_manager import theme_manager
         t = theme_manager.get_current_theme()
         fg = t.get('fg_color', '#212529')
-        accent = t.get('accent_color', '#0078D4')
-        warn = t.get('warning_color', '#FF8C00')
         success = t.get('success_color', '#28A745')
+        warn = t.get('warning_color', '#FF8C00')
+        secondary = t.get('text_secondary', '#6C757D')
+        st = getattr(self, '_kw_stats', {}) or {}
+        unique = st.get('unique_words', 0)
+        matched = st.get('matched_keywords', 0)
+        stale = st.get('stale_candidates', 0)
+        coverage = (matched / unique * 100) if unique else 0
+        lm = language_manager.tr
 
-        unique_words = freq_stats.get('unique_words', 0)
-        matched = freq_stats.get('matched_keywords', 0)
-        stale = freq_stats.get('stale_candidates', 0)
-        
-        coverage = (matched / unique_words * 100) if unique_words > 0 else 0
-        
-        html = f"<p style='margin:5px 0;color:{fg};'>"
-        html += f"{language_manager.tr('dash_keyword_total')}: <b style='color:{fg};'>{unique_words}</b><br>"
-        html += f"{language_manager.tr('dash_keyword_matched')}: <b style='color:{success};'>{matched}</b> "
-        html += f"({coverage:.1f}%)<br>"
-        html += f"{language_manager.tr('dash_keyword_pending_titles')}: <b style='color:{warn};'>{stale}</b>"
-        html += "</p>"
-        
-        self.keywords_info.setHtml(html)
+        def _row(label, value, color):
+            return (f"<span style='color:{secondary};font-size:13px;'>{label}</span><br>"
+                    f"<span style='color:{color};font-size:20px;font-weight:bold;'>{value}</span>")
+
+        self._kw_total_row.setText(_row(lm('dash_keyword_total'), unique, fg))
+        self._kw_match_row.setText(_row(
+            lm('dash_keyword_matched'), f'{matched} ({coverage:.1f}%)', success))
+        self._kw_stale_row.setText(_row(
+            lm('dash_keyword_pending_titles'), stale, warn))
+
     
     def _update_trend_chart(self):
         """更新写作趋势图"""
