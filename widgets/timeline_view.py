@@ -332,13 +332,16 @@ class TimelineView(QWidget):
         self.scene = QGraphicsScene()
         self.view = QGraphicsView(self.scene)
         self.view.setRenderHint(QPainter.Antialiasing)
-        self.view.setStyleSheet(f"""
+        from ..core.theme_manager import theme_manager as _tm_v
+        _q_v = lambda: f"""
             QGraphicsView {{
-                background-color: {t.get('graph_bg', '#F8F9FA')};
-                border: 1px solid {t.get('border_color', '#DEE2E6')};
+                background-color: {_tm_v.get('graph_bg', '#F8F9FA')};
+                border: 1px solid {_tm_v.get('border_color', '#DEE2E6')};
                 border-radius: 8px;
             }}
-        """)
+        """
+        self.view.setStyleSheet(_q_v())
+        _tm_v.bind_style(self.view, _q_v)
         self.view.setMinimumHeight(520)
         self.view.setHorizontalScrollBarPolicy(Qt.ScrollBarAsNeeded)
         self.view.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
@@ -575,14 +578,16 @@ class MiniTimelineWidget(QFrame):
         t = theme_manager.get_current_theme()
 
         self.setMinimumHeight(340)
-        self.setStyleSheet(f"""
+        _q_mini = lambda: f"""
             MiniTimelineWidget {{
-                background-color: {t.get('card_bg', '#FFFFFF')};
-                border: 1px solid {t.get('border_color', '#DEE2E6')};
+                background-color: {theme_manager.get('card_bg', '#FFFFFF')};
+                border: 1px solid {theme_manager.get('border_color', '#DEE2E6')};
                 border-radius: 8px;
                 padding: 10px;
             }}
-        """)
+        """
+        self.setStyleSheet(_q_mini())
+        theme_manager.bind_style(self, _q_mini)
         
         layout = QVBoxLayout(self)
         layout.setContentsMargins(4, 4, 4, 4)

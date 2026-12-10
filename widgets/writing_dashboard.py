@@ -43,42 +43,50 @@ logger = logging.getLogger(__name__)
 class StatCard(QFrame):
     """统计卡片组件，支持悬浮高亮效果"""
     
-    def __init__(self, title: str, value: str, subtitle: str = "", 
-                 color: str = "#0078D4", parent=None):
+    def __init__(self, title: str, value: str, subtitle: str = "",
+                 color: str = None, parent=None):
         super().__init__(parent)
         
-        self._color = color
+        self._color = color          # None = 跟随主题强调色
         self._is_hovered = False
         self.setCursor(Qt.PointingHandCursor)
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(14, 10, 14, 10)
         
+        self._title_label = QLabel(title)
+        layout.addWidget(self._title_label)
+        
+        self.value_label = QLabel(value)
+        self.value_label.setMinimumHeight(34)
+        layout.addWidget(self.value_label)
+        
+        self._sub_label = None
+        if subtitle:
+            self._sub_label = QLabel(subtitle)
+            layout.addWidget(self._sub_label)
+        
+        layout.addStretch()
+
+        # 所有颜色在 apply_theme 里按当前主题统一求值
+        self.apply_theme()
+
+    def apply_theme(self):
+        """按当前主题重取卡片颜色（主题切换后由广播调用）。"""
         from ..core.theme_manager import theme_manager
         t = theme_manager.get_current_theme()
         self._bg_color = t.get('card_bg', '#FFFFFF')
         self._border_color = t.get('card_border', '#E5E5E5')
+        accent = self._color or t.get('accent_color', '#0078D4')
         fg_color = t.get('fg_color', '#212529')
-
-        self._apply_style()
-        
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(14, 10, 14, 10)
-        
-        title_label = QLabel(title)
-        title_label.setStyleSheet(f"color: {fg_color}; font-size: 13px; font-weight: bold; border: none;")
-        layout.addWidget(title_label)
-        
-        self.value_label = QLabel(value)
+        self._title_label.setStyleSheet(
+            f"color: {fg_color}; font-size: 13px; font-weight: bold; border: none;")
         self.value_label.setStyleSheet(
-            f"color: {color}; font-size: 22px; font-weight: bold; border: none;"
-        )
-        self.value_label.setMinimumHeight(34)
-        layout.addWidget(self.value_label)
-        
-        if subtitle:
-            sub_label = QLabel(subtitle)
-            sub_label.setStyleSheet(f"color: {fg_color}; font-size: 13px; border: none;")
-            layout.addWidget(sub_label)
-        
-        layout.addStretch()
+            f"color: {accent}; font-size: 22px; font-weight: bold; border: none;")
+        if self._sub_label is not None:
+            self._sub_label.setStyleSheet(
+                f"color: {fg_color}; font-size: 13px; border: none;")
+        self._apply_style()
     
     def _apply_style(self):
         """刷新样式"""
@@ -146,11 +154,92 @@ class WritingDashboard(QWidget):
         
         logger.info("[WritingDashboard] 初始化")
         self._build_ui()
+
+        # 主题切换：KPI 卡片颜色需重算（其余控件已绑定 builder）
+        from ..core.theme_manager import theme_manager as _tm_init
+        _tm_init.add_theme_listener(self.apply_theme)
+
+    def apply_theme(self):
+        """主题切换：重取四张 KPI 卡片的底色/强调色/文字色。"""
+        for card in (self.total_words_card, self.total_chapters_card,
+                     self.total_volumes_card, self.daily_avg_card):
+            try:
+                card.apply_theme()
+            except Exception:
+                logger.debug("KPI 卡片重取色失败", exc_info=True)
     
+    # ---- 主题样式构建器（主题切换时由 bind_style 重新求值）----
+    @staticmethod
+    def _bind_widget(widget, builder):
+        widget.setStyleSheet(builder())
+        from ..core.theme_manager import theme_manager as _tm
+        _tm.bind_style(widget, builder)
+
+    @staticmethod
+    def _qss_group():
+        from ..core.theme_manager import theme_manager as _tm
+        bg = _tm.get('card_bg', '#FFFFFF')
+        fg = _tm.get('fg_color', '#212529')
+        border = _tm.get('border_color', '#DEE2E6')
+        radius = _tm.get('card_radius', '12px')
+        ff = _tm.get('font_family', "'Segoe UI', 'Microsoft YaHei UI', sans-serif")
+        return f"""
+            QGroupBox {{
+                background-color: {bg};
+                color: {fg};
+                border: 1px solid {border};
+                border-radius: {radius};
+                padding: 24px 16px 12px 16px;
+                font-weight: 600;
+                font-family: {ff};
+                font-size: 13px;
+            }}
+            QGroupBox::title {{
+                subcontrol-origin: padding;
+                left: 16px;
+                top: 6px;
+                padding: 0 6px;
+                color: {fg};
+            }}
+        """
+
+    @staticmethod
+    def _qss_browser():
+        from ..core.theme_manager import theme_manager as _tm
+        return f"""
+            QTextBrowser {{
+                background-color: {_tm.get('input_bg_color', '#FFFFFF')};
+                color: {_tm.get('fg_color', '#212529')};
+                border: none;
+                font-size: 13px;
+                padding: 8px;
+            }}
+        """
+
+    def _qss_combo(self):
+        from ..core.theme_manager import theme_manager as _tm
+        fg = _tm.get('fg_color', '#212529')
+        border = _tm.get('border_color', '#DEE2E6')
+        return f"""
+            QComboBox {{
+                background-color: {_tm.get('input_bg_color', '#FFFFFF')};
+                color: {fg};
+                border: 1px solid {border};
+                border-radius: 4px;
+                padding: 1px 6px;
+                font-size: 11px;
+                min-width: 72px;
+            }}
+            QComboBox::drop-down {{
+                subcontrol-origin: padding;
+                subcontrol-position: top right;
+                width: 16px;
+                border-left: 1px solid {border};
+            }}
+        """
+
     def _build_ui(self):
         """构建UI界面"""
-        from ..core.theme_manager import theme_manager
-        t = theme_manager.get_current_theme()
 
         main_layout = QVBoxLayout(self)
         main_layout.setContentsMargins(0, 0, 0, 0)
@@ -161,10 +250,10 @@ class WritingDashboard(QWidget):
         stats_grid.setSpacing(15)
         
         # 创建统计卡片
-        self.total_words_card = StatCard(language_manager.tr("total_words"), "0", language_manager.tr("dash_cumulative_writing"), t.get('accent_color', '#0078D4'))
-        self.total_chapters_card = StatCard(language_manager.tr("dash_total_chapters"), "0", language_manager.tr("dash_created_chapters"), t.get('accent_color', '#0078D4'))
-        self.total_volumes_card = StatCard(language_manager.tr("dash_total_volumes"), "0", language_manager.tr("dash_completed_volumes"), t.get('accent_color', '#0078D4'))
-        self.daily_avg_card = StatCard(language_manager.tr("dash_daily_avg_words"), "0", language_manager.tr("dash_last_7_days_avg"), t.get('accent_color', '#0078D4'))
+        self.total_words_card = StatCard(language_manager.tr("total_words"), "0", language_manager.tr("dash_cumulative_writing"))
+        self.total_chapters_card = StatCard(language_manager.tr("dash_total_chapters"), "0", language_manager.tr("dash_created_chapters"))
+        self.total_volumes_card = StatCard(language_manager.tr("dash_total_volumes"), "0", language_manager.tr("dash_completed_volumes"))
+        self.daily_avg_card = StatCard(language_manager.tr("dash_daily_avg_words"), "0", language_manager.tr("dash_last_7_days_avg"))
         
         stats_grid.addWidget(self.total_words_card, 0, 0)
         stats_grid.addWidget(self.total_chapters_card, 0, 1)
@@ -178,13 +267,16 @@ class WritingDashboard(QWidget):
         checkin_layout.setContentsMargins(0, 0, 0, 0)
 
         checkin_frame = QFrame()
-        checkin_frame.setStyleSheet(f"""
+        from ..core.theme_manager import theme_manager as _tm_f
+        _q_f = lambda: f"""
             QFrame {{
-                background-color: {t.get('card_bg', '#FFFFFF')};
-                border: 1px solid {t.get('border_color', '#DEE2E6')};
-                border-radius: {t.get('card_radius', '10px')};
+                background-color: {_tm_f.get('card_bg', '#FFFFFF')};
+                border: 1px solid {_tm_f.get('border_color', '#DEE2E6')};
+                border-radius: {_tm_f.get('card_radius', '10px')};
             }}
-        """)
+        """
+        checkin_frame.setStyleSheet(_q_f())
+        _tm_f.bind_style(checkin_frame, _q_f)
         checkin_inner = QHBoxLayout(checkin_frame)
         checkin_inner.setContentsMargins(16, 10, 16, 10)
         checkin_inner.setSpacing(12)
@@ -203,17 +295,20 @@ class WritingDashboard(QWidget):
         self._today_progress.setFixedWidth(200)
         self._today_progress.setFixedHeight(18)
         self._today_progress.setTextVisible(False)
-        self._today_progress.setStyleSheet(f"""
+        from ..core.theme_manager import theme_manager as _tm_p
+        _q_p = lambda: f"""
             QProgressBar {{
-                background-color: {t.get('border_color', '#DEE2E6')};
+                background-color: {_tm_p.get('border_color', '#DEE2E6')};
                 border: none;
                 border-radius: 8px;
             }}
             QProgressBar::chunk {{
-                background-color: {t.get('accent_color', '#0078D4')};
+                background-color: {_tm_p.get('accent_color', '#0078D4')};
                 border-radius: 8px;
             }}
-        """)
+        """
+        self._today_progress.setStyleSheet(_q_p())
+        _tm_p.bind_style(self._today_progress, _q_p)
         checkin_inner.addWidget(self._today_progress)
 
         self._today_label = QLabel(
@@ -229,19 +324,22 @@ class WritingDashboard(QWidget):
 
         self._daily_target_btn = QPushButton(language_manager.tr("dash_change_target"))
         self._daily_target_btn.setFixedHeight(28)
-        self._daily_target_btn.setStyleSheet(f"""
+        from ..core.theme_manager import theme_manager as _tm_b
+        _q_b = lambda: f"""
             QPushButton {{
-                background-color: {t.get('accent_color', '#0078D4')}18;
-                color: {t.get('accent_color', '#0078D4')};
-                border: 1px solid {t.get('accent_color', '#0078D4')}40;
+                background-color: {_tm_b.get('accent_color', '#0078D4')}18;
+                color: {_tm_b.get('accent_color', '#0078D4')};
+                border: 1px solid {_tm_b.get('accent_color', '#0078D4')}40;
                 border-radius: 4px;
                 padding: 4px 14px;
                 font-size: 13px;
             }}
             QPushButton:hover {{
-                background-color: {t.get('accent_color', '#0078D4')}30;
+                background-color: {_tm_b.get('accent_color', '#0078D4')}30;
             }}
-        """)
+        """
+        self._daily_target_btn.setStyleSheet(_q_b())
+        _tm_b.bind_style(self._daily_target_btn, _q_b)
         self._daily_target_btn.clicked.connect(self._on_change_daily_target)
         checkin_inner.addWidget(self._daily_target_btn)
 
@@ -253,84 +351,28 @@ class WritingDashboard(QWidget):
         
         # 左侧：各卷统计
         volumes_group = QGroupBox(language_manager.tr("volume_details"))
-        bg = t.get('card_bg', '#FFFFFF')
-        border = t.get('border_color', '#DEE2E6')
-        fg = t.get('fg_color', '#212529')
-        radius = t.get('card_radius', '12px')
-        volumes_group.setStyleSheet(f"""
-            QGroupBox {{
-                background-color: {bg};
-                color: {fg};
-                border: 1px solid {border};
-                border-radius: {radius};
-                padding: 24px 16px 12px 16px;
-                font-weight: 600;
-                font-family: {t.get('font_family', "'Segoe UI', 'Microsoft YaHei UI', sans-serif")};
-                font-size: 13px;
-            }}
-            QGroupBox::title {{
-                subcontrol-origin: padding;
-                left: 16px;
-                top: 6px;
-                padding: 0 6px;
-                color: {fg};
-            }}
-        """)
+        self._bind_widget(volumes_group, self._qss_group)
         volumes_layout = QVBoxLayout(volumes_group)
         
         self.volumes_info = QTextBrowser()
         self.volumes_info.setMinimumHeight(300)
         self.volumes_info.setMaximumHeight(600)
         self.volumes_info.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
-        self.volumes_info.setStyleSheet(f"""
-            QTextBrowser {{
-                background-color: {t.get('input_bg_color', '#FFFFFF')};
-                color: {t.get('fg_color', '#212529')};
-                border: none;
-                font-size: 13px;
-                padding: 8px;
-            }}
-        """)
+        self._bind_widget(self.volumes_info, self._qss_browser)
         volumes_layout.addWidget(self.volumes_info)
         
         detail_layout.addWidget(volumes_group, 1)
         
         # 右侧：关键词覆盖
         keywords_group = QGroupBox(language_manager.tr("keyword_coverage"))
-        keywords_group.setStyleSheet(f"""
-            QGroupBox {{
-                background-color: {bg};
-                color: {fg};
-                border: 1px solid {border};
-                border-radius: {radius};
-                padding: 24px 16px 12px 16px;
-                font-weight: 600;
-                font-family: {t.get('font_family', "'Segoe UI', 'Microsoft YaHei UI', sans-serif")};
-                font-size: 13px;
-            }}
-            QGroupBox::title {{
-                subcontrol-origin: padding;
-                left: 16px;
-                top: 6px;
-                padding: 0 6px;
-                color: {fg};
-            }}
-        """)
+        self._bind_widget(keywords_group, self._qss_group)
         keywords_layout = QVBoxLayout(keywords_group)
         
         self.keywords_info = QTextBrowser()
         self.keywords_info.setMinimumHeight(200)
         self.keywords_info.setMaximumHeight(400)
         self.keywords_info.setVerticalScrollBarPolicy(Qt.ScrollBarAsNeeded)
-        self.keywords_info.setStyleSheet(f"""
-            QTextBrowser {{
-                background-color: {t.get('input_bg_color', '#FFFFFF')};
-                color: {t.get('fg_color', '#212529')};
-                border: none;
-                font-size: 13px;
-                padding: 8px;
-            }}
-        """)
+        self._bind_widget(self.keywords_info, self._qss_browser)
         keywords_layout.addWidget(self.keywords_info)
         
         detail_layout.addWidget(keywords_group, 1)
@@ -339,25 +381,7 @@ class WritingDashboard(QWidget):
         
         # ====== 趋势区域 ======
         self._trend_group = QGroupBox(language_manager.tr("writing_trend"))
-        self._trend_group.setStyleSheet(f"""
-            QGroupBox {{
-                background-color: {bg};
-                color: {fg};
-                border: 1px solid {border};
-                border-radius: {radius};
-                padding: 24px 16px 12px 16px;
-                font-weight: 600;
-                font-family: {t.get('font_family', "'Segoe UI', 'Microsoft YaHei UI', sans-serif")};
-                font-size: 13px;
-            }}
-            QGroupBox::title {{
-                subcontrol-origin: padding;
-                left: 16px;
-                top: 6px;
-                padding: 0 6px;
-                color: {fg};
-            }}
-        """)
+        self._bind_widget(self._trend_group, self._qss_group)
         trend_layout = QVBoxLayout(self._trend_group)
 
         # 趋势图工具栏
@@ -381,11 +405,12 @@ class WritingDashboard(QWidget):
         self._trend_interval.addItem(language_manager.tr("filter_all"), 'all')
         self._trend_interval.setCurrentIndex(0)
         self._trend_interval.setFixedHeight(24)
-        self._trend_interval.setStyleSheet(f"""
+        from ..core.theme_manager import theme_manager as _tm_cb
+        _q_cb = lambda: f"""
             QComboBox {{
-                background-color: {t.get('input_bg_color', '#FFFFFF')};
-                color: {fg};
-                border: 1px solid {border};
+                background-color: {_tm_cb.get('input_bg_color', '#FFFFFF')};
+                color: {_tm_cb.get('fg_color', '#212529')};
+                border: 1px solid {_tm_cb.get('border_color', '#DEE2E6')};
                 border-radius: 4px;
                 padding: 1px 6px;
                 font-size: 11px;
@@ -395,15 +420,17 @@ class WritingDashboard(QWidget):
                 subcontrol-origin: padding;
                 subcontrol-position: top right;
                 width: 16px;
-                border-left: 1px solid {border};
+                border-left: 1px solid {_tm_cb.get('border_color', '#DEE2E6')};
             }}
             QComboBox QAbstractItemView {{
-                background-color: {t.get('card_bg', '#FFFFFF')};
-                color: {fg};
-                selection-background-color: {t.get('accent_color', '#0078D4')}40;
-                border: 1px solid {border};
+                background-color: {_tm_cb.get('card_bg', '#FFFFFF')};
+                color: {_tm_cb.get('fg_color', '#212529')};
+                selection-background-color: {_tm_cb.get('accent_color', '#0078D4')}40;
+                border: 1px solid {_tm_cb.get('border_color', '#DEE2E6')};
             }}
-        """)
+        """
+        self._trend_interval.setStyleSheet(_q_cb())
+        _tm_cb.bind_style(self._trend_interval, _q_cb)
         self._trend_interval.currentIndexChanged.connect(self._on_trend_config_changed)
         trend_toolbar.addWidget(self._trend_interval)
 
@@ -421,7 +448,8 @@ class WritingDashboard(QWidget):
         self._trend_unit.addItem(language_manager.tr("dash_unit_ten_kilo_char"), 'wchar')
         self._trend_unit.setCurrentIndex(0)
         self._trend_unit.setFixedHeight(24)
-        self._trend_unit.setStyleSheet(self._trend_interval.styleSheet())
+        self._trend_unit.setStyleSheet(_q_cb())
+        _tm_cb.bind_style(self._trend_unit, _q_cb)
         self._trend_unit.currentIndexChanged.connect(self._on_trend_config_changed)
         trend_toolbar.addWidget(self._trend_unit)
 

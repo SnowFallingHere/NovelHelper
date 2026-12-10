@@ -131,12 +131,14 @@ class StatsTab(BaseTab):
 
         # 底部状态栏（固定在底部）
         status_frame = QFrame()
-        status_frame.setStyleSheet(f"""
+        _frame_qss = lambda: f"""
             QFrame {{
-                background-color: {tm.get('card_bg', '#FFFFFF')};
-                border-top: 1px solid {tm.get('border_color', '#DEE2E6')};
+                background-color: {theme_manager.get('card_bg', '#FFFFFF')};
+                border-top: 1px solid {theme_manager.get('border_color', '#DEE2E6')};
             }}
-        """)
+        """
+        status_frame.setStyleSheet(_frame_qss())
+        theme_manager.bind_style(status_frame, _frame_qss)
         status = QHBoxLayout(status_frame)
         status.setContentsMargins(16, 4, 16, 4)
         status.setSpacing(12)
